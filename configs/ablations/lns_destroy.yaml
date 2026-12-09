@@ -1,0 +1,37 @@
+# 大邻域搜索对照实验：交替移除 vs 纯随机移除
+# 保持同一初解快照、移除数量公式 max(1, n // 10)、修复规则、平局规则、种子与预算完全一致
+
+experiment_name: ablation_lns_destroy
+dataset_config: data/dataset.yaml
+output_root: results
+
+execution:
+  num_threads: 1
+  stochastic_seeds: [42, 43, 44, 45, 46]
+
+scales: [10, 25, 50, 100]
+instances: []
+
+time_budget_sec_by_scale:
+  10: 15.0
+  25: 30.0
+  50: 60.0
+  100: 120.0
+
+shared_params:
+  remove_ratio: 0.10
+  min_remove_count: 1
+  repair_mode: most_constrained_first
+  max_iterations: 500
+  rollback_on_repair_failure: true
+
+solvers:
+  - algorithm: lns
+    variant: alternating_destroy
+    params:
+      destroy_mode: alternating
+
+  - algorithm: lns
+    variant: random_destroy
+    params:
+      destroy_mode: random

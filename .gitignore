@@ -1,0 +1,26 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+
+# Virtual environments
+.venv/
+venv/
+ENV/
+
+# OS & IDE
+.DS_Store
+.vscode/
+.idea/
+
+# Experiment outputs (batch results are regenerated locally; final figures go to report/figures/)
+results/*
+!results/.gitkeep

@@ -1,0 +1,48 @@
+# 代码合入负责人约定（请将 @member-a/b/c/d 替换为团队成员实际的 GitHub 用户名）
+# 详见 docs/division_of_labor.md
+
+# 共享契约与工程配置
+/docs/interface_spec.md                     @member-a @member-b @member-c @member-d
+/pyproject.toml                             @member-c
+/Makefile                                   @member-c
+/src/vrptw/cli.py                           @member-c
+/src/vrptw/core/schema.py                   @member-b @member-a @member-c @member-d
+/src/vrptw/solvers/base.py                  @member-c
+/src/vrptw/solvers/registry.py              @member-c
+
+# A · 精确算法（CP-SAT / DP 核验）
+/src/vrptw/solvers/exact/                   @member-a
+/src/vrptw/experiment/exact_verification.py @member-a
+/data/reference/                            @member-a
+/tests/test_exact_n10.py                    @member-a
+
+# B · 确定性启发式 & 公共数据/距离/初解/汇总分析
+/data/dataset.yaml                          @member-b @member-a
+/data/processed/                            @member-b
+/src/vrptw/core/data_loader.py              @member-b
+/src/vrptw/core/distance.py                 @member-b
+/src/vrptw/solvers/initial_solution.py      @member-b
+/src/vrptw/solvers/heuristic/               @member-b
+/src/vrptw/analysis/insertion_vs_ls.py      @member-b
+/src/vrptw/analysis/tables.py               @member-b
+/tests/test_data_and_init.py                @member-b
+/tests/test_heuristic_ls.py                 @member-b
+
+# C · 蚁群算法 & 批跑/计时/轨迹日志/收敛绘图
+/src/vrptw/solvers/aco/                     @member-c
+/src/vrptw/experiment/runner.py             @member-c
+/src/vrptw/experiment/logger.py             @member-c
+/src/vrptw/analysis/plots.py                @member-c
+/configs/main_benchmark.yaml                @member-c
+/configs/ablations/aco_pheromone.yaml       @member-c
+/tests/test_aco.py                          @member-c
+/tests/test_experiment_logger.py            @member-c
+
+# D · 大邻域搜索 & 独立路线校验器
+/src/vrptw/core/validator.py                @member-d
+/src/vrptw/experiment/audit.py              @member-d
+/src/vrptw/solvers/lns/                     @member-d
+/configs/ablations/lns_destroy.yaml         @member-d
+/tests/test_validator.py                    @member-d
+/tests/test_lns.py                          @member-d
+/tests/test_solvers_smoke.py                @member-d

@@ -1,0 +1,40 @@
+# 蚁群算法对照实验：正常更新信息素 vs 固定等量信息素
+# 保持距离偏好（beta）、候选规则、每轮蚂蚁数、种子与构造尝试预算完全一致
+
+experiment_name: ablation_aco_pheromone
+dataset_config: data/dataset.yaml
+output_root: results
+
+execution:
+  num_threads: 1
+  stochastic_seeds: [42, 43, 44, 45, 46]
+
+scales: [10, 25, 50, 100]
+instances: []
+
+# 墙钟上限 + 固定最大构造尝试轮数（失败尝试也计入预算）
+time_budget_sec_by_scale:
+  10: 15.0
+  25: 30.0
+  50: 60.0
+  100: 120.0
+
+shared_params:
+  num_ants: 10
+  alpha: 1.0
+  beta: 2.0
+  max_iterations: 200
+  initial_pheromone: 1.0
+
+solvers:
+  - algorithm: aco
+    variant: pheromone_update
+    params:
+      evaporation_rate: 0.2
+      update_pheromone: true
+
+  - algorithm: aco
+    variant: fixed_uniform_pheromone
+    params:
+      evaporation_rate: 0.0
+      update_pheromone: false

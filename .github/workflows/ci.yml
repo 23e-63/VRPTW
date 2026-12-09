@@ -1,0 +1,54 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version-file: ".python-version"
+
+      - name: Install full dev and analysis dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[analysis,dev]"
+
+      - name: Lint (ruff)
+        run: ruff check src tests
+
+      - name: Type check (mypy)
+        run: mypy src
+
+      - name: Run tests (pytest)
+        run: pytest
+
+  core-only-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version-file: ".python-version"
+
+      - name: Install core dependencies only (without [analysis])
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e .
+
+      - name: Verify core CLI and runtime imports do not require [analysis]
+        run: |
+          vrptw-run-batch --help
+          vrptw-validate --help
+          python -c "import vrptw.experiment.runner, vrptw.experiment.audit"

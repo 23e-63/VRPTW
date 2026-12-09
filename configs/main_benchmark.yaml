@@ -1,0 +1,51 @@
+# 主实验配置（4 算法 × 4 档规模：10, 25, 50, 100）
+# 统一同机线程数、随机种子与按规模预设的墙钟预算
+
+experiment_name: main_benchmark
+dataset_config: data/dataset.yaml
+output_root: results
+
+execution:
+  num_threads: 1                 # 同机固定线程数，保证耗时可比
+  deterministic_seeds: [42]      # 确定性算法（CP-SAT / Heuristic）
+  stochastic_seeds: [42, 43, 44] # 随机算法（ACO / LNS）重复种子列表
+
+# 按规模统一预设墙钟时间预算（秒，TODO: 预实验后锁定最终秒数）
+time_budget_sec_by_scale:
+  10: 30.0
+  25: 60.0
+  50: 120.0
+  100: 300.0
+
+scales: [10, 25, 50, 100]
+instances: [] # 留空表示运行 data/dataset.yaml 中登记的全部算例
+
+solvers:
+  - algorithm: exact_cpsat
+    variant: default
+    params:
+      num_search_workers: 1
+      relative_gap_limit: 0.0
+      absolute_gap_limit: 0.0
+
+  - algorithm: heuristic
+    variant: insertion_plus_ls
+    params:
+      record_initial_snapshot: true  # 纯插入 vs +LS 对照直接从此主日志取数
+      local_search_ops: [two_opt, relocate, swap]
+
+  - algorithm: aco
+    variant: standard
+    params:
+      num_ants: 10
+      evaporation_rate: 0.2
+      update_pheromone: true
+      alpha: 1.0
+      beta: 2.0
+
+  - algorithm: lns
+    variant: alternating
+    params:
+      remove_ratio: 0.10
+      destroy_mode: alternating      # 交替使用 random 与 high_distance
+      repair_mode: most_constrained_first

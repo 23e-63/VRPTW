@@ -1,0 +1,67 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "vrptw-research"
+version = "0.1.0"
+description = "Four-member collaborative research project on VRPTW (CP-SAT, Heuristic, ACO, LNS)"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "ortools>=9.10",
+    "numpy>=1.26",
+    "pyyaml>=6.0",
+]
+
+[project.optional-dependencies]
+analysis = [
+    "matplotlib>=3.8",
+    "pandas>=2.2",
+]
+dev = [
+    "pytest>=8.0",
+    "ruff>=0.6",
+    "mypy>=1.11",
+    "types-PyYAML>=6.0",
+]
+
+[project.scripts]
+vrptw-prepare-data = "vrptw.cli:prepare_data_main"
+vrptw-run-batch = "vrptw.cli:run_batch_main"
+vrptw-verify-exact-n10 = "vrptw.cli:verify_exact_n10_main"
+vrptw-validate = "vrptw.cli:validate_batch_main"
+vrptw-extract-insertion-vs-ls = "vrptw.cli:extract_insertion_vs_ls_main"
+vrptw-summarize = "vrptw.cli:summarize_tables_main"
+vrptw-plot-convergence = "vrptw.cli:plot_convergence_main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.mypy]
+python_version = "3.11"
+warn_return_any = true
+warn_unused_configs = true
+disallow_untyped_defs = false
+mypy_path = "src"
+packages = ["vrptw"]
+
+[[tool.mypy.overrides]]
+module = [
+    "vrptw.core.*",
+    "vrptw.solvers.base",
+    "vrptw.solvers.registry",
+    "vrptw.experiment.*",
+]
+disallow_untyped_defs = true

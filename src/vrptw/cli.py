@@ -1,0 +1,166 @@
+"""统一 CLI 入口函数（通过 pyproject.toml [project.scripts] 注册为 vrptw-* 命令）。
+
+所有业务模块均在参数解析之后按需延迟导入，确保只安装核心依赖（未装 [analysis]）时，
+核心求解与校验命令不受绘图/表格可选依赖影响。
+"""
+
+from __future__ import annotations
+
+import argparse
+import sys
+from collections.abc import Sequence
+
+
+def prepare_data_main(argv: Sequence[str] | None = None) -> None:
+    parser = argparse.ArgumentParser(description="Prepare standardized VRPTW instances.")
+    parser.add_argument(
+        "--dataset",
+        default="data/dataset.yaml",
+        help="Path to data/dataset.yaml.",
+    )
+    args = parser.parse_args(argv)
+
+    from vrptw.core.data_loader import prepare_dataset
+
+    created = prepare_dataset(dataset_config_path=args.dataset)
+    print(f"Prepared {len(created)} instance files.")
+
+
+def run_batch_main(argv: Sequence[str] | None = None) -> None:
+    parser = argparse.ArgumentParser(description="Run a VRPTW experiment batch.")
+    parser.add_argument("--config", required=True, help="Path to experiment YAML config.")
+    parser.add_argument(
+        "--batch-id",
+        default=None,
+        help="Optional explicit batch directory name (must not already exist).",
+    )
+    args = parser.parse_args(argv)
+
+    from vrptw.experiment.runner import run_experiment_batch
+
+    batch_dir = run_experiment_batch(config_path=args.config, batch_id=args.batch_id)
+    print(f"Batch finished: {batch_dir}")
+
+
+def verify_exact_n10_main(argv: Sequence[str] | None = None) -> None:
+    parser = argparse.ArgumentParser(
+        description="Verify CP-SAT optimal values against 10-customer DP."
+    )
+    parser.add_argument(
+        "--dataset",
+        default="data/dataset.yaml",
+        help="Path to data/dataset.yaml.",
+    )
+    parser.add_argument(
+        "--output",
+        default="data/reference/n10_exact_check.csv",
+        help="Optional CSV output path for verification summary.",
+    )
+    parser.add_argument(
+        "--budget-sec",
+        type=float,
+        default=60.0,
+        help="CP-SAT proof budget per instance in seconds.",
+    )
+    args = parser.parse_args(argv)
+
+    from vrptw.experiment.exact_verification import verify_dataset_n10
+
+    rows = verify_dataset_n10(
+        dataset_config_path=args.dataset,
+        output_csv_path=args.output,
+        budget_sec=args.budget_sec,
+    )
+    if not rows:
+        print("Error: no n=10 instances were verified.", file=sys.stderr)
+        raise SystemExit(1)
+
+    failed = [row for row in rows if not row.passed]
+    passed_count = len(rows) - len(failed)
+    print(f"Verified {len(rows)} n=10 instances: {passed_count} passed, {len(failed)} failed.")
+    if failed:
+        for row in failed:
+            print(
+                f"  FAIL {row.instance_id}: cpsat=({row.cpsat_status.value}, "
+                f"obj={row.cpsat_objective_int}, valid={row.cpsat_valid}) vs "
+                f"dp=({row.dp_status.value}, obj={row.dp_objective_int}, valid={row.dp_valid})",
+                file=sys.stderr,
+            )
+        raise SystemExit(1)
+
+
+def validate_batch_main(argv: Sequence[str] | None = None) -> None:
+    parser = argparse.ArgumentParser(
+        description="Independently validate routes in a saved batch."
+    )
+    parser.add_argument(
+        "--batch-dir",
+        required=True,
+        help="Path to results/<batch_id> directory.",
+    )
+    args = parser.parse_args(argv)
+
+    from vrptw.experiment.audit import validate_batch_dir
+
+    summary = validate_batch_dir(batch_dir=args.batch_dir)
+    print(
+        f"Audit {summary.batch_dir}: total={summary.total_runs}, "
+        f"feasible={summary.feasible_runs}, "
+        f"unsolved_or_infeasible={summary.unsolved_or_infeasible_runs}, "
+        f"invalid_runs={summary.invalid_runs}, "
+        f"invalid_traces={summary.invalid_trace_points}/{summary.trace_points_checked}"
+    )
+    if not summary.passed:
+        raise SystemExit(1)
+
+
+def extract_insertion_vs_ls_main(argv: Sequence[str] | None = None) -> None:
+    parser = argparse.ArgumentParser(
+        description="Extract pure insertion vs +LS ablation from main benchmark runs.jsonl."
+    )
+    parser.add_argument(
+        "--batch-dir",
+        required=True,
+        help="Path to main benchmark results/<batch_id> directory.",
+    )
+    parser.add_argument("--output", default=None, help="Optional output file path.")
+    args = parser.parse_args(argv)
+
+    from vrptw.analysis.insertion_vs_ls import extract_insertion_vs_ls
+
+    rows = extract_insertion_vs_ls(batch_dir=args.batch_dir, output_path=args.output)
+    print(f"Extracted {len(rows)} insertion-vs-LS comparison rows.")
+
+
+def summarize_tables_main(argv: Sequence[str] | None = None) -> None:
+    parser = argparse.ArgumentParser(description="Summarize VRPTW batch results into tables.")
+    parser.add_argument(
+        "--batch-dir",
+        required=True,
+        help="Path to results/<batch_id> directory.",
+    )
+    parser.add_argument("--output-dir", default=None, help="Optional output directory.")
+    args = parser.parse_args(argv)
+
+    from vrptw.analysis.tables import summarize_batch_tables
+
+    rows = summarize_batch_tables(batch_dir=args.batch_dir, output_dir=args.output_dir)
+    print(f"Summarized {len(rows)} grouped table rows.")
+
+
+def plot_convergence_main(argv: Sequence[str] | None = None) -> None:
+    parser = argparse.ArgumentParser(
+        description="Plot anytime convergence curves from traces.jsonl."
+    )
+    parser.add_argument(
+        "--batch-dir",
+        required=True,
+        help="Path to results/<batch_id> directory.",
+    )
+    parser.add_argument("--output-dir", default=None, help="Optional figures output directory.")
+    args = parser.parse_args(argv)
+
+    from vrptw.analysis.plots import plot_convergence_curves
+
+    paths = plot_convergence_curves(batch_dir=args.batch_dir, output_dir=args.output_dir)
+    print(f"Generated {len(paths)} convergence figures.")

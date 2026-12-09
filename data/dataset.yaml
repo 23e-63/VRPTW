@@ -1,0 +1,34 @@
+# 数据集定义清单（由 B 维护，A 协同确认 n=10 客户子集与量化口径）
+# vrptw-prepare-data 依据本文件从 data/raw/ 生成 data/processed/{n10,n25,n50,n100}/
+# 约定：所有相对路径均以仓库根目录为基准；预处理输出命名为 data/processed/n<scale>/<instance_id>.json
+
+dataset_name: solomon_vrptw
+version: "0.1.0"
+
+# 全局数值量化口径（供 CP-SAT / DP / 启发式 / ACO / LNS / Validator 统一使用）
+quantization:
+  scale_factor: 10          # 距离/时间整数化缩放因子（例如 10 表示保留 1 位小数转整数）
+  rounding_mode: truncate   # truncate | round | floor（若对标外部基准须保持同口径）
+  travel_time_equals_distance: true
+
+# 原始算例文件登记（填入实际文件与 sha256，确保四位成员输入完全一致）
+raw_files: []
+  # - instance_id: C101
+  #   path: data/raw/C101.txt
+  #   sha256: "<fill-after-adding-raw-file>"
+  #   family: C1
+
+# 四档规模切片规则（n=10 必须同时供 A 的 DP 核验与主实验共用）
+scales:
+  - size: 10
+    output_dir: data/processed/n10
+    selection_rule: first_k_customers   # 或显式给出 customer_ids 列表
+  - size: 25
+    output_dir: data/processed/n25
+    selection_rule: first_k_customers
+  - size: 50
+    output_dir: data/processed/n50
+    selection_rule: first_k_customers
+  - size: 100
+    output_dir: data/processed/n100
+    selection_rule: first_k_customers
