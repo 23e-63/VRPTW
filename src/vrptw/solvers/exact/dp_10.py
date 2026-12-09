@@ -19,4 +19,6 @@ def solve_dp_10(instance: Instance) -> SolveResult:
         raise ValueError(
             f"solve_dp_10 only supports n <= {MAX_DP_CUSTOMERS}, got {instance.num_customers}."
         )
-    raise NotImplementedError("TODO: 迁移/接入现有 10 客户动态规划代码并适配 Instance/SolveResult。")
+    raise NotImplementedError(
+        "TODO: 迁移/接入现有 10 客户动态规划代码并适配 Instance/SolveResult。"
+    )

@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass, field
-from enum import Enum
+from enum import StrEnum
 from typing import Any
 
 # 求解器内部使用的可变单条路线（客户内部索引 1..n，不含首尾仓库 0）
@@ -22,7 +22,7 @@ def freeze_routes(routes: Sequence[Sequence[int]]) -> FrozenRoutes:
     return tuple(tuple(route) for route in routes)
 
 
-class SolveStatus(str, Enum):
+class SolveStatus(StrEnum):
     """求解状态（严格区分已证最优与仅可行解）。"""
 
     OPTIMAL = "OPTIMAL"
@@ -31,7 +31,7 @@ class SolveStatus(str, Enum):
     UNKNOWN = "UNKNOWN"
 
 
-class StopReason(str, Enum):
+class StopReason(StrEnum):
     """停止原因。"""
 
     PROVEN_OPTIMAL = "PROVEN_OPTIMAL"

@@ -6,7 +6,9 @@ import pytest
 
 
 def test_fixed_uniform_pheromone_never_mutates_table() -> None:
-    pytest.skip("TODO: 验证 PheromoneTable(update_enabled=False) 调用 update() 后全弧信息素保持初始正值不变。")
+    pytest.skip(
+        "TODO: 验证 PheromoneTable(update_enabled=False) 调用 update() 后全弧信息素保持初始正值。"
+    )
 
 
 def test_pheromone_evaporation_and_best_route_reinforcement() -> None:

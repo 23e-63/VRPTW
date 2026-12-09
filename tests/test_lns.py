@@ -6,7 +6,10 @@ import pytest
 
 
 def test_destroy_removal_count_and_alternating_vs_random_modes() -> None:
-    pytest.skip("TODO: 验证移除数量符合 max(1, n // 10)，且 alternating 按轮次交替调用随机/高距离移除、random 仅用随机移除。")
+    pytest.skip(
+        "TODO: 验证移除数量符合 max(1, n // 10)，且 alternating 交替调用随机/高距离移除、"
+        "random 仅用随机移除。"
+    )
 
 
 def test_repair_most_constrained_first_and_rollback_on_failure() -> None:

@@ -14,4 +14,6 @@ def test_local_search_deterministic_tie_breaking() -> None:
 
 
 def test_heuristic_records_initial_stage_snapshot() -> None:
-    pytest.skip("TODO: 验证 HeuristicSolver 在进入局部搜索前保存独立的 stage_snapshots['initial'] 快照。")
+    pytest.skip(
+        "TODO: 验证 HeuristicSolver 在进入局部搜索前保存独立的 stage_snapshots['initial'] 快照。"
+    )

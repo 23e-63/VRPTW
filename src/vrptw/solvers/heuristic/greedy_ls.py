@@ -2,7 +2,8 @@
 
 执行流程：
 1. 调用 solvers/initial_solution.py 构造最便宜可行插入初解；
-2. 进入局部搜索前将初解路线与耗时写入 SolveResult.stage_snapshots["initial"]（供主日志直接取数对照）；
+2. 进入局部搜索前将初解路线与耗时写入 SolveResult.stage_snapshots["initial"]
+   （供主日志直接取数对照）；
 3. 调用 local_search.py 改进并记录改善轨迹与最终结果。
 """
 

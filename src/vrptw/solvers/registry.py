@@ -5,14 +5,16 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from importlib import import_module
-from typing import Callable, TypeVar
+from typing import TypeVar
 
 from vrptw.solvers.base import Solver
 
-SolverT = TypeVar("SolverT", bound=type[Solver])
+SolverFactory = Callable[[], Solver]
+SolverFactoryT = TypeVar("SolverFactoryT", bound=SolverFactory)
 
-_SOLVER_REGISTRY: dict[str, type[Solver]] = {}
+_SOLVER_REGISTRY: dict[str, SolverFactory] = {}
 _BUILTIN_MODULES = (
     "vrptw.solvers.exact.cp_sat",
     "vrptw.solvers.heuristic.greedy_ls",
@@ -22,10 +24,10 @@ _BUILTIN_MODULES = (
 _BUILTINS_LOADED = False
 
 
-def register_solver(name: str) -> Callable[[SolverT], SolverT]:
+def register_solver(name: str) -> Callable[[SolverFactoryT], SolverFactoryT]:
     """类装饰器：将求解器类注册到全局求解器表。"""
 
-    def decorator(solver_cls: SolverT) -> SolverT:
+    def decorator(solver_cls: SolverFactoryT) -> SolverFactoryT:
         if name in _SOLVER_REGISTRY and _SOLVER_REGISTRY[name] is not solver_cls:
             raise ValueError(f"Solver '{name}' is already registered by {_SOLVER_REGISTRY[name]}.")
         _SOLVER_REGISTRY[name] = solver_cls

@@ -3,7 +3,8 @@
 核心参数与对照开关：
 - 每轮 num_ants=10 只蚂蚁根据距离启发式（beta）与信息素（alpha）抽样构造可行路线；
 - update_pheromone=True：按 evaporation_rate=0.2 蒸发并强化本轮最好路线；
-- update_pheromone=False（对照组）：保持固定等量信息素，严格保留相同距离偏好、候选规则、种子与构造尝试预算。
+- update_pheromone=False（对照组）：保持固定等量信息素，
+  严格保留相同距离偏好、候选规则、种子与构造尝试预算。
 """
 
 from __future__ import annotations

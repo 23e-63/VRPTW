@@ -14,7 +14,9 @@ import pytest
 
 
 def test_validator_rejects_violations() -> None:
-    pytest.skip("TODO: 构造超载、超时窗、回仓超时、漏客、重客、空路线、超车数与目标不符等负向用例。")
+    pytest.skip(
+        "TODO: 构造超载、超时窗、回仓超时、漏客、重客、空路线、超车数与目标不符等负向用例。"
+    )
 
 
 def test_validator_accepts_tight_boundary_route() -> None:
