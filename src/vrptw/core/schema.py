@@ -46,8 +46,8 @@ class StopReason(StrEnum):
 class QuantizationSpec:
     """统一数值量化口径（距离/时间缩放与取整）。"""
 
-    scale_factor: int = 10
-    rounding_mode: str = "truncate"  # "truncate" | "round" | "floor"
+    scale_factor: int = 1
+    rounding_mode: str = "round_half_up"  # "round_half_up" | "truncate" | "round" | "floor"
     travel_time_equals_distance: bool = True
 
 

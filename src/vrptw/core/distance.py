@@ -11,7 +11,9 @@ from vrptw.core.schema import Customer, QuantizationSpec
 
 def quantize_value(value: float, spec: QuantizationSpec) -> int:
     """按全局 QuantizationSpec 将非负浮点值量化为整数。"""
-    raise NotImplementedError("TODO: 实现 truncate / round / floor 量化逻辑。")
+    raise NotImplementedError(
+        "TODO: 实现 round_half_up / truncate / round / floor 量化逻辑。"
+    )
 
 
 def dequantize_value(value_int: int, spec: QuantizationSpec) -> float:

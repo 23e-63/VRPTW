@@ -28,8 +28,8 @@
 
 为避免浮点误差与 CP-SAT 整数化差异导致最优路径漂移，数值规则在 `src/vrptw/core/distance.py` 统一实现并由全员共用：
 
-- **缩放因子 `quantization.scale_factor`**：在 `data/dataset.yaml` 中全局固定（例如 `10` 表示保留 1 位小数转整数，`100` 表示保留 2 位小数）。
-- **取整规则 `quantization.rounding_mode`**：`truncate` / `round` / `floor` 全局统一（若引用外部 SINTEF 或 DIMACS 参考最优值，必须与其精度/截断规则完全一致，否则不得直接计算 Gap）。
+- **缩放因子 `quantization.scale_factor`**：在 `data/dataset.yaml` 中全局固定（本项目 VRP-REP Solomon C1 XML 声明 `<decimals>0</decimals>`，锁定 `scale_factor: 1`；若后续扩展小数算例可设为 `10` 或 `100`）。
+- **取整规则 `quantization.rounding_mode`**：支持 `round_half_up` / `truncate` / `round` / `floor` 并全局统一；本项目锁定 `round_half_up`（遵循 `data/raw/readme.txt` 的 TSPLIB 最近整数四舍五入，整数精确判据为 `lower + (4 * d2 >= (2 * lower + 1) ** 2)`，与 `data/reference/c1_n10_solutions.json` 完全一致）。
 - **整数矩阵与浮点展示**：
   - `Instance.distance_matrix_int` 存储量化后的整数距离/时间矩阵，CP-SAT、DP、启发式、ACO、LNS 与校验器统一以此口径判可行与计目标；
   - 展示/汇总距离为 `objective_int / instance.quantization.scale_factor`，日志同时保留精确整数 `objective_int` 以便零误差比对。

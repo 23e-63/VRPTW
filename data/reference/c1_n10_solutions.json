@@ -1,0 +1,335 @@
+[
+  {
+    "instance": "C101_010",
+    "status": "optimal",
+    "total_distance": 59,
+    "vehicle_count": 1,
+    "routes": [
+      {
+        "nodes": [
+          0,
+          5,
+          3,
+          7,
+          8,
+          10,
+          9,
+          6,
+          4,
+          2,
+          1,
+          0
+        ],
+        "service_starts": [
+          15,
+          106,
+          198,
+          291,
+          385,
+          534,
+          626,
+          727,
+          825,
+          917
+        ],
+        "return_time": 1026
+      }
+    ]
+  },
+  {
+    "instance": "C102_010",
+    "status": "optimal",
+    "total_distance": 58,
+    "vehicle_count": 1,
+    "routes": [
+      {
+        "nodes": [
+          0,
+          7,
+          8,
+          10,
+          9,
+          6,
+          4,
+          1,
+          2,
+          3,
+          5,
+          0
+        ],
+        "service_starts": [
+          16,
+          255,
+          357,
+          534,
+          626,
+          727,
+          820,
+          912,
+          1007,
+          1098
+        ],
+        "return_time": 1203
+      }
+    ]
+  },
+  {
+    "instance": "C103_010",
+    "status": "optimal",
+    "total_distance": 58,
+    "vehicle_count": 1,
+    "routes": [
+      {
+        "nodes": [
+          0,
+          7,
+          8,
+          10,
+          9,
+          6,
+          4,
+          1,
+          2,
+          3,
+          5,
+          0
+        ],
+        "service_starts": [
+          16,
+          255,
+          357,
+          534,
+          626,
+          727,
+          820,
+          912,
+          1007,
+          1098
+        ],
+        "return_time": 1203
+      }
+    ]
+  },
+  {
+    "instance": "C104_010",
+    "status": "optimal",
+    "total_distance": 57,
+    "vehicle_count": 1,
+    "routes": [
+      {
+        "nodes": [
+          0,
+          7,
+          10,
+          8,
+          9,
+          6,
+          4,
+          1,
+          2,
+          3,
+          5,
+          0
+        ],
+        "service_starts": [
+          16,
+          111,
+          255,
+          534,
+          626,
+          727,
+          820,
+          912,
+          1007,
+          1098
+        ],
+        "return_time": 1203
+      }
+    ]
+  },
+  {
+    "instance": "C105_010",
+    "status": "optimal",
+    "total_distance": 59,
+    "vehicle_count": 1,
+    "routes": [
+      {
+        "nodes": [
+          0,
+          5,
+          3,
+          7,
+          8,
+          10,
+          9,
+          6,
+          4,
+          2,
+          1,
+          0
+        ],
+        "service_starts": [
+          15,
+          106,
+          198,
+          291,
+          385,
+          499,
+          591,
+          699,
+          802,
+          894
+        ],
+        "return_time": 1003
+      }
+    ]
+  },
+  {
+    "instance": "C106_010",
+    "status": "optimal",
+    "total_distance": 59,
+    "vehicle_count": 1,
+    "routes": [
+      {
+        "nodes": [
+          0,
+          5,
+          3,
+          7,
+          8,
+          10,
+          9,
+          6,
+          4,
+          2,
+          1,
+          0
+        ],
+        "service_starts": [
+          15,
+          106,
+          198,
+          291,
+          385,
+          489,
+          581,
+          703,
+          816,
+          908
+        ],
+        "return_time": 1017
+      }
+    ]
+  },
+  {
+    "instance": "C107_010",
+    "status": "optimal",
+    "total_distance": 59,
+    "vehicle_count": 1,
+    "routes": [
+      {
+        "nodes": [
+          0,
+          5,
+          3,
+          7,
+          8,
+          10,
+          9,
+          6,
+          4,
+          2,
+          1,
+          0
+        ],
+        "service_starts": [
+          15,
+          106,
+          198,
+          291,
+          385,
+          480,
+          572,
+          665,
+          759,
+          851
+        ],
+        "return_time": 960
+      }
+    ]
+  },
+  {
+    "instance": "C108_010",
+    "status": "optimal",
+    "total_distance": 58,
+    "vehicle_count": 1,
+    "routes": [
+      {
+        "nodes": [
+          0,
+          5,
+          3,
+          7,
+          10,
+          8,
+          9,
+          6,
+          4,
+          2,
+          1,
+          0
+        ],
+        "service_starts": [
+          15,
+          106,
+          198,
+          293,
+          387,
+          479,
+          571,
+          663,
+          757,
+          849
+        ],
+        "return_time": 958
+      }
+    ]
+  },
+  {
+    "instance": "C109_010",
+    "status": "optimal",
+    "total_distance": 58,
+    "vehicle_count": 1,
+    "routes": [
+      {
+        "nodes": [
+          0,
+          5,
+          3,
+          7,
+          10,
+          8,
+          9,
+          6,
+          4,
+          2,
+          1,
+          0
+        ],
+        "service_starts": [
+          15,
+          106,
+          198,
+          293,
+          387,
+          479,
+          571,
+          663,
+          757,
+          849
+        ],
+        "return_time": 958
+      }
+    ]
+  }
+]

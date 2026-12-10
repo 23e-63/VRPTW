@@ -1,28 +1,194 @@
 # 数据集定义清单（由 @yummyGiveEnergy 维护，@23e-63 协同确认 n=10 客户子集与量化口径）
 # vrptw-prepare-data 依据本文件从 data/raw/ 生成 data/processed/{n10,n25,n50,n100}/
-# 约定：所有相对路径均以仓库根目录为基准；预处理输出命名为 data/processed/n<scale>/<instance_id>.json
+# 约定：所有相对路径均以仓库根目录为基准；预处理标准化 JSON 命名为 data/processed/n<scale>/<instance_id>.json
 
-dataset_name: solomon_vrptw
-version: "0.1.0"
+dataset_name: solomon_c1_vrprep
+format: vrp_rep_xml
+version: "1.0.0"
 
-# 全局数值量化口径（供 CP-SAT / DP / 启发式 / ACO / LNS / Validator 统一使用）
+# 全局数值量化口径（对齐 data/raw/readme.txt 与全部 XML 的 <decimals>0</decimals>）
+# 供 CP-SAT / DP / 启发式 / ACO / LNS / Validator 统一使用
 quantization:
-  scale_factor: 10          # 距离/时间整数化缩放因子（例如 10 表示保留 1 位小数转整数）
-  rounding_mode: truncate   # truncate | round | floor（若对标外部基准须保持同口径）
+  scale_factor: 1               # <decimals>0</decimals>：整数欧氏距离与时间（缩放因子为 1）
+  rounding_mode: round_half_up  # TSPLIB 最近整数四舍五入：floor(hypot + 0.5)，精确整数判据 lower + (4*d2 >= (2*lower+1)^2)
   travel_time_equals_distance: true
 
-# 原始算例文件登记（填入实际文件与 sha256，确保四位成员输入完全一致）
-raw_files: []
-  # - instance_id: C101
-  #   path: data/raw/C101.txt
-  #   sha256: "<fill-after-adding-raw-file>"
-  #   family: C1
+# 原始 VRP-REP XML 文件登记（C101-C109，含 025/050/100 原始文件及 n10 派生 XML 校验和）
+# 已验证各族 010 / 025 / 050 均为对应 100 客户文件的前 k 个客户（node id 1..k）严格前缀
+raw_files:
+  - instance_id: C101
+    family: C1
+    path: data/raw/C101_100.xml
+    sha256: f1e7bb77863690b69045f3fcb8adcc36a799a648db1b393ef35e7e57a258a144
+    scale_sources:
+      25:
+        path: data/raw/C101_025.xml
+        sha256: 616ca1934df9e85aa212d255f329c9b0e43d3adec2e36ff6f54a23ee2ed7c513
+      50:
+        path: data/raw/C101_050.xml
+        sha256: 7207572256880f66f7ebfe8f9bc01757972da399f628cd2fcccc7401b611270c
+      100:
+        path: data/raw/C101_100.xml
+        sha256: f1e7bb77863690b69045f3fcb8adcc36a799a648db1b393ef35e7e57a258a144
+    derived_n10_xml:
+      path: data/processed/n10/C101_010.xml
+      sha256: 8c11dc5c2c1c9eabf3992c145c2907a019cd9744ce196968e5ff9510e17c9e6c
+
+  - instance_id: C102
+    family: C1
+    path: data/raw/C102_100.xml
+    sha256: 57a180a40b331d95bdffc46ee9020140e0e75991c2f64f91b3a06d45699b6b3e
+    scale_sources:
+      25:
+        path: data/raw/C102_025.xml
+        sha256: 41e5de746199a6ca91ea82e72b4d9c218df7c97b132ebe3cfe212e8c35711f6c
+      50:
+        path: data/raw/C102_050.xml
+        sha256: db4eb2c05e42460b8ab03046942cef5e9143959d2c1044d7c028a5e5911249d3
+      100:
+        path: data/raw/C102_100.xml
+        sha256: 57a180a40b331d95bdffc46ee9020140e0e75991c2f64f91b3a06d45699b6b3e
+    derived_n10_xml:
+      path: data/processed/n10/C102_010.xml
+      sha256: e43fadec255dcbed49bd976fba0cafa238d1e8813f73da39974c6d55a472a1c8
+
+  - instance_id: C103
+    family: C1
+    path: data/raw/C103_100.xml
+    sha256: e589038d16e605f1de71014f016553542e2ff7c6cf5a9581976da044217f7f81
+    scale_sources:
+      25:
+        path: data/raw/C103_025.xml
+        sha256: 1802effda094f5bf0f2759c2f7d52feee2b26627470b4fc941d1e3fd7a998de5
+      50:
+        path: data/raw/C103_050.xml
+        sha256: 2064f3ba67057cdcd3c850b0bc8ddc95706b7866f5c06c246c1a8a1ca873ce0b
+      100:
+        path: data/raw/C103_100.xml
+        sha256: e589038d16e605f1de71014f016553542e2ff7c6cf5a9581976da044217f7f81
+    derived_n10_xml:
+      path: data/processed/n10/C103_010.xml
+      sha256: 950e71447803132997f9d944b768856875b26aae66ae9d4010209ee0f73f6329
+
+  - instance_id: C104
+    family: C1
+    path: data/raw/C104_100.xml
+    sha256: f08a00ea13837ffbcf6f6357903e06486ece88febc4890ec3cb8e7399eaf33e1
+    scale_sources:
+      25:
+        path: data/raw/C104_025.xml
+        sha256: 41e8d5d5f0a257c79f5e8d09cd8b97bfb48e6eff5cbc59c2f4ef81d5c2f9a830
+      50:
+        path: data/raw/C104_050.xml
+        sha256: 4d4d53d2350962edefb61cce7891f763984914efb6367347de44f634582f4982
+      100:
+        path: data/raw/C104_100.xml
+        sha256: f08a00ea13837ffbcf6f6357903e06486ece88febc4890ec3cb8e7399eaf33e1
+    derived_n10_xml:
+      path: data/processed/n10/C104_010.xml
+      sha256: 683e3d221191366e6eae7028cd39d26f6e4ce0ff4f723d7a88850989ce574092
+
+  - instance_id: C105
+    family: C1
+    path: data/raw/C105_100.xml
+    sha256: 15e6541f905406214ada3a086d2c5aa58ab2e3684cfb3e2fad4e57ce9c64fd58
+    scale_sources:
+      25:
+        path: data/raw/C105_025.xml
+        sha256: 23e9a8b8c399d226718f510d80709abcea4d86a0b86598f4662cec1024bbc4bb
+      50:
+        path: data/raw/C105_050.xml
+        sha256: aa16902cd548964b2caa100c7d5a7fd526409a7db9c501c3ad7603a5e54fb340
+      100:
+        path: data/raw/C105_100.xml
+        sha256: 15e6541f905406214ada3a086d2c5aa58ab2e3684cfb3e2fad4e57ce9c64fd58
+    derived_n10_xml:
+      path: data/processed/n10/C105_010.xml
+      sha256: 700c3c245a142302341742b3f21314022278f8ff38c29f08b4c4a33f607b93b2
+
+  - instance_id: C106
+    family: C1
+    path: data/raw/C106_100.xml
+    sha256: 34b4508a3b7f4669b03bfc4cb7e7ac6f78f849c08ed0a6c84f93ce36fdb7c9cb
+    scale_sources:
+      25:
+        path: data/raw/C106_025.xml
+        sha256: 46fff31e401781001d7e7cca5c3a07662002f8d813e12b8c15a4d532294c9f37
+      50:
+        path: data/raw/C106_050.xml
+        sha256: 0edffcab60222f85f39542770be8e7ee9e945b9e644e8da8982a070d70edcfe9
+      100:
+        path: data/raw/C106_100.xml
+        sha256: 34b4508a3b7f4669b03bfc4cb7e7ac6f78f849c08ed0a6c84f93ce36fdb7c9cb
+    derived_n10_xml:
+      path: data/processed/n10/C106_010.xml
+      sha256: 76d7e030759fdd598cf12761ddb80385265558a12679684607713edd486d7f6e
+
+  - instance_id: C107
+    family: C1
+    path: data/raw/C107_100.xml
+    sha256: 1bf7885871e7bb8b7c649400d818411f4510c1117f436e85511eb9cfeee8a3e3
+    scale_sources:
+      25:
+        path: data/raw/C107_025.xml
+        sha256: df864ecd625627729f35d114c970f3155eccc6071941fb88a72bd7df809bc5a9
+      50:
+        path: data/raw/C107_050.xml
+        sha256: 1b84b99260e896561aa4291f768aa079f2f5818652b977a378f4376e44f8bdc8
+      100:
+        path: data/raw/C107_100.xml
+        sha256: 1bf7885871e7bb8b7c649400d818411f4510c1117f436e85511eb9cfeee8a3e3
+    derived_n10_xml:
+      path: data/processed/n10/C107_010.xml
+      sha256: ce4a7fa23d55ffcfd800738d2cdb938a1aba291d3df696616b5972b2dbf6bcc4
+
+  - instance_id: C108
+    family: C1
+    path: data/raw/C108_100.xml
+    sha256: 77b58a9e43f5d98865a7861eb6c0162d661256e2b6ea96868e104027ee57964c
+    scale_sources:
+      25:
+        path: data/raw/C108_025.xml
+        sha256: 3cd3c32ee0969100875990f58e00cb12285f57750124788d9b4590160dcbf138
+      50:
+        path: data/raw/C108_050.xml
+        sha256: 19546f6512dd7900c9d1aef854cb70ccb9bc61e224bc4a6f3527a87420224fe9
+      100:
+        path: data/raw/C108_100.xml
+        sha256: 77b58a9e43f5d98865a7861eb6c0162d661256e2b6ea96868e104027ee57964c
+    derived_n10_xml:
+      path: data/processed/n10/C108_010.xml
+      sha256: 8851887a7f838e652d2e23400c624c3b86c3e16b97621fd234c5c69e7fc57bf3
+
+  - instance_id: C109
+    family: C1
+    path: data/raw/C109_100.xml
+    sha256: 6ef8f8483072bf280f7e0a46c197854c37d485f8845bb3e98d3f35a0390791d0
+    scale_sources:
+      25:
+        path: data/raw/C109_025.xml
+        sha256: 938d8c982d217a14c4eeab3817a826dbfcbf957790386cc1211695159a5abc28
+      50:
+        path: data/raw/C109_050.xml
+        sha256: 8b8f0f122e2f2fec6c2573bc09c00a6069ffde156837bb64af01824b6454e53e
+      100:
+        path: data/raw/C109_100.xml
+        sha256: 6ef8f8483072bf280f7e0a46c197854c37d485f8845bb3e98d3f35a0390791d0
+    derived_n10_xml:
+      path: data/processed/n10/C109_010.xml
+      sha256: 3307bf1b10041f201eba41496c2ccc6888947e33742bbf743182dcb32311830e
+
+# 精确最优参考解（n=10，由精确 DP 求得并经独立校验）
+reference_solutions:
+  n10:
+    path: data/reference/c1_n10_solutions.json
+    sha256: 14a393d5a6e351f6bd5af1b60225151a87966f98093bf833655e9444fe340d36
 
 # 四档规模切片规则（n=10 必须同时供 @23e-63 的 DP 核验与主实验共用）
 scales:
   - size: 10
     output_dir: data/processed/n10
-    selection_rule: first_k_customers   # 或显式给出 customer_ids 列表
+    selection_rule: first_k_customers
   - size: 25
     output_dir: data/processed/n25
     selection_rule: first_k_customers
