@@ -1,4 +1,4 @@
-# 数据集定义清单（由 B 维护，A 协同确认 n=10 客户子集与量化口径）
+# 数据集定义清单（由 @yummyGiveEnergy 维护，@23e-63 协同确认 n=10 客户子集与量化口径）
 # vrptw-prepare-data 依据本文件从 data/raw/ 生成 data/processed/{n10,n25,n50,n100}/
 # 约定：所有相对路径均以仓库根目录为基准；预处理输出命名为 data/processed/n<scale>/<instance_id>.json
 
@@ -18,7 +18,7 @@ raw_files: []
   #   sha256: "<fill-after-adding-raw-file>"
   #   family: C1
 
-# 四档规模切片规则（n=10 必须同时供 A 的 DP 核验与主实验共用）
+# 四档规模切片规则（n=10 必须同时供 @23e-63 的 DP 核验与主实验共用）
 scales:
   - size: 10
     output_dir: data/processed/n10

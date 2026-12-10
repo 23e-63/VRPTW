@@ -1,4 +1,4 @@
-"""[C 维护] 统一求解器协议与轨迹回调签名。"""
+"""[@Hub-LTXdev 维护] 统一求解器协议与轨迹回调签名。"""
 
 from __future__ import annotations
 

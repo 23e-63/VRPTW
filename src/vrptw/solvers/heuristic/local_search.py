@@ -1,4 +1,4 @@
-"""[B 负责] 确定性局部搜索算子：路线内 2-opt、客户跨路线 relocate 与 swap。
+"""[@yummyGiveEnergy 负责] 确定性局部搜索算子：路线内 2-opt、客户跨路线 relocate 与 swap。
 
 注意固定遍历次序与平局处理规则，保证完全确定性与可复查性。
 """
@@ -20,4 +20,6 @@ def improve_with_local_search(
     Returns:
         (best_routes, best_objective_int, iterations)
     """
-    raise NotImplementedError("TODO [B]: 实现 2-opt、跨路线 relocate 与 swap 确定性局部搜索。")
+    raise NotImplementedError(
+        "TODO [@yummyGiveEnergy]: 实现 2-opt、跨路线 relocate 与 swap 确定性局部搜索。"
+    )

@@ -1,0 +1,55 @@
+# VRPTW 中文研究报告编写与编译指南（`report/src/`）
+
+本报告采用 **XeLaTeX + `ctexart` + `subfiles`** 模块化架构：
+- **主文档（公共部分）**：`main.tex` 负责整篇整合，`preamble.tex` 统一宏包与数学符号，`sections/01_problem_model.tex` 统一承载问题描述与数学建模，由 `@23e-63` 统筹维护。
+- **四大算法独立模块**：每位成员拥有独立的 `.tex` 章节、图表目录与表格片段目录，均支持**单独编译预览**与**无缝合入主文档**。
+
+## 模块与负责人对应表
+
+| 模块 | 章节源文件 | 图表目录 | 表格片段目录 | 负责成员 |
+| :--- | :--- | :--- | :--- | :--- |
+| 公共（摘要/建模/总对比/结论） | `sections/00_*.tex`、`01_*.tex`、`06_*.tex`、`07_*.tex` | `report/figures/common/` | `tables/common/` | `@23e-63`（统筹） |
+| 精确算法（CP-SAT / DP） | `sections/02_exact.tex` | `report/figures/exact/` | `tables/exact/` | `@23e-63` |
+| 确定性启发式 | `sections/03_heuristic.tex` | `report/figures/heuristic/` | `tables/heuristic/` | `@yummyGiveEnergy` |
+| 蚁群算法（ACO） | `sections/04_aco.tex` | `report/figures/aco/` | `tables/aco/` | `@Hub-LTXdev` |
+| 大邻域搜索（LNS） | `sections/05_lns.tex` | `report/figures/lns/` | `tables/lns/` | `@Tr1kz7` |
+
+## 编译方式
+
+### 1. 使用仓库根目录 `Makefile`（推荐）
+
+```bash
+# 编译完整报告 -> 输出至 report/build/main.pdf
+make report
+
+# 单独编译预览某个模块 -> 输出至 report/build/<module>/0X_<module>.pdf
+make report-module MODULE=exact
+make report-module MODULE=heuristic
+make report-module MODULE=aco
+make report-module MODULE=lns
+
+# 也可预览公共章节：abstract_intro / problem_model / benchmark / conclusion
+make report-module MODULE=problem_model
+
+# 清理编译中间文件与输出目录
+make report-clean
+```
+
+### 2. 手动或编辑器（VS Code LaTeX Workshop / TeXstudio / Overleaf）编译
+
+- **编译器**：统一使用 `XeLaTeX`（或 `latexmk -xelatex`）。
+- **单模块预览**：直接打开自己的 `sections/0X_<module>.tex` 并以 `sections/` 为工作目录执行 `xelatex` / `latexmk -xelatex` 即可生成独立预览 PDF（顶部会自动显示预览标题，文末自动附带本模块引用到的参考文献）。
+  - 注意：单独预览模块时，跨文件引用主建模公式（如 `\eqref{eq:model:obj}`）会暂时显示 `??`，合入 `main.tex` 整篇编译后会自动解析。
+
+## 协作写作规范（防冲突）
+
+1. **禁止在子模块重复加载宏包**：所有公共宏包与自定义数学符号统一在 `preamble.tex` 维护；如需新增宏包请提 PR 给 `@23e-63` 统一合入。
+2. **图片与表格路径**：
+   - 图片统一放入 `report/figures/<module>/`，引用写相对子路径，例如 `\includegraphics[width=0.85\linewidth]{aco/pheromone_ablation.pdf}`，并同步登记到 [report/figures/README.md](../figures/README.md)。
+   - 脚本导出的 `.tex` 表格片段放入 `report/src/tables/<module>/`，引用写 `\input{tables/aco/ablation_table}`（`subfiles` 已自动将 `report/src/` 设为 `\input@path`，整篇编译与单模块预览均可自动定位）。
+3. **标签命名隔离**：所有 `\label` 必须带模块前缀，例如：
+   - 精确算法：`sec:exact:*`、`fig:exact:*`、`tab:exact:*`、`alg:exact:*`、`eq:exact:*`
+   - 启发式：`sec:heuristic:*`、`fig:heuristic:*`、`tab:heuristic:*`、`alg:heuristic:*`
+   - 蚁群算法：`sec:aco:*`、`fig:aco:*`、`tab:aco:*`、`alg:aco:*`
+   - 大邻域搜索：`sec:lns:*`、`fig:lns:*`、`tab:lns:*`、`alg:lns:*`
+4. **参考文献**：追加至 `references.bib`；正文添加 `\cite{...}` 后，分别取消 `main.tex` 末尾和各子模块末尾 `\subfilebib` 的注释即可自动生成参考文献。

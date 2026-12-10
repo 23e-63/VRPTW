@@ -1,17 +1,19 @@
 # VRPTW 四人协作研究项目
 
-本项目面向 **带时间窗车辆路径问题（VRPTW）**，在统一问题定义、统一数值口径、独立路线校验与可追溯实验日志框架下，对比 4 类求解算法（精确算法 CP-SAT / 确定性启发式 / 蚁群算法 ACO / 大邻域搜索 LNS）在 4 档规模（10、25、50、100 客户）下的表现，并完成各自的对照实验。
+本项目面向 **带时间窗车辆路径问题（VRPTW）**，在统一问题定义、统一数值口径、独立路线校验与可追溯实验日志框架下，对比 4 类求解算法（精确算法 CP-SAT / 确定性启发式 / 蚁群算法 ACO / 大邻域搜索 LNS）在 4 档规模（10、25、50、100 客户）下的表现，并完成各自的对照实验与模块化中文 LaTeX 研究报告。
+
+> 仓库总体 CodeOwner：[@23e-63](https://github.com/23e-63)
 
 ## 团队分工总览
 
-| 成员 | 算法包 | 对照实验 | 公共任务 |
-| :--- | :--- | :--- | :--- |
-| **A** | `src/vrptw/solvers/exact/`（CP-SAT 四档规模） | `experiment/exact_verification.py`（现有 10 客户 DP 核对最优值） | `data/reference/`（最优值基准与精度审核） |
-| **B** | `src/vrptw/solvers/heuristic/`（最便宜可行插入 + 2-opt/relocate/swap） | `analysis/insertion_vs_ls.py`（从主实验日志直接取数对比纯插入 vs +LS） | `core/{data_loader,distance}.py`、`solvers/initial_solution.py`、`analysis/tables.py` |
-| **C** | `src/vrptw/solvers/aco/`（10 蚂蚁、0.2 蒸发、最优强化） | `configs/ablations/aco_pheromone.yaml`（正常更新 vs 固定等量信息素） | `solvers/{base,registry}.py`、`experiment/{runner,logger}.py`、`analysis/plots.py`、`cli.py` |
-| **D** | `src/vrptw/solvers/lns/`（~10% 交替破坏 + 最紧张优先修复） | `configs/ablations/lns_destroy.yaml`（交替移除 vs 纯随机移除） | `core/validator.py`、`experiment/audit.py`（独立路线校验与离线复核） |
+| 成员 | 算法包 | 对照实验 | 公共任务 | 报告模块（`report/`） |
+| :--- | :--- | :--- | :--- | :--- |
+| **[@23e-63](https://github.com/23e-63)** | `src/vrptw/solvers/exact/`（CP-SAT 四档规模） | `experiment/exact_verification.py`（现有 10 客户 DP 核对最优值） | `data/reference/`（最优值基准与精度审核）、仓库 CodeOwner | 公共主控与问题建模（`main.tex`、`00/01/06/07`）+ `02_exact.tex` & `figures/exact/` |
+| **[@yummyGiveEnergy](https://github.com/yummyGiveEnergy)** | `src/vrptw/solvers/heuristic/`（最便宜可行插入 + 2-opt/relocate/swap） | `analysis/insertion_vs_ls.py`（从主实验日志直接取数对比纯插入 vs +LS） | `core/{data_loader,distance}.py`、`solvers/initial_solution.py`、`analysis/tables.py` | `03_heuristic.tex` & `figures/heuristic/` |
+| **[@Hub-LTXdev](https://github.com/Hub-LTXdev)** | `src/vrptw/solvers/aco/`（10 蚂蚁、0.2 蒸发、最优强化） | `configs/ablations/aco_pheromone.yaml`（正常更新 vs 固定等量信息素） | `solvers/{base,registry}.py`、`experiment/{runner,logger}.py`、`analysis/plots.py`、`cli.py` | `04_aco.tex` & `figures/aco/` |
+| **[@Tr1kz7](https://github.com/Tr1kz7)** | `src/vrptw/solvers/lns/`（~10% 交替破坏 + 最紧张优先修复） | `configs/ablations/lns_destroy.yaml`（交替移除 vs 纯随机移除） | `core/validator.py`、`experiment/audit.py`（独立路线校验与离线复核） | `05_lns.tex` & `figures/lns/` |
 
-详细分工与合入责任见 [docs/division_of_labor.md](docs/division_of_labor.md) 与 [.github/CODEOWNERS](.github/CODEOWNERS)，统一接口与实验契约见 [docs/interface_spec.md](docs/interface_spec.md)。
+详细分工与合入责任见 [docs/division_of_labor.md](docs/division_of_labor.md) 与 [.github/CODEOWNERS](.github/CODEOWNERS)，统一接口与实验契约见 [docs/interface_spec.md](docs/interface_spec.md)，报告编写与独立编译说明见 [report/src/README.md](report/src/README.md)。
 
 ## 环境安装
 
@@ -57,6 +59,11 @@ make extract-insertion-vs-ls BATCH_DIR=results/<main_batch_id>
 
 # 7. 静态检查 + 契约层类型检查 + 单元测试
 make check
+
+# 8. 编译完整中文 LaTeX 研究报告，或单独预览个人算法模块
+make report
+make report-module MODULE=exact      # 可选：exact | heuristic | aco | lns | problem_model | benchmark
+make report-clean
 ```
 
 ## 目录导航
@@ -67,4 +74,4 @@ make check
 - `src/vrptw/`：核心代码包，严格保持单向依赖 `cli -> experiment / analysis -> solvers -> core`
 - `tests/`：公共夹具 `conftest.py`、`fixtures/` 与全模块单元测试/端到端烟测
 - `results/`：按 `<batch_id>` 隔离的实验产物（含 `run_meta.json`、`runs.jsonl`、`traces.jsonl`、`figures/`；已加入 `.gitignore`）
-- `report/`：最终研究报告、汇报材料、来源可追溯的入稿定稿图与交付 PDF
+- `report/`：模块化中文 LaTeX 研究报告源码（`src/main.tex`、`src/preamble.tex`、`src/sections/`、`src/tables/`）与按模块分类的来源可追溯定稿图（`figures/{common,exact,heuristic,aco,lns}/`）

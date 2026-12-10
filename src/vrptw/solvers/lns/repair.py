@@ -1,4 +1,4 @@
-"""[D 负责] LNS 修复算子（优先插回可行位置最紧张的客户）。"""
+"""[@Tr1kz7 负责] LNS 修复算子（优先插回可行位置最紧张的客户）。"""
 
 from __future__ import annotations
 
@@ -15,4 +15,4 @@ def repair_most_constrained_first(
     Returns:
         (is_success, repaired_routes, objective_int)
     """
-    raise NotImplementedError("TODO [D]: 实现可行位置最紧张优先插回修复算子。")
+    raise NotImplementedError("TODO [@Tr1kz7]: 实现可行位置最紧张优先插回修复算子。")

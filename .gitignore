@@ -24,3 +24,24 @@ ENV/
 # Experiment outputs (batch results are regenerated locally; final figures go to report/figures/)
 results/*
 !results/.gitkeep
+
+# LaTeX build artifacts (report/build/ and in-place preview intermediates)
+report/build/
+report/src/*.pdf
+report/src/sections/*.pdf
+*.aux
+*.bbl
+*.bcf
+*.blg
+*.fdb_latexmk
+*.fls
+*.lof
+*.log
+*.lot
+*.nav
+*.out
+*.run.xml
+*.snm
+*.synctex.gz
+*.toc
+*.xdv

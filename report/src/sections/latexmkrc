@@ -1,0 +1,5 @@
+# latexmk 配置（单模块独立预览）：默认使用 XeLaTeX，确保 BibTeX 在任意 outdir 下均能定位 ../references.bib
+use Cwd qw(abs_path);
+$pdf_mode = 5;
+$xelatex = 'xelatex -interaction=nonstopmode -halt-on-error -synctex=1 %O %S';
+ensure_path('BIBINPUTS', abs_path('..'));

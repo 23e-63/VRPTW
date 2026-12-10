@@ -1,0 +1,41 @@
+% !TEX encoding = UTF-8 Unicode
+% 统一导言区（由 @23e-63 维护；所有模块通过 subfiles 自动继承）
+
+\usepackage[a4paper, margin=2.5cm]{geometry}
+\usepackage{amsmath, amssymb}
+\usepackage{graphicx}
+\usepackage{subcaption}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{tabularx}
+\usepackage{xcolor}
+\usepackage[ruled,linesnumbered,vlined]{algorithm2e}
+\usepackage[sort&compress]{gbt7714}
+\usepackage[colorlinks=true, linkcolor=blue!55!black, citecolor=green!45!black, urlcolor=blue!70!black]{hyperref}
+
+% 算法环境中文标签
+\SetAlgorithmName{算法}{算法}{算法列表}
+\SetKwInput{KwIn}{输入}
+\SetKwInput{KwOut}{输出}
+
+% 统一图片路径（兼容整篇编译与单模块独立预览）
+\graphicspath{{../figures/}{../../figures/}}
+
+% 单模块独立预览顶部提示（仅在单独编译 sections/*.tex 时显示）
+\newcommand{\subfilepreviewheader}[2]{%
+  \ifSubfilesClassLoaded{%
+    \begin{center}
+      {\Large\bfseries #1（单模块预览）}\\[4pt]
+      {\small 负责成员：#2}
+    \end{center}
+    \vspace{4pt}\hrule\vspace{10pt}
+  }{}%
+}
+
+% 单模块独立预览参考文献（正文添加 \cite{...} 后在模块末尾调用）
+\newcommand{\subfilebib}{%
+  \ifSubfilesClassLoaded{%
+    \bibliographystyle{gbt7714-numerical}%
+    \bibliography{references}%
+  }{}%
+}

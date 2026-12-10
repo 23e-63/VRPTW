@@ -1,48 +1,90 @@
-# 代码合入负责人约定（请将 @member-a/b/c/d 替换为团队成员实际的 GitHub 用户名）
+# 代码与报告合入负责人约定（GitHub CODEOWNERS）
+# 总体 CodeOwner：@23e-63
+# 成员分工：
+# - @23e-63          ：精确算法（CP-SAT / DP 核验）& 项目统筹 / 主报告整合
+# - @yummyGiveEnergy ：确定性启发式（插入 + 局部搜索）& 公共数据/距离/初解/汇总表
+# - @Hub-LTXdev      ：蚁群算法（ACO）& CLI/批跑日志/收敛绘图
+# - @Tr1kz7          ：大邻域搜索（LNS）& 独立路线校验/离线复核
 # 详见 docs/division_of_labor.md
 
+# 默认全局兜底与仓库治理（均由总体 CodeOwner @23e-63 负责）
+*                                           @23e-63
+/.github/                                   @23e-63
+
 # 共享契约与工程配置
-/docs/interface_spec.md                     @member-a @member-b @member-c @member-d
-/pyproject.toml                             @member-c
-/Makefile                                   @member-c
-/src/vrptw/cli.py                           @member-c
-/src/vrptw/core/schema.py                   @member-b @member-a @member-c @member-d
-/src/vrptw/solvers/base.py                  @member-c
-/src/vrptw/solvers/registry.py              @member-c
+/docs/interface_spec.md                     @23e-63 @yummyGiveEnergy @Hub-LTXdev @Tr1kz7
+/docs/division_of_labor.md                  @23e-63 @yummyGiveEnergy @Hub-LTXdev @Tr1kz7
+/pyproject.toml                             @23e-63 @Hub-LTXdev
+/Makefile                                   @23e-63 @Hub-LTXdev
+/src/vrptw/cli.py                           @23e-63 @Hub-LTXdev
+/src/vrptw/core/schema.py                   @23e-63 @yummyGiveEnergy @Hub-LTXdev @Tr1kz7
+/src/vrptw/solvers/base.py                  @23e-63 @Hub-LTXdev
+/src/vrptw/solvers/registry.py              @23e-63 @Hub-LTXdev
 
-# A · 精确算法（CP-SAT / DP 核验）
-/src/vrptw/solvers/exact/                   @member-a
-/src/vrptw/experiment/exact_verification.py @member-a
-/data/reference/                            @member-a
-/tests/test_exact_n10.py                    @member-a
+# 精确算法（CP-SAT / DP 核验）— @23e-63
+/src/vrptw/solvers/exact/                   @23e-63
+/src/vrptw/experiment/exact_verification.py @23e-63
+/data/reference/                            @23e-63
+/tests/test_exact_n10.py                    @23e-63
 
-# B · 确定性启发式 & 公共数据/距离/初解/汇总分析
-/data/dataset.yaml                          @member-b @member-a
-/data/processed/                            @member-b
-/src/vrptw/core/data_loader.py              @member-b
-/src/vrptw/core/distance.py                 @member-b
-/src/vrptw/solvers/initial_solution.py      @member-b
-/src/vrptw/solvers/heuristic/               @member-b
-/src/vrptw/analysis/insertion_vs_ls.py      @member-b
-/src/vrptw/analysis/tables.py               @member-b
-/tests/test_data_and_init.py                @member-b
-/tests/test_heuristic_ls.py                 @member-b
+# 确定性启发式 & 公共数据/距离/初解/汇总分析 — @yummyGiveEnergy
+/data/dataset.yaml                          @yummyGiveEnergy @23e-63
+/data/processed/                            @yummyGiveEnergy @23e-63
+/src/vrptw/core/data_loader.py              @yummyGiveEnergy @23e-63
+/src/vrptw/core/distance.py                 @yummyGiveEnergy @23e-63
+/src/vrptw/solvers/initial_solution.py      @yummyGiveEnergy @23e-63
+/src/vrptw/solvers/heuristic/               @yummyGiveEnergy @23e-63
+/src/vrptw/analysis/insertion_vs_ls.py      @yummyGiveEnergy @23e-63
+/src/vrptw/analysis/tables.py               @yummyGiveEnergy @23e-63
+/tests/test_data_and_init.py                @yummyGiveEnergy @23e-63
+/tests/test_heuristic_ls.py                 @yummyGiveEnergy @23e-63
 
-# C · 蚁群算法 & 批跑/计时/轨迹日志/收敛绘图
-/src/vrptw/solvers/aco/                     @member-c
-/src/vrptw/experiment/runner.py             @member-c
-/src/vrptw/experiment/logger.py             @member-c
-/src/vrptw/analysis/plots.py                @member-c
-/configs/main_benchmark.yaml                @member-c
-/configs/ablations/aco_pheromone.yaml       @member-c
-/tests/test_aco.py                          @member-c
-/tests/test_experiment_logger.py            @member-c
+# 蚁群算法 & 批跑/计时/轨迹日志/收敛绘图 — @Hub-LTXdev
+/src/vrptw/solvers/aco/                     @Hub-LTXdev @23e-63
+/src/vrptw/experiment/runner.py             @Hub-LTXdev @23e-63
+/src/vrptw/experiment/logger.py             @Hub-LTXdev @23e-63
+/src/vrptw/analysis/plots.py                @Hub-LTXdev @23e-63
+/configs/main_benchmark.yaml                @Hub-LTXdev @23e-63
+/configs/ablations/aco_pheromone.yaml       @Hub-LTXdev @23e-63
+/tests/test_aco.py                          @Hub-LTXdev @23e-63
+/tests/test_experiment_logger.py            @Hub-LTXdev @23e-63
 
-# D · 大邻域搜索 & 独立路线校验器
-/src/vrptw/core/validator.py                @member-d
-/src/vrptw/experiment/audit.py              @member-d
-/src/vrptw/solvers/lns/                     @member-d
-/configs/ablations/lns_destroy.yaml         @member-d
-/tests/test_validator.py                    @member-d
-/tests/test_lns.py                          @member-d
-/tests/test_solvers_smoke.py                @member-d
+# 大邻域搜索 & 独立路线校验器 — @Tr1kz7
+/src/vrptw/core/validator.py                @Tr1kz7 @23e-63
+/src/vrptw/experiment/audit.py              @Tr1kz7 @23e-63
+/src/vrptw/solvers/lns/                     @Tr1kz7 @23e-63
+/configs/ablations/lns_destroy.yaml         @Tr1kz7 @23e-63
+/tests/test_validator.py                    @Tr1kz7 @23e-63
+/tests/test_lns.py                          @Tr1kz7 @23e-63
+/tests/test_solvers_smoke.py                @Tr1kz7 @23e-63
+
+# LaTeX 研究报告：公共主控与问题建模由 @23e-63 统筹，四大模块按成员独立维护
+/report/src/main.tex                        @23e-63
+/report/src/preamble.tex                    @23e-63
+/report/src/references.bib                  @23e-63
+/report/src/latexmkrc                       @23e-63
+/report/src/sections/latexmkrc              @23e-63
+/report/src/README.md                       @23e-63
+/report/src/sections/00_abstract_intro.tex  @23e-63
+/report/src/sections/01_problem_model.tex   @23e-63
+/report/src/sections/06_benchmark.tex       @23e-63
+/report/src/sections/07_conclusion.tex      @23e-63
+/report/figures/README.md                   @23e-63
+/report/figures/common/                     @23e-63
+/report/src/tables/common/                  @23e-63
+
+/report/src/sections/02_exact.tex           @23e-63
+/report/figures/exact/                      @23e-63
+/report/src/tables/exact/                   @23e-63
+
+/report/src/sections/03_heuristic.tex       @yummyGiveEnergy @23e-63
+/report/figures/heuristic/                  @yummyGiveEnergy @23e-63
+/report/src/tables/heuristic/               @yummyGiveEnergy @23e-63
+
+/report/src/sections/04_aco.tex             @Hub-LTXdev @23e-63
+/report/figures/aco/                        @Hub-LTXdev @23e-63
+/report/src/tables/aco/                     @Hub-LTXdev @23e-63
+
+/report/src/sections/05_lns.tex             @Tr1kz7 @23e-63
+/report/figures/lns/                        @Tr1kz7 @23e-63
+/report/src/tables/lns/                     @Tr1kz7 @23e-63

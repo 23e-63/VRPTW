@@ -1,0 +1,37 @@
+% !TEX program = xelatex
+% !TEX encoding = UTF-8 Unicode
+% VRPTW 研究报告主控文件（@23e-63 统筹整合）
+% 整篇编译：make report
+% 单模块预览：make report-module MODULE=exact|heuristic|aco|lns
+
+\documentclass[a4paper,11pt,UTF8]{ctexart}
+\usepackage{subfiles}
+\input{\subfix{preamble}}
+
+\title{\textbf{带时间窗车辆路径问题（VRPTW）多算法对比研究}}
+\author{23e-63 \quad yummyGiveEnergy \quad Hub-LTXdev \quad Tr1kz7}
+\date{\today}
+
+\begin{document}
+
+\maketitle
+
+% 公共部分：摘要与引言、问题描述与建模
+\subfile{sections/00_abstract_intro}
+\subfile{sections/01_problem_model}
+
+% 四大算法独立模块
+\subfile{sections/02_exact}
+\subfile{sections/03_heuristic}
+\subfile{sections/04_aco}
+\subfile{sections/05_lns}
+
+% 公共部分：横向实验对比与结论
+\subfile{sections/06_benchmark}
+\subfile{sections/07_conclusion}
+
+% 正文添加 \cite{...} 后取消下方两行注释以生成参考文献：
+% \bibliographystyle{gbt7714-numerical}
+% \bibliography{references}
+
+\end{document}

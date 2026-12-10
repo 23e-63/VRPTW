@@ -1,6 +1,8 @@
 PYTHON ?= python3
+LATEXMK ?= latexmk
+TEX_PATH := /Library/TeX/texbin:$(PATH)
 
-.PHONY: install prepare-data verify-n10 run-main run-ablations validate analyze extract-insertion-vs-ls test lint typecheck check
+.PHONY: install prepare-data verify-n10 run-main run-ablations validate analyze extract-insertion-vs-ls test lint typecheck check report report-module report-clean
 
 define REQUIRE_BATCH_DIR
 	@test -n "$(BATCH_DIR)" || { \
@@ -48,3 +50,25 @@ typecheck:
 	mypy src
 
 check: lint typecheck test
+
+report:
+	@mkdir -p report/build
+	cd report/src && PATH="$(TEX_PATH)" $(LATEXMK) -xelatex -interaction=nonstopmode -halt-on-error -outdir=../build main.tex
+
+report-module:
+	@case "$(MODULE)" in \
+		abstract_intro) FILE="00_abstract_intro.tex" ;; \
+		problem_model)  FILE="01_problem_model.tex" ;; \
+		exact)          FILE="02_exact.tex" ;; \
+		heuristic)      FILE="03_heuristic.tex" ;; \
+		aco)            FILE="04_aco.tex" ;; \
+		lns)            FILE="05_lns.tex" ;; \
+		benchmark)      FILE="06_benchmark.tex" ;; \
+		conclusion)     FILE="07_conclusion.tex" ;; \
+		*) echo "Error: MODULE must be one of: exact, heuristic, aco, lns, abstract_intro, problem_model, benchmark, conclusion" >&2; exit 1 ;; \
+	esac; \
+	mkdir -p "report/build/$(MODULE)"; \
+	cd report/src/sections && PATH="$(TEX_PATH)" $(LATEXMK) -xelatex -interaction=nonstopmode -halt-on-error -outdir="../../build/$(MODULE)" "$$FILE"
+
+report-clean:
+	rm -rf report/build

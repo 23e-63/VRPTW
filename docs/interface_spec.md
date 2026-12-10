@@ -36,7 +36,7 @@
 - **关于 `validator.py` 复用量化规则的有意设计与兜底**：
   - `core/validator.py` **有意复用** `Instance.distance_matrix_int` 所采用的同一量化口径，确保裁判与所有求解器评估的是同一个数学模型；
   - 为防止 `core/distance.py` 出现共模取整 bug，必须通过 `tests/fixtures/` 中的**独立手算边界夹具**在 `tests/test_data_and_init.py` 逐弧核对距离取整与时间窗边界。
-- **CP-SAT 建模注意（A）**：
+- **CP-SAT 建模注意（`@23e-63`）**：
   - 核查缩放后变量域、弧权和目标和在 `int64` 范围内；
   - 仓库出发时间与回仓时间分开建变量；若使用 `AddMultipleCircuit` 须显式禁用客户自环，并单独施加车数上限、载重与时间窗约束。
 
@@ -94,10 +94,10 @@ vrptw.cli (延迟导入薄入口)
 ### 四组对照验收细则
 | 成员 | 对照分组 | 必须锁定的公平性与验收条件 |
 | :--- | :--- | :--- |
-| **A** | `CP-SAT` vs 现有 `dp_10`（`n=10`） | 确认现有 DP 覆盖多车 VRPTW 且限制 `n <= 10`；同子集/车数/容量/时间窗/量化口径；两边均证最优且路线经独立校验；证明最优跑将 `relative_gap_limit=0`、`absolute_gap_limit=0`；主实验限时行准确区分 `FEASIBLE`/`OPTIMAL`/`UNKNOWN` 并记录 `best_bound_int`。 |
-| **B** | 纯插入 vs 插入+局部搜索 | 从主实验 `runs.jsonl` 直接取数；进入 LS 前保存冻结的 `initial` 路线快照，两阶段均经 `validator` 独立校验；`init_time_sec` 与 `final_time_sec` 共享同一起点；固定平局规则确保确定性。 |
-| **C** | 正常信息素（`rho=0.2`） vs 固定等量信息素 | 10 蚂蚁/轮；配对相同实例、种子、距离偏好、候选规则与构造预算（失败尝试亦计入），并同时报告实测耗时。 |
-| **D** | 交替移除（随机 / 高距离贡献） vs 纯随机移除 | 配对同一份冻结初解快照；锁定移除数量公式 `max(1, n // 10)`、最紧张优先修复次序、平局规则、接受条件、修复失败回退与尝试轮数，仅 `destroy_mode` 不同。 |
+| **`@23e-63`** | `CP-SAT` vs 现有 `dp_10`（`n=10`） | 确认现有 DP 覆盖多车 VRPTW 且限制 `n <= 10`；同子集/车数/容量/时间窗/量化口径；两边均证最优且路线经独立校验；证明最优跑将 `relative_gap_limit=0`、`absolute_gap_limit=0`；主实验限时行准确区分 `FEASIBLE`/`OPTIMAL`/`UNKNOWN` 并记录 `best_bound_int`。 |
+| **`@yummyGiveEnergy`** | 纯插入 vs 插入+局部搜索 | 从主实验 `runs.jsonl` 直接取数；进入 LS 前保存冻结的 `initial` 路线快照，两阶段均经 `validator` 独立校验；`init_time_sec` 与 `final_time_sec` 共享同一起点；固定平局规则确保确定性。 |
+| **`@Hub-LTXdev`** | 正常信息素（`rho=0.2`） vs 固定等量信息素 | 10 蚂蚁/轮；配对相同实例、种子、距离偏好、候选规则与构造预算（失败尝试亦计入），并同时报告实测耗时。 |
+| **`@Tr1kz7`** | 交替移除（随机 / 高距离贡献） vs 纯随机移除 | 配对同一份冻结初解快照；锁定移除数量公式 `max(1, n // 10)`、最紧张优先修复次序、平局规则、接受条件、修复失败回退与尝试轮数，仅 `destroy_mode` 不同。 |
 
 ---
 
