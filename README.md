@@ -52,6 +52,8 @@ C++ 路径定价和集合划分 DP。需安装支持 C++17 与 128 位整数的 
 36 项已交叉核验的整数目标。此表供回归测试和其他算法计算相对偏差使用。
 求解器不读取该表。若更改输入或量化规则，须重新证明最优后再更新参考值。
 
+[正式精确算法结果](results/published/exact/) 提供 360 次求解记录、920 条轨迹、核验表和高清图集。可直接执行 `make validate BATCH_DIR=results/published/exact` 离线复核。
+
 [专项性能实验](docs/exact_performance.md) 独立于主实验。`make exact-performance` 在单线程下
 固定种子 42，每例每个求解器重复 5 次，输出 `scale_summary.csv`、`instance_summary.csv`
 和带 DP 内部指标的 `paired_timings.csv`。另对 11–13 客户前缀运行基础 DP 与优化 DP，

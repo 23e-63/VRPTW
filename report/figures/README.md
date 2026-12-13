@@ -26,16 +26,18 @@
 
 `20261212_041006_exact_reconciled` 是汇总批次，保留原始运行 ID。原批次为 `20261212_030552_exact_performance`，100 客户 C107–C109 由 `20261212_041006_exact_retest` 整组替换。表中提交号为求解时的 Git 基线；实际源码摘要以两份原始 `run_meta.json` 为准，详见[专项实验记录](../../docs/exact_performance.md)。
 
-激活虚拟环境，安装 `pip install -e ".[analysis]"` 并确保有中文字体（如黑体-简或 Noto Sans CJK SC）。已有完整批次时，无需重新求解：
+激活虚拟环境，安装 `pip install -e ".[analysis]"` 并确保有中文字体（如黑体-简或 Noto Sans CJK SC）。[正式结果](../../results/published/exact/) 随 Git 提供。以下命令在临时副本中绘图，保留批次号和原始记录，无需重新求解。
 
 ```bash
-BATCH_DIR=results/20261212_041006_exact_reconciled
-vrptw-plot-exact --batch-dir "$BATCH_DIR"  # 仅在批次 figures/ 下生成 PDF、300 dpi PNG 和表格
+make validate BATCH_DIR=results/published/exact
+BATCH_DIR="$(mktemp -d)/20261212_041006_exact_reconciled"
+cp -R results/published/exact "$BATCH_DIR"
+vrptw-plot-exact --batch-dir "$BATCH_DIR"  # 在临时副本中生成 PDF、300 dpi PNG 和表格
 make exact-figures BATCH_DIR="$BATCH_DIR"  # 重新生成并发布 PDF 与 TeX 至报告目录
 make report-module MODULE=exact
 ```
 
-批次未随 Git 分发时，可用 `make exact-performance` 生成新批次后替换上述路径，更新来源登记与正文中对应的实测描述。制图代码见 [exact_figures.py](../../src/vrptw/analysis/exact_figures.py)，从 `runs.jsonl`、`prefix_timings.csv`、`run_meta.json` 和原始输入的预处理文件生成。`report/src/tables/exact/` 下同批次的 `objectives.tex`、`timing.tex`、`pricing.tex` 分别给出最优距离、耗时与定价统计。
+如需新计时数据，可用 `make exact-performance` 生成新批次后替换上述路径，更新来源登记与正文中对应的实测描述。制图代码见 [exact_figures.py](../../src/vrptw/analysis/exact_figures.py)，从 `runs.jsonl`、`prefix_timings.csv`、`run_meta.json` 和原始输入的预处理文件生成。`report/src/tables/exact/` 下同批次的 `objectives.tex`、`timing.tex`、`pricing.tex` 分别给出最优距离、耗时与定价统计。
 
 ### 科研图表重绘与路线明细
 
