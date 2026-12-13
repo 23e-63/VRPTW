@@ -21,9 +21,20 @@ ENV/
 .vscode/
 .idea/
 
-# Experiment outputs (batch results are regenerated locally; final figures go to report/figures/)
-results/*
-!results/.gitkeep
+# Keep working batches local. Only selected data and figures belong in Git.
+/results/*
+!/results/.gitkeep
+!/results/published/
+/results/published/**
+!/results/published/**/
+!/results/published/**/.gitkeep
+!/results/published/**/*.md
+!/results/published/**/*.csv
+!/results/published/**/*.json
+!/results/published/**/*.jsonl
+!/results/published/**/*.yaml
+!/results/published/**/figures/*.pdf
+!/results/published/**/figures/*.png
 
 # LaTeX build artifacts (report/build/ and in-place preview intermediates)
 report/build/

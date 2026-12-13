@@ -2,7 +2,7 @@ PYTHON ?= python3
 LATEXMK ?= latexmk
 TEX_PATH := /Library/TeX/texbin:$(PATH)
 
-.PHONY: install prepare-data run-exact verify-exact exact-performance exact-figures verify-n10 run-main run-ablations validate analyze extract-insertion-vs-ls test lint typecheck check report report-module report-clean
+.PHONY: install prepare-data tune run-exact verify-exact exact-performance exact-figures verify-n10 run-main run-ablations validate analyze extract-insertion-vs-ls test lint typecheck check report report-module report-clean
 
 define REQUIRE_BATCH_DIR
 	@test -n "$(BATCH_DIR)" || { \
@@ -33,6 +33,13 @@ exact-figures:
 
 verify-n10: prepare-data
 	vrptw-verify-exact-n10 --dataset data/dataset.yaml
+
+tune:
+	@case "$(ALGORITHM)" in \
+		exact_dp|heuristic|aco|lns) ;; \
+		*) echo "Usage: make tune ALGORITHM=exact_dp|heuristic|aco|lns" >&2; exit 1 ;; \
+	esac
+	vrptw-run-batch --config "configs/tuning/$(ALGORITHM).yaml"
 
 run-main:
 	vrptw-run-batch --config configs/main_benchmark.yaml

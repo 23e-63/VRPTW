@@ -171,5 +171,6 @@ vrptw.cli (延迟导入薄入口)
 ```
 
 - **终版报告数据与图表追溯约定**：
-  - `results/` 默认整体 `.gitignore`；报告定稿时，将对应最终实验批次的 `run_meta.json`、`runs.jsonl`、`traces.jsonl` 打包归档为 **GitHub Release 附件**（或团队共享只读存档）；
+  - 普通批次和 `results/tuning/<batch_id>/` 默认由 Git 忽略。通过校验的定稿批次复制至 [results/published/](../results/published/)，保留元数据、运行记录、轨迹、统计表和必要图表。保持原始批次号、运行 ID 和补测映射，避免汇总重复计数。
+  - 调参候选配置位于 [configs/tuning/](../configs/tuning/)。调参、消融与主实验分别归档，正式结果目录不作为批跑输出目录。
   - 入稿图表复制至 `report/figures/` 时，必须在 `report/figures/README.md` 登记来源 `batch_id`、Git commit 与生成命令。

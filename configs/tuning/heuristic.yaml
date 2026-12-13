@@ -1,0 +1,20 @@
+# 配置模板，求解器实现后可用。
+experiment_name: tune_heuristic
+dataset_config: data/dataset.yaml
+output_root: results/tuning
+execution:
+  num_threads: 1
+  deterministic_seeds: [42]
+scales: [25]
+instances: [C101, C104]
+time_budget_sec_by_scale: {25: 60.0}
+shared_params: {record_initial_snapshot: true}
+solvers:
+- algorithm: heuristic
+  variant: two_opt_first
+  params:
+    local_search_ops: [two_opt, relocate, swap]
+- algorithm: heuristic
+  variant: relocate_first
+  params:
+    local_search_ops: [relocate, two_opt, swap]

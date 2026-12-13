@@ -1,0 +1,4 @@
+# Preserve the original bytes for the published experiment checksums.
+results/published/**/*.csv -text whitespace=cr-at-eol
+results/published/**/*.json -text
+results/published/**/*.jsonl -text
