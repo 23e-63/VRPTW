@@ -1,6 +1,7 @@
-"""精确算法包（CP-SAT 四档规模 + 现有 10 客户 DP 封装）。"""
+"""Optimized DP main solver and CP-SAT verifier."""
 
-from vrptw.solvers.exact.cp_sat import CPSATSolver
-from vrptw.solvers.exact.dp_10 import solve_dp_10
+from .cp_sat import CPSATSolver
+from .dp_10 import solve_dp_10
+from .optimized_dp import OptimizedDPSolver
 
-__all__ = ["CPSATSolver", "solve_dp_10"]
+__all__ = ["CPSATSolver", "OptimizedDPSolver", "solve_dp_10"]

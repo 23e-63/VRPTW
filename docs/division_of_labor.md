@@ -6,14 +6,14 @@
 ## 一、成员职责明细
 
 ### @23e-63 · 精确算法（兼项目统筹 / CodeOwner）
-- **算法任务**：四档规模（10、25、50、100）统一使用 CP-SAT，设计选弧、仓库连通、时间窗和容量约束。
-- **对照 / 核验任务**：使用现有 10 客户动态规划（`src/vrptw/solvers/exact/dp_10.py`）独立核对 `n=10` 算例最优值；CLI（`vrptw-verify-exact-n10`）与单测共用 `src/vrptw/experiment/exact_verification.py`。
+- **算法任务**：四档规模（10、25、50、100）统一使用优化 DP，负责单车标签、定价下界和集合划分。
+- **对照 / 核验任务**：使用 CP-SAT 独立核对四档最优值。CLI（`vrptw-verify-exact` 和 `vrptw-verify-exact-n10`）与单测共用 `src/vrptw/experiment/exact_verification.py`。
 - **公共协助与统筹**：维护 `data/reference/` 最优基准真值，审核数值量化精度与 `SolveResult` 最优性/界字段；担任全局 CodeOwner 并统筹 LaTeX 报告主控文件、问题描述与统一数学建模及最终整合。
 - **核心负责路径**：
-  - `src/vrptw/solvers/exact/`（`cp_sat.py`、`dp_10.py`）
+  - `src/vrptw/solvers/exact/`（`optimized_dp.py`、`pricing.py`、`routes.cpp`、`cp_sat.py` 等）
   - `src/vrptw/experiment/exact_verification.py`
   - `data/reference/`
-  - `tests/test_exact_n10.py`
+  - `tests/test_exact.py` 和 `tests/test_exact_n10.py`
   - `report/src/{main.tex, preamble.tex, references.bib, README.md}`
   - `report/src/sections/{00_abstract_intro.tex, 01_problem_model.tex, 02_exact.tex, 06_benchmark.tex, 07_conclusion.tex}`
   - `report/figures/{common/, exact/, README.md}`、`report/src/tables/{common/, exact/}`
@@ -79,7 +79,7 @@
 ## 三、首个合入里程碑验收标准
 
 在开始大规模四档实验前，团队先以 **1 个带紧时间窗、必须出两辆车的 10 客户夹具** 完成端到端联调验收：
-1. `@23e-63` 的 `CP-SAT` 与现有 `dp_10` 通过 `experiment/exact_verification.py` 在同一数值口径下得到完全一致的最优值，且 `vrptw-verify-exact-n10` 校验通过（退出码 `0`）；
+1. `@23e-63` 的优化 DP 与 CP-SAT 通过 `experiment/exact_verification.py` 在同一数值口径下得到完全一致的最优值，且 `vrptw-verify-exact` 校验通过（退出码 `0`）；
 2. `@Tr1kz7` 的 `validator.py` 独立复算两边路线均通过校验，且重算目标值一致；
 3. `@Hub-LTXdev` 的 `vrptw-run-batch` 成功驱动 4 个求解器并写出可相互追溯的 `run_meta.json`、`runs.jsonl` 与 `traces.jsonl`，`vrptw-validate` 离线复核通过；
 4. `@yummyGiveEnergy` 能通过 `vrptw-extract-insertion-vs-ls` 从 `runs.jsonl` 直接提取纯插入与 `+LS` 的距离、车数与耗时对比；

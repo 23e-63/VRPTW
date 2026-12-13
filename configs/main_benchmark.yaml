@@ -7,7 +7,7 @@ output_root: results
 
 execution:
   num_threads: 1                 # 同机固定线程数，保证耗时可比
-  deterministic_seeds: [42]      # 确定性算法（CP-SAT / Heuristic）
+  deterministic_seeds: [42]      # 确定性算法（DP / Heuristic）
   stochastic_seeds: [42, 43, 44] # 随机算法（ACO / LNS）重复种子列表
 
 # 按规模统一预设墙钟时间预算（秒，TODO: 预实验后锁定最终秒数）
@@ -21,12 +21,10 @@ scales: [10, 25, 50, 100]
 instances: [] # 留空表示运行 data/dataset.yaml 中登记的全部算例
 
 solvers:
-  - algorithm: exact_cpsat
-    variant: default
+  - algorithm: exact_dp
+    variant: optimized
     params:
-      num_search_workers: 1
-      relative_gap_limit: 0.0
-      absolute_gap_limit: 0.0
+      max_iterations: 150
 
   - algorithm: heuristic
     variant: insertion_plus_ls
@@ -49,3 +47,12 @@ solvers:
       remove_ratio: 0.10
       destroy_mode: alternating      # 交替使用 random 与 high_distance
       repair_mode: most_constrained_first
+
+# Only used by vrptw-verify-exact. Not a fifth benchmark algorithm.
+exact_verifier:
+  algorithm: exact_cpsat
+  variant: independent
+  params:
+    enhanced: true
+    relative_gap_limit: 0.0
+    absolute_gap_limit: 0.0

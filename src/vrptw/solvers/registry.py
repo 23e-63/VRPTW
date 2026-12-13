@@ -16,6 +16,7 @@ SolverFactoryT = TypeVar("SolverFactoryT", bound=SolverFactory)
 
 _SOLVER_REGISTRY: dict[str, SolverFactory] = {}
 _BUILTIN_MODULES = (
+    "vrptw.solvers.exact.optimized_dp",
     "vrptw.solvers.exact.cp_sat",
     "vrptw.solvers.heuristic.greedy_ls",
     "vrptw.solvers.aco.aco_solver",
@@ -37,7 +38,7 @@ def register_solver(name: str) -> Callable[[SolverFactoryT], SolverFactoryT]:
 
 
 def ensure_builtin_solvers_loaded() -> None:
-    """按需导入内置四个求解器模块，触发其自注册。"""
+    """按需导入内置求解器模块，触发其自注册。"""
     global _BUILTINS_LOADED
     if _BUILTINS_LOADED:
         return

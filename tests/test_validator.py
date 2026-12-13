@@ -1,23 +1,25 @@
-"""独立路线校验器负向测试与高危边界测试。
+from dataclasses import replace
 
-优先覆盖：
-- 必须出两辆车的紧时间窗/容量场景；
-- 等待后恰好卡时间窗端点（ready_time / due_date）开始服务；
-- 服务完成后回仓超时；
-- 客户重复访问、漏访、包含空路线、超过最大车辆数；
-- 求解器自报目标与独立重算目标不一致。
-"""
+from vrptw.core.schema import Customer, Instance, QuantizationSpec
+from vrptw.core.validator import validate_routes
 
-from __future__ import annotations
-
-import pytest
+DEPOT = Customer(0, 0, 0, 0, 0, 0, 10, 0)
+CLIENT = Customer(1, 1, 3, 0, 1, 5, 5, 2)
+INSTANCE = Instance("edge", 1, 1, 1, QuantizationSpec(), (DEPOT, CLIENT), ((0, 3), (3, 0)))
 
 
-def test_validator_rejects_violations() -> None:
-    pytest.skip(
-        "TODO: 构造超载、超时窗、回仓超时、漏客、重客、空路线、超车数与目标不符等负向用例。"
-    )
+def test_validator_rejects_violations():
+    for routes in [[], None, [[0]], [[2]], [[1, 1]], [[1], []], [[1], [1]]]:
+        assert not validate_routes(INSTANCE, routes).is_feasible
+    for i in (
+        replace(INSTANCE, vehicle_capacity=0),
+        replace(INSTANCE, nodes=(replace(DEPOT, due_date_int=9), CLIENT)),
+        replace(INSTANCE, nodes=(DEPOT, replace(CLIENT, ready_time_int=0, due_date_int=2))),
+    ):
+        assert not validate_routes(i, [[1]]).is_feasible
+    assert not validate_routes(INSTANCE, [[1]], 7).objective_matches_reported
 
 
-def test_validator_accepts_tight_boundary_route() -> None:
-    pytest.skip("TODO: 验证等待后恰好卡端点开始服务并准时回仓的边界合法解。")
+def test_validator_accepts_tight_boundary_route():
+    v = validate_routes(INSTANCE, ((1,),), 6)
+    assert v.is_feasible and v.objective_matches_reported

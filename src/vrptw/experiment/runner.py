@@ -1,20 +1,156 @@
-"""批跑调度引擎、统一单调时钟计时与自动独立校验。
+"""Shared batch execution. Only solver-specific work is timed."""
 
-求解器通过 vrptw.solvers.registry 动态获取，不在此硬编码具体算法导入。
-计时与落盘约束（严格遵守 docs/interface_spec.md）：
-- 计入 solve_time_sec：求解器调用（含算法专属初解构造与 CP-SAT 建模）；
-- 不计入 solve_time_sec：数据读取、矩阵预计算、独立校验器复检与日志落盘；
-- 拒绝向已存在的 batch_dir 追加写入，成功完成后返回新创建的 batch_dir 路径。
-"""
-
-from __future__ import annotations
-
+import platform
+import subprocess
+import sys
+from dataclasses import asdict
+from datetime import datetime
+from importlib.metadata import version
 from pathlib import Path
+from time import perf_counter
+from typing import Any
 
-from vrptw.solvers.registry import get_solver, list_solvers
+import yaml
+
+from vrptw.core.data_loader import load_dataset_config, load_processed_instance, sha256
+from vrptw.core.schema import Instance, TracePoint
+from vrptw.core.validator import validate_routes
+from vrptw.solvers.registry import get_solver
+
+from .logger import BatchLogger
 
 
-def run_experiment_batch(config_path: str | Path, batch_id: str | None = None) -> Path:
-    """加载实验 YAML 配置，批量执行求解、自动调用 core.validator 校验并落盘批次产物。"""
-    _ = (get_solver, list_solvers)
-    raise NotImplementedError("TODO: 实现批跑主循环、单调时钟计时与独立校验接入。")
+def _git(*args: str) -> str | None:
+    try:
+        return subprocess.check_output(["git", *args], text=True, stderr=subprocess.DEVNULL).strip()
+    except (OSError, subprocess.CalledProcessError):
+        return None
+
+
+def inputs(dataset: Path, scales: list[int], names: list[str]) -> list[tuple[Path, Instance]]:
+    spec = load_dataset_config(dataset)
+    folders = {s["size"]: dataset.resolve().parent.parent / s["output_dir"] for s in spec["scales"]}
+    files = []
+    for n in scales:
+        for row in spec["raw_files"]:
+            name = row["instance_id"]
+            if names and name not in names:
+                continue
+            path = folders[n] / f"{name}.json"
+            inst = load_processed_instance(path)
+            src = row["derived_n10_xml"] if n == 10 else row["scale_sources"][n]
+            if (
+                inst.scale != n
+                or inst.num_customers != n
+                or inst.instance_id != name
+                or src["sha256"] != inst.source_sha256
+                or asdict(inst.quantization) != spec["quantization"]
+            ):
+                raise ValueError(f"Stale instance {path}")
+            files.append((path, inst))
+    if not files or set(names) - {i.instance_id for _, i in files}:
+        raise ValueError("Empty or unknown instance selection")
+    return files
+
+
+def execute(
+    instance: Instance, entry: dict[str, Any], seed: int, budget: float
+) -> tuple[dict[str, Any], list[TracePoint]]:
+    solver = get_solver(entry["algorithm"])
+    if hasattr(solver, "prepare"):
+        solver.prepare(instance)
+    events: list[TracePoint] = []
+    start = perf_counter()
+    sol = solver.solve(instance, budget, seed, entry["params"], events.append, start)
+    sol.solve_time_sec = perf_counter() - start
+    sol.variant = entry["variant"]
+    record = asdict(sol)
+    record["validation"] = asdict(validate_routes(instance, sol.routes, sol.objective_int))
+    for snap in record["stage_snapshots"].values():
+        snap["validation"] = asdict(
+            validate_routes(instance, snap["routes"], snap["objective_int"])
+        )
+    return record, events
+
+
+def run_experiment_batch(
+    config_path: str | Path,
+    batch_id: str | None = None,
+    *,
+    verify_exact: bool = False,
+    exact_only: bool = False,
+) -> Path:
+    cfg = yaml.safe_load(Path(config_path).read_text())
+    if verify_exact or exact_only:
+        main = [e for e in cfg["solvers"] if e["algorithm"] == "exact_dp"]
+        if len(main) != 1 or (verify_exact and cfg["exact_verifier"]["algorithm"] != "exact_cpsat"):
+            raise ValueError("Expected one optimized DP and a CP-SAT verifier")
+        cfg["solvers"] = [*main, cfg["exact_verifier"]] if verify_exact else main
+        cfg["experiment_name"] = "exact_verification" if verify_exact else "exact_dp"
+    dataset = Path(cfg["dataset_config"])
+    files = inputs(dataset, cfg["scales"], cfg["instances"])
+    execution = cfg["execution"]
+    for e in cfg["solvers"]:
+        e["params"] = {**cfg.get("shared_params", {}), **e.get("params", {})}
+        if e["algorithm"] == "exact_cpsat":
+            e["params"].setdefault("num_search_workers", execution["num_threads"])
+        kind = "stochastic" if e["algorithm"] in ("aco", "lns") else "deterministic"
+        e["seeds"] = execution[kind + "_seeds"]
+        if not e["seeds"]:
+            raise ValueError("No seeds")
+    if not cfg["solvers"]:
+        raise ValueError("No solvers")
+    key = batch_id or datetime.now().strftime("%Y%m%d_%H%M%S_%f_") + cfg["experiment_name"]
+    if not key or key in (".", "..") or Path(key).name != key:
+        raise ValueError("Invalid batch id")
+    log = BatchLogger(Path(cfg["output_root"]) / key)
+    log.write_run_meta(
+        dict(
+            batch_id=key,
+            experiment_name=cfg["experiment_name"],
+            config=cfg,
+            git_commit=_git("rev-parse", "HEAD"),
+            git_dirty=bool(_git("status", "--porcelain")),
+            python=sys.version,
+            ortools=version("ortools"),
+            numpy=version("numpy"),
+            cpu=platform.processor() or platform.machine(),
+            num_threads=execution["num_threads"],
+            dataset_sha256=sha256(dataset),
+            source_sha256={
+                str(p.relative_to(Path(__file__).parents[1])): sha256(p)
+                for p in sorted(Path(__file__).parents[1].rglob("*"))
+                if p.suffix in (".py", ".cpp")
+            },
+            inputs=[
+                dict(
+                    path=str(p.relative_to(Path.cwd()) if p.is_relative_to(Path.cwd()) else p),
+                    sha256=sha256(p),
+                )
+                for p, _ in files
+            ],
+        )
+    )
+    for _, inst in files:
+        budget = cfg["time_budget_sec_by_scale"][inst.scale]
+        for entry in cfg["solvers"]:
+            for idx, seed in enumerate(entry["seeds"]):
+                run_id = (
+                    f"{key}__n{inst.scale}__{inst.instance_id}__{entry['algorithm']}"
+                    f"__{entry['variant']}__s{seed}__r{idx}"
+                )
+                record, events = execute(inst, entry, seed, budget)
+                log.append_run(
+                    dict(
+                        record,
+                        run_id=run_id,
+                        scale=inst.scale,
+                        instance_id=inst.instance_id,
+                        repeat_idx=idx,
+                        seed=seed,
+                        budget_sec=budget,
+                    )
+                )
+                for event in events:
+                    log.append_trace(dict(asdict(event), run_id=run_id))
+    return log.batch_dir

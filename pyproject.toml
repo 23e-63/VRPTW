@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "vrptw-research"
 version = "0.1.0"
-description = "Four-member collaborative research project on VRPTW (CP-SAT, Heuristic, ACO, LNS)"
+description = "Four-member collaborative research project on VRPTW (Optimized DP, Heuristic, ACO, LNS)"
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
@@ -29,10 +29,12 @@ dev = [
 [project.scripts]
 vrptw-prepare-data = "vrptw.cli:prepare_data_main"
 vrptw-run-batch = "vrptw.cli:run_batch_main"
+vrptw-verify-exact = "vrptw.cli:verify_exact_main"
 vrptw-verify-exact-n10 = "vrptw.cli:verify_exact_n10_main"
 vrptw-validate = "vrptw.cli:validate_batch_main"
 vrptw-extract-insertion-vs-ls = "vrptw.cli:extract_insertion_vs_ls_main"
 vrptw-summarize = "vrptw.cli:summarize_tables_main"
+vrptw-plot-exact = "vrptw.cli:plot_exact_main"
 vrptw-plot-convergence = "vrptw.cli:plot_convergence_main"
 
 [tool.setuptools.packages.find]
@@ -65,3 +67,6 @@ module = [
     "vrptw.experiment.*",
 ]
 disallow_untyped_defs = true
+
+[tool.setuptools.package-data]
+"vrptw.solvers.exact" = ["routes.cpp"]

@@ -2,7 +2,7 @@ PYTHON ?= python3
 LATEXMK ?= latexmk
 TEX_PATH := /Library/TeX/texbin:$(PATH)
 
-.PHONY: install prepare-data verify-n10 run-main run-ablations validate analyze extract-insertion-vs-ls test lint typecheck check report report-module report-clean
+.PHONY: install prepare-data run-exact verify-exact exact-performance exact-figures verify-n10 run-main run-ablations validate analyze extract-insertion-vs-ls test lint typecheck check report report-module report-clean
 
 define REQUIRE_BATCH_DIR
 	@test -n "$(BATCH_DIR)" || { \
@@ -17,7 +17,21 @@ install:
 prepare-data:
 	vrptw-prepare-data --dataset data/dataset.yaml
 
-verify-n10:
+run-exact: prepare-data
+	vrptw-run-batch --config configs/main_benchmark.yaml --exact-only
+
+verify-exact: prepare-data
+	vrptw-verify-exact --config configs/main_benchmark.yaml
+
+exact-performance: prepare-data
+	OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 MKL_NUM_THREADS=1 \
+		PYTHONHASHSEED=0 vrptw-verify-exact --performance
+
+exact-figures:
+	$(REQUIRE_BATCH_DIR)
+	vrptw-plot-exact --batch-dir "$(BATCH_DIR)" --publish
+
+verify-n10: prepare-data
 	vrptw-verify-exact-n10 --dataset data/dataset.yaml
 
 run-main:

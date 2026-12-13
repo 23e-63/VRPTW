@@ -51,4 +51,5 @@ jobs:
         run: |
           vrptw-run-batch --help
           vrptw-validate --help
+          vrptw-verify-exact --help
           python -c "import vrptw.experiment.runner, vrptw.experiment.audit"

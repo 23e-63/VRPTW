@@ -30,6 +30,9 @@ def run_batch_main(argv: Sequence[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description="Run a VRPTW experiment batch.")
     parser.add_argument("--config", required=True, help="Path to experiment YAML config.")
     parser.add_argument(
+        "--exact-only", action="store_true", help="Run the primary optimized DP alone."
+    )
+    parser.add_argument(
         "--batch-id",
         default=None,
         help="Optional explicit batch directory name (must not already exist).",
@@ -38,7 +41,9 @@ def run_batch_main(argv: Sequence[str] | None = None) -> None:
 
     from vrptw.experiment.runner import run_experiment_batch
 
-    batch_dir = run_experiment_batch(config_path=args.config, batch_id=args.batch_id)
+    batch_dir = run_experiment_batch(
+        config_path=args.config, batch_id=args.batch_id, exact_only=args.exact_only
+    )
     print(f"Batch finished: {batch_dir}")
 
 
@@ -90,9 +95,7 @@ def verify_exact_n10_main(argv: Sequence[str] | None = None) -> None:
 
 
 def validate_batch_main(argv: Sequence[str] | None = None) -> None:
-    parser = argparse.ArgumentParser(
-        description="Independently validate routes in a saved batch."
-    )
+    parser = argparse.ArgumentParser(description="Independently validate routes in a saved batch.")
     parser.add_argument(
         "--batch-dir",
         required=True,
@@ -164,3 +167,56 @@ def plot_convergence_main(argv: Sequence[str] | None = None) -> None:
 
     paths = plot_convergence_curves(batch_dir=args.batch_dir, output_dir=args.output_dir)
     print(f"Generated {len(paths)} convergence figures.")
+
+
+def verify_exact_main(argv: Sequence[str] | None = None) -> None:
+    parser = argparse.ArgumentParser(
+        description="Cross-check optimized DP with independent CP-SAT."
+    )
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--config", default="configs/main_benchmark.yaml")
+    mode.add_argument(
+        "--performance",
+        action="store_true",
+        help="Run five C1 timing repetitions, summarize, and compare DP on n=11..13 prefixes.",
+    )
+    parser.add_argument("--batch-id")
+    args = parser.parse_args(argv)
+    from vrptw.experiment.audit import validate_batch_dir
+    from vrptw.experiment.exact_verification import verify_exact
+
+    config = "configs/exact_performance.yaml" if args.performance else args.config
+    batch, rows = verify_exact(config, args.batch_id)
+    print(f"Exact verification output: {batch}")
+    for scale in sorted({r.scale for r in rows}):
+        group = [r for r in rows if r.scale == scale]
+        print(f"n={scale} verified {sum(r.passed for r in group)}/{len(group)}")
+    audit = validate_batch_dir(batch)
+    for r in rows:
+        if not r.passed:
+            print(r, file=sys.stderr)
+    if not audit.passed or not all(r.passed for r in rows):
+        raise SystemExit(1)
+    if args.performance:
+        from vrptw.experiment.exact_performance import (
+            check_short_budget,
+            compare_prefixes,
+            summarize_performance,
+        )
+
+        summarize_performance(batch)
+        compare_prefixes(batch)
+        check_short_budget(batch)
+        print(f"Timing summaries: {batch}/scale_summary.csv, {batch}/prefix_summary.csv")
+
+
+def plot_exact_main(argv: Sequence[str] | None = None) -> None:
+    from pathlib import Path
+
+    parser = argparse.ArgumentParser(description="Export figures and tables from C1 timing runs.")
+    parser.add_argument("--batch-dir", type=Path, required=True)
+    parser.add_argument("--publish", action="store_true", help="Copy PDF and TeX to report/.")
+    args = parser.parse_args(argv)
+    from vrptw.analysis.exact_figures import export_exact_figures
+
+    print(f"Exact figures: {export_exact_figures(args.batch_dir, args.publish)}")

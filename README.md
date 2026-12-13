@@ -1,6 +1,6 @@
 # VRPTW 四人协作研究项目
 
-本项目面向 **带时间窗车辆路径问题（VRPTW）**，在统一问题定义、统一数值口径、独立路线校验与可追溯实验日志框架下，对比 4 类求解算法（精确算法 CP-SAT / 确定性启发式 / 蚁群算法 ACO / 大邻域搜索 LNS）在 4 档规模（10、25、50、100 客户）下的表现，并完成各自的对照实验与模块化中文 LaTeX 研究报告。
+本项目面向 **带时间窗车辆路径问题（VRPTW）**，在统一问题定义、统一数值口径、独立路线校验与可追溯实验日志框架下，对比 4 类求解算法（精确算法优化 DP / 确定性启发式 / 蚁群算法 ACO / 大邻域搜索 LNS）在 4 档规模（10、25、50、100 客户）下的表现，并完成各自的对照实验与模块化中文 LaTeX 研究报告。
 
 > 仓库总体 CodeOwner：[@23e-63](https://github.com/23e-63)
 
@@ -8,7 +8,7 @@
 
 | 成员 | 算法包 | 对照实验 | 公共任务 | 报告模块（`report/`） |
 | :--- | :--- | :--- | :--- | :--- |
-| **[@23e-63](https://github.com/23e-63)** | `src/vrptw/solvers/exact/`（CP-SAT 四档规模） | `experiment/exact_verification.py`（现有 10 客户 DP 核对最优值） | `data/reference/`（最优值基准与精度审核）、仓库 CodeOwner | 公共主控与问题建模（`main.tex`、`00/01/06/07`）+ `02_exact.tex` & `figures/exact/` |
+| **[@23e-63](https://github.com/23e-63)** | `src/vrptw/solvers/exact/`（优化 DP 四档规模） | `experiment/exact_verification.py`（CP-SAT 四档交叉验证） | `data/reference/`（最优值基准与精度审核）、仓库 CodeOwner | 公共主控与问题建模（`main.tex`、`00/01/06/07`）+ `02_exact.tex` & `figures/exact/` |
 | **[@yummyGiveEnergy](https://github.com/yummyGiveEnergy)** | `src/vrptw/solvers/heuristic/`（最便宜可行插入 + 2-opt/relocate/swap） | `analysis/insertion_vs_ls.py`（从主实验日志直接取数对比纯插入 vs +LS） | `core/{data_loader,distance}.py`、`solvers/initial_solution.py`、`analysis/tables.py` | `03_heuristic.tex` & `figures/heuristic/` |
 | **[@Hub-LTXdev](https://github.com/Hub-LTXdev)** | `src/vrptw/solvers/aco/`（10 蚂蚁、0.2 蒸发、最优强化） | `configs/ablations/aco_pheromone.yaml`（正常更新 vs 固定等量信息素） | `solvers/{base,registry}.py`、`experiment/{runner,logger}.py`、`analysis/plots.py`、`cli.py` | `04_aco.tex` & `figures/aco/` |
 | **[@Tr1kz7](https://github.com/Tr1kz7)** | `src/vrptw/solvers/lns/`（~10% 交替破坏 + 最紧张优先修复） | `configs/ablations/lns_destroy.yaml`（交替移除 vs 纯随机移除） | `core/validator.py`、`experiment/audit.py`（独立路线校验与离线复核） | `05_lns.tex` & `figures/lns/` |
@@ -32,6 +32,31 @@ pip install -e ".[analysis,dev]"
 pip install -e .
 ```
 
+## 精确算法
+
+主基准的精确算法为 `exact_dp`。独立核验器 `exact_cpsat` 位于
+[主配置](configs/main_benchmark.yaml) 的 `exact_verifier`，只在核验时运行。
+`make verify-exact` 可单独运行，无须其他三种算法就绪。
+
+10 客户使用精确标签枚举与集合划分 DP。25、50、100 客户使用 GLOP 对偶下界、
+C++ 路径定价和集合划分 DP。需安装支持 C++17 与 128 位整数的 Clang 或 GCC，
+默认运行 `c++`，可用 `CXX` 指定编译器。批跑会在临时目录编译一次，编译时间不计入求解时间。
+大规模路径搜索针对本库 Solomon C1 参数设计，详见[接口说明](docs/interface_spec.md)。
+
+每次运行产生独立的 `results/<batch_id>/`。在 `exact_check.csv` 中按算例和规模读取两方的整数目标、
+下界、耗时、车辆数和核验结果。`passed=True` 要求双方证优，目标值与下界相等且路线均通过校验。
+预算耗尽时保留已找到的可行解，未证优的记录不通过交叉核验。结果不写回求解器。
+核验命令会在复核失败时返回非零退出码。
+
+[四档最优距离表](data/reference/c1_exact_objectives.csv) 按 `instance_id` 和 `scale` 给出
+36 项已交叉核验的整数目标。此表供回归测试和其他算法计算相对偏差使用。
+求解器不读取该表。若更改输入或量化规则，须重新证明最优后再更新参考值。
+
+[专项性能实验](docs/exact_performance.md) 独立于主实验。`make exact-performance` 在单线程下
+固定种子 42，每例每个求解器重复 5 次，输出 `scale_summary.csv`、`instance_summary.csv`
+和带 DP 内部指标的 `paired_timings.csv`。另对 11–13 客户前缀运行基础 DP 与优化 DP，
+结果写入 `prefix_*.csv`，不计入四档统计。两组耗时比均以项目 DP 耗时为分母。
+
 ## 常用命令
 
 所有命令均在仓库根目录执行，统一通过安装包注册的 `vrptw-*` CLI 或 `Makefile` 调用：
@@ -41,8 +66,14 @@ pip install -e .
 make prepare-data
 # 或: vrptw-prepare-data --dataset data/dataset.yaml
 
-# 2. 核对 n=10 下 CP-SAT 与现有 10 客户 DP 最优值是否一致（失败返回非零退出码）
+# 2. 单独跑四档优化 DP
+make run-exact
+# 四档优化 DP 与 CP-SAT 交叉核验，含预处理和离线复核
+make verify-exact
+# 仅核对 n=10
 make verify-n10
+# 专项性能实验：四档各重复 5 次，另做 11–13 客户前缀的 DP 实现对照
+make exact-performance
 
 # 3. 运行主实验或对照实验批次（完成后会打印新生成的 BATCH_DIR 路径）
 make run-main

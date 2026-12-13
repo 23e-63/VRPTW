@@ -6,9 +6,18 @@ from pathlib import Path
 
 import pytest
 
+from vrptw.core.data_loader import prepare_dataset
+from vrptw.core.distance import compute_distance_matrix_int, quantize_value
+from vrptw.core.schema import Customer, QuantizationSpec
+
 
 def test_distance_quantization_hand_checked() -> None:
-    pytest.skip("TODO: 使用手算夹具逐弧验证 distance_matrix_int 取整与时间窗边界一致性。")
+    nodes = tuple(
+        Customer(i, i, x, y, 0, 0, 100, 0) for i, (x, y) in enumerate([(0, 0), (1, 1), (3, 4)])
+    )
+    spec = QuantizationSpec()
+    assert compute_distance_matrix_int(nodes, spec) == ((0, 1, 5), (1, 0, 4), (5, 4, 0))
+    assert quantize_value(2.5, spec) == 3
 
 
 def test_initial_solution_feasible_and_deterministic() -> None:
@@ -20,8 +29,8 @@ def test_processed_data_matches_dataset_config_no_drift(
     tmp_path: Path,
 ) -> None:
     """防漂移门禁：重跑预处理必须生成非空文件，且与入库的 data/processed 逐字节/哈希一致。"""
-    _ = (dataset_config_path, tmp_path)
-    pytest.skip(
-        "TODO: 调用 prepare_dataset(dataset_config_path, output_root=tmp_path)，"
-        "断言生成文件列表非空（防止空清单空目录假通过）并逐文件比对哈希。"
-    )
+    paths = prepare_dataset(dataset_config_path, tmp_path)
+    assert len(paths) == 36
+    for p in paths:
+        stored = dataset_config_path.parent / "processed" / p.relative_to(tmp_path)
+        assert p.read_bytes() == stored.read_bytes()

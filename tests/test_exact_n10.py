@@ -39,8 +39,10 @@ def test_dp_10_rejects_instances_larger_than_10() -> None:
 
 
 def test_cpsat_matches_dp_on_n10_multi_vehicle_fixture() -> None:
-    _ = verify_cpsat_vs_dp10
-    pytest.skip(
-        "TODO: 在必须出两辆车的 n=10 紧时间窗夹具上调用 verify_cpsat_vs_dp10，"
-        "断言 row.passed 为 True（两边均证 OPTIMAL、校验通过且目标一致）。"
-    )
+    nodes = tuple(Customer(i, i, i, 0, int(i > 0), i, i if i else 20, 0) for i in range(11))
+    dist = tuple(tuple(abs(i - j) for j in range(11)) for i in range(11))
+    inst = Instance("two", 10, 2, 5, QuantizationSpec(), nodes, dist)
+    result = verify_cpsat_vs_dp10(inst)
+    assert result.passed
+    assert result.dp_vehicles == result.cpsat_vehicles == 2
+    assert result.dp_objective_int == 30

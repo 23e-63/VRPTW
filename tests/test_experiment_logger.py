@@ -36,12 +36,40 @@ def test_stage_snapshot_and_trace_point_freeze_routes_deeply() -> None:
     assert trace.routes == ((1, 3), (2, 4))
 
 
-def test_batch_logger_writes_run_meta_and_links_run_id() -> None:
-    pytest.skip(
-        "TODO: 验证 BatchLogger 写出 run_meta.json，且 traces.jsonl 中每条记录的 "
-        "run_id 均可在 runs.jsonl 追溯。"
-    )
+def test_batch_logger_writes_run_meta_and_links_run_id(tmp_path):
+    import json
+    from pathlib import Path
+
+    import yaml
+
+    from vrptw.experiment.audit import validate_batch_dir
+    from vrptw.experiment.exact_verification import verify_exact
+
+    cfg = yaml.safe_load(Path("configs/main_benchmark.yaml").read_text())
+    cfg.update(output_root=str(tmp_path), scales=[10], instances=["C101"])
+    path = tmp_path / "test.yaml"
+    path.write_text(yaml.safe_dump(cfg))
+    batch, rows = verify_exact(path, "smoke")
+    assert len(rows) == 1 and rows[0].passed
+    assert validate_batch_dir(batch).passed
+    assert (batch / "run_meta.json").is_file()
+    assert (batch / "exact_check.csv").is_file()
+    with pytest.raises(FileExistsError):
+        verify_exact(path, "smoke")
+    trace = batch / "traces.jsonl"
+    logs = list(map(json.loads, trace.read_text().splitlines()))
+    assert {x["run_id"] for x in logs} == {
+        json.loads(line)["run_id"] for line in (batch / "runs.jsonl").read_text().splitlines()
+    }
+    logs[0]["objective_int"] += 1
+    trace.write_text("".join(json.dumps(x) + "\n" for x in logs))
+    assert not validate_batch_dir(batch).passed
 
 
-def test_trace_timestamps_are_monotonically_non_decreasing() -> None:
-    pytest.skip("TODO: 验证同一 run_id 的轨迹点 elapsed_sec 严格单调不减，乱序写入时报错。")
+def test_trace_timestamps_are_monotonically_non_decreasing(tmp_path):
+    from vrptw.experiment.logger import BatchLogger
+
+    log = BatchLogger(tmp_path / "batch")
+    log.append_trace(dict(run_id="a", elapsed_sec=1))
+    with pytest.raises(ValueError):
+        log.append_trace(dict(run_id="a", elapsed_sec=0))

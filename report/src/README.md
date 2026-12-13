@@ -9,7 +9,7 @@
 | 模块 | 章节源文件 | 图表目录 | 表格片段目录 | 负责成员 |
 | :--- | :--- | :--- | :--- | :--- |
 | 公共（摘要/建模/总对比/结论） | `sections/00_*.tex`、`01_*.tex`、`06_*.tex`、`07_*.tex` | `report/figures/common/` | `tables/common/` | `@23e-63`（统筹） |
-| 精确算法（CP-SAT / DP） | `sections/02_exact.tex` | `report/figures/exact/` | `tables/exact/` | `@23e-63` |
+| 精确算法（优化 DP / CP-SAT 核验） | `sections/02_exact.tex` | `report/figures/exact/` | `tables/exact/` | `@23e-63` |
 | 确定性启发式 | `sections/03_heuristic.tex` | `report/figures/heuristic/` | `tables/heuristic/` | `@yummyGiveEnergy` |
 | 蚁群算法（ACO） | `sections/04_aco.tex` | `report/figures/aco/` | `tables/aco/` | `@Hub-LTXdev` |
 | 大邻域搜索（LNS） | `sections/05_lns.tex` | `report/figures/lns/` | `tables/lns/` | `@Tr1kz7` |

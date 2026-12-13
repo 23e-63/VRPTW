@@ -60,8 +60,8 @@ vrptw.cli (延迟导入薄入口)
 - **防漂移门禁**：`data/processed/` 纳入 Git 便于四人共用，`tests/test_data_and_init.py` 的防漂移测试必须断言重新生成的文件列表**非空**且与已入库文件逐字节/哈希一致。
 - **依赖隔离**：
   - `core/validator.py` 严禁导入任何 `solvers` 模块；
-  - `solvers/` 层任何文件均不调用 `core/validator.py`（`n=10` 双边核验编排位于 `experiment/exact_verification.py`）；
-  - `ortools` 仅在 `solvers/exact/cp_sat.py` 内按需导入；`matplotlib`/`pandas` 仅在 `analysis/` 内使用。
+  - `solvers/` 层任何文件均不调用 `core/validator.py`（四档双边核验编排位于 `experiment/exact_verification.py`）；
+  - `ortools` 在精确算法包中按需导入。优化 DP 使用 GLOP，独立核验器使用 CP-SAT；`matplotlib`/`pandas` 仅在 `analysis/` 内使用。
 
 ---
 
@@ -74,7 +74,7 @@ vrptw.cli (延迟导入薄入口)
 - **独立校验兼容只读序列**：`validate_routes(instance, routes: Sequence[Sequence[int]] | None, reported_objective_int)` 同时接受最终解列表与冻结快照。
 - **CLI 退出码契约**：
   - `vrptw-run-batch` 拒绝向已存在的 `batch_dir` 追加写入，成功完成后打印新建的 `results/<batch_id>` 路径；
-  - `vrptw-verify-exact-n10` 仅在核验实例非空且全部实例满足「CP-SAT 与 DP 均证 `OPTIMAL`、两边路线校验通过、整数目标完全一致」时返回退出码 `0`，否则返回非零退出码 `1`；
+  - `vrptw-verify-exact` 按主配置运行四档核验，`vrptw-verify-exact-n10` 保留小规模入口。仅在核验实例非空且全部实例满足「CP-SAT 与 DP 均证 `OPTIMAL`、两边路线校验通过、整数目标完全一致」时返回退出码 `0`，否则返回非零退出码 `1`；
   - `vrptw-validate` 严格区分「限时无解/已证不可行」与「提交了非法路线或错误目标值」；当 `total_runs == 0` 或存在任何非法运行/非法轨迹点时返回非零退出码 `1`。
 
 ---
@@ -83,7 +83,7 @@ vrptw.cli (延迟导入薄入口)
 
 ### 配置展开规则（`runner.py` 统一实现）
 1. **参数合并**：若配置包含顶层 `shared_params`（缺省视为 `{}`），按顶层键执行 `{**shared_params, **solver_entry.get("params", {})}`，同名键由 `solvers[].params` 覆盖；每个 `(algorithm, variant)` 实际生效的完整参数写入 `run_meta.json`。
-2. **变体与种子展开**：日志中的 `variant` 直接取自配置项 `solvers[].variant`；确定性算法（`exact_cpsat`、`heuristic`）使用 `execution.deterministic_seeds`，随机算法（`aco`、`lns`）使用 `execution.stochastic_seeds`；按种子顺序分配从 `0` 开始的 `repeat_idx`。
+2. **变体与种子展开**：日志中的 `variant` 直接取自配置项 `solvers[].variant`；确定性算法（`exact_dp`、`exact_cpsat`、`heuristic`）使用 `execution.deterministic_seeds`，随机算法（`aco`、`lns`）使用 `execution.stochastic_seeds`；按种子顺序分配从 `0` 开始的 `repeat_idx`。
 3. **线程映射**：若 `exact_cpsat` 未显式覆盖 `num_search_workers`，默认继承 `execution.num_threads`；并记入 `run_meta.json`。
 4. **双预算停机**：若同时配置了 `time_budget_sec_by_scale`（墙钟上限）与 `max_iterations`（轮数/尝试上限），**先到者立即停机**，并在 `SolveResult.iterations` 与 `stop_reason` 中如实记录实际完成轮数/尝试次数及停止原因（ACO 失败构造尝试亦计入预算）。
 
@@ -94,12 +94,20 @@ vrptw.cli (延迟导入薄入口)
 ### 四组对照验收细则
 | 成员 | 对照分组 | 必须锁定的公平性与验收条件 |
 | :--- | :--- | :--- |
-| **`@23e-63`** | `CP-SAT` vs 现有 `dp_10`（`n=10`） | 确认现有 DP 覆盖多车 VRPTW 且限制 `n <= 10`；同子集/车数/容量/时间窗/量化口径；两边均证最优且路线经独立校验；证明最优跑将 `relative_gap_limit=0`、`absolute_gap_limit=0`；主实验限时行准确区分 `FEASIBLE`/`OPTIMAL`/`UNKNOWN` 并记录 `best_bound_int`。 |
+| **`@23e-63`** | `exact_dp` vs `exact_cpsat`（四档） | 优化 DP 覆盖四档，兼容函数 `solve_dp_10` 限制 `n <= 10`；同子集/车数/容量/时间窗/量化口径；两边均证最优且路线经独立校验；证明最优跑将 `relative_gap_limit=0`、`absolute_gap_limit=0`；主实验限时行准确区分 `FEASIBLE`/`OPTIMAL`/`UNKNOWN` 并记录 `best_bound_int`。 |
 | **`@yummyGiveEnergy`** | 纯插入 vs 插入+局部搜索 | 从主实验 `runs.jsonl` 直接取数；进入 LS 前保存冻结的 `initial` 路线快照，两阶段均经 `validator` 独立校验；`init_time_sec` 与 `final_time_sec` 共享同一起点；固定平局规则确保确定性。 |
 | **`@Hub-LTXdev`** | 正常信息素（`rho=0.2`） vs 固定等量信息素 | 10 蚂蚁/轮；配对相同实例、种子、距离偏好、候选规则与构造预算（失败尝试亦计入），并同时报告实测耗时。 |
 | **`@Tr1kz7`** | 交替移除（随机 / 高距离贡献） vs 纯随机移除 | 配对同一份冻结初解快照；锁定移除数量公式 `max(1, n // 10)`、最紧张优先修复次序、平局规则、接受条件、修复失败回退与尝试轮数，仅 `destroy_mode` 不同。 |
 
 ---
+
+### 精确求解与核验边界
+
+- `exact_dp` 在 10 个及以下客户时直接枚举单车可行标签并做集合划分。更大规模的原生定价器使用 128 位客户掩码，支持本库 25、50、100 客户的 C1 参数（容量 200，需求为正且为 10 的倍数，仓库时域 0 至 1236，服务时间 90）。
+- 将客户间距离不超过 6 的连通分量作为初始路径组。初始组不可覆盖或超过搜索资源上限时，记录未证优状态。定价和最终路线筛选始终允许跨组，车辆数只受给定上限约束。
+- GLOP 给出权重候选，按千分位转为整数。全局定价确认每条可行路线的千倍成本至少是所含客户权重之和加上非负车辆权重。所有客户的权重之和加最少车辆数乘车辆权重，除以 1000 后给出有效下界。按整数目标从该下界向上搜索，每轮只枚举约化成本不超过目标与下界之差的路径，再用集合划分 DP 检查精确覆盖。
+- `exact_cpsat` 不读 DP 输出。在 50、100 客户时默认启用增强线性化、容量割和独立的分组 CP 初解与重插入改进，随后对全图求解。两种方法分别计时，各自获得完整预算。状态 `PROVEN_INFEASIBLE` 表示已证明无解时的停止原因。
+- `vrptw-verify-exact` 复用主实验中的 DP 参数、规模、输入和种子，附加 `exact_verifier`，输出成对的 `exact_check.csv`。每个 `run_id` 的轨迹保存在 `traces.jsonl`，最终路线、价格证书及独立校验结果保存在 `runs.jsonl`。离线复核重算路线和目标，最优性由双方独立求解证明。
 
 ## 6. 批次落盘格式样例与终版归档策略（`results/<batch_id>/`）
 
