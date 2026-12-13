@@ -57,6 +57,12 @@ C++ 路径定价和集合划分 DP。需安装支持 C++17 与 128 位整数的 
 和带 DP 内部指标的 `paired_timings.csv`。另对 11–13 客户前缀运行基础 DP 与优化 DP，
 结果写入 `prefix_*.csv`，不计入四档统计。两组耗时比均以项目 DP 耗时为分母。
 
+## 正式结果与超参数调优
+
+[正式结果目录](results/published/) 随 Git 分发，区分四种算法、主基准、消融和调参。普通批次与探索性调参留在本地，避免将试跑数据混入正式统计。算法代码、论文定稿图和表格继续使用现有目录。
+
+[调参示例](configs/tuning/) 通过 `make tune ALGORITHM=exact_dp` 比较定价迭代上限。请先准备数据。该命令沿用批跑器，在 `results/tuning/` 新建批次，不修改主实验配置。其他三个调参配置是模板，需相应求解器实现后使用。
+
 ## 常用命令
 
 所有命令均在仓库根目录执行，统一通过安装包注册的 `vrptw-*` CLI 或 `Makefile` 调用：
@@ -101,8 +107,8 @@ make report-clean
 
 - `docs/`：团队分工与 P0 接口/实验契约文档
 - `data/`：`raw/` 原始只读算例、`processed/{n10,n25,n50,n100}/` 预处理算例、`dataset.yaml` 数据清单、`reference/` 最优参考值
-- `configs/`：主实验与参数化对照实验配置
+- `configs/` 保存主实验、精确算法专项、消融实验和超参数调优配置。
 - `src/vrptw/`：核心代码包，严格保持单向依赖 `cli -> experiment / analysis -> solvers -> core`
 - `tests/`：公共夹具 `conftest.py`、`fixtures/` 与全模块单元测试/端到端烟测
-- `results/`：按 `<batch_id>` 隔离的实验产物（含 `run_meta.json`、`runs.jsonl`、`traces.jsonl`、`figures/`；已加入 `.gitignore`）
+- `results/` 按批次保存本地输出，仅跟踪 [published/](results/published/) 中选定的正式成果及目录占位文件。
 - `report/`：模块化中文 LaTeX 研究报告源码（`src/main.tex`、`src/preamble.tex`、`src/sections/`、`src/tables/`）与按模块分类的来源可追溯定稿图（`figures/{common,exact,heuristic,aco,lns}/`）
