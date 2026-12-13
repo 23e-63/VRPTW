@@ -1,0 +1,145 @@
+{
+  "batch_id": "20261212_041006_exact_retest",
+  "experiment_name": "exact_verification",
+  "config": {
+    "experiment_name": "exact_verification",
+    "dataset_config": "data/dataset.yaml",
+    "output_root": "results",
+    "execution": {
+      "num_threads": 1,
+      "deterministic_seeds": [
+        42,
+        42,
+        42,
+        42,
+        42
+      ]
+    },
+    "scales": [
+      100
+    ],
+    "instances": [
+      "C107",
+      "C108",
+      "C109"
+    ],
+    "time_budget_sec_by_scale": {
+      "10": 30.0,
+      "25": 60.0,
+      "50": 120.0,
+      "100": 300.0
+    },
+    "solvers": [
+      {
+        "algorithm": "exact_dp",
+        "variant": "optimized",
+        "params": {
+          "max_iterations": 150
+        },
+        "seeds": [
+          42,
+          42,
+          42,
+          42,
+          42
+        ]
+      },
+      {
+        "algorithm": "exact_cpsat",
+        "variant": "independent",
+        "params": {
+          "enhanced": true,
+          "relative_gap_limit": 0.0,
+          "absolute_gap_limit": 0.0,
+          "num_search_workers": 1
+        },
+        "seeds": [
+          42,
+          42,
+          42,
+          42,
+          42
+        ]
+      }
+    ],
+    "exact_verifier": {
+      "algorithm": "exact_cpsat",
+      "variant": "independent",
+      "params": {
+        "enhanced": true,
+        "relative_gap_limit": 0.0,
+        "absolute_gap_limit": 0.0,
+        "num_search_workers": 1
+      },
+      "seeds": [
+        42,
+        42,
+        42,
+        42,
+        42
+      ]
+    }
+  },
+  "git_commit": "930017aced8948803802787b1a230f6139b0ff22",
+  "git_dirty": true,
+  "python": "3.13.18 (main, Oct 25 2026, 18:31:23) [Clang 21.0.0 (clang-2100.3.34.2)]",
+  "ortools": "9.15.6755",
+  "numpy": "2.5.5",
+  "cpu": "arm",
+  "num_threads": 1,
+  "dataset_sha256": "26e1f64b7c0b75f041cc098499714cb6106db8c9b93424d8bd6a8a6301f5c9b0",
+  "source_sha256": {
+    "__init__.py": "c28837adced301fa08b2edcd99aa8f801a6275ce56b2f4dd2c5fc076a103d38f",
+    "analysis/__init__.py": "4b756a6814bbfe9885c4c28d2c1af678df8cb1720ac45b82590dce39d1b43ac8",
+    "analysis/insertion_vs_ls.py": "1eb3f163a10d2637035f80f55d64534a44f3226435f49e8ecad462ff77530cb7",
+    "analysis/plots.py": "cd5b25c14e05bb7763845e53abc3b56223686e81e4e67625bc3d8b6372c9b848",
+    "analysis/tables.py": "c0287884541e66f71e2d260f0cfcdd78659095f568292256d566362b8989b23d",
+    "cli.py": "7c80723b3a3210663b3e79326ec71ef39b96c520da32f5683983b2f4330f49ef",
+    "core/__init__.py": "837b8845a01312522d111d19ac0a2cf3da926dce965d213c14e5fd8b559ae3b5",
+    "core/data_loader.py": "5f6ce678ffbda3fde75dfa5e2b20d09e5db97b99333d8ef7d2661993da07c906",
+    "core/distance.py": "38463ee38f3433336302e680cce9fb4422602b79b28994bd6291c647bbed2edb",
+    "core/schema.py": "eaa21fcae850d48f5ab8185b44dbd0645a287d3d27556d7a790682197878eb34",
+    "core/validator.py": "08cd604bfead0cde766f3c00d6ef3716491b875b4ef1093095c0948c8b1a9a8b",
+    "experiment/__init__.py": "b228af2403e55d7b057e12de9d56b3601082c4250e923383983933dc159bbc2a",
+    "experiment/audit.py": "df48d85099e7036b7c4fc381f82a6cbb4744dec7d32fc893e27efb6b33f310fe",
+    "experiment/exact_performance.py": "353721c90f46cbe556d4f91af5385d6a61c4c0ccd6608f7f9ca1e043b7ded87a",
+    "experiment/exact_verification.py": "a7ee0b89ebb08fa2d0dc5d1a83fa42ae4049afe3de2584b832011cbc93e55c3b",
+    "experiment/logger.py": "21112e5026f1f43124c42226650f6c2c663d074a8cb4dcc3d935c221d429f3da",
+    "experiment/runner.py": "96fee547fc8ce2b138af6c5eee44e52e18c725d985bb708f98e8d54cd7146df4",
+    "solvers/__init__.py": "0fbe3ff44333c2c41948956b97bafab6229e0cf178f5ab2b0d9d5d67e45db22c",
+    "solvers/aco/__init__.py": "5a4382e934bdd183e7a764484067a4df73e73941a034f7e605047575ec627c3b",
+    "solvers/aco/aco_solver.py": "0e27588d4c36cfd00100bf962c67e7089a195458c0ed65afdc2b056620a06e83",
+    "solvers/aco/pheromone.py": "35ca6f1645a17367d65ade0658bcd588c311c2e1e205d17a7205715faae95108",
+    "solvers/base.py": "69d32634a9afecb5b0485733ed164971a62c051a3712a4ce8f7bf0b792c6bbbc",
+    "solvers/exact/__init__.py": "efc93f3cab27ce1c181bbb6eb4cb288bddb7ad65593c058c72490be73a92394d",
+    "solvers/exact/common.py": "25a381a28bd739e616d181fbb2757413359149f704379d33f7472f795dc51423",
+    "solvers/exact/cp_sat.py": "d88e8d196d01b5aa856f4dcbb190ea8330a93378ec1ef61b6a31f57bce66e4f6",
+    "solvers/exact/dp_10.py": "627e442f5934fe89acb869b5847408ef559ada1d8c71a921e7a8ff973a73d8fd",
+    "solvers/exact/optimized_dp.py": "8897a8ab64ce7a8e20c3cd25ca4df4a7b910294f9e9ae94ca09fcc82b60cc28b",
+    "solvers/exact/pricing.py": "12670a115874459a071dc06fa7c34baf2f3248e55becf80fa4e4daeea36ec149",
+    "solvers/exact/routes.cpp": "dc9f5bbcc8a19ac0678367b8d83ba86fd83986c4eec4b5827f2eb073e43e8fb4",
+    "solvers/heuristic/__init__.py": "5a8b2c97636ac5cbde8b9f9f0433922ee9ae3e85a13c6989a20df7a61003b1e6",
+    "solvers/heuristic/greedy_ls.py": "bbefe901c0f806d1e404ecca4bd298a4b7e52ab9ee2bb7dd03ea7733316af777",
+    "solvers/heuristic/local_search.py": "5a9fd1d1e9d8938ec61ea6d6a8f1d7958769f668d39c85b75fd84233eaa65c8c",
+    "solvers/initial_solution.py": "5458aec4ded853a21b1da15c30b68e4cf2cdd2ff33d8765d9d3173d7181a2b59",
+    "solvers/lns/__init__.py": "1fed026e1e98f616650e6953ee1ebe67e68e258e0038b0ff989a10254fbe285e",
+    "solvers/lns/destroy.py": "a1c42f3376b6ba9b5583c87ec0dc7e029d8dc0499fe1e26165fe73abb1719845",
+    "solvers/lns/lns_solver.py": "b59314d53c67807fc43ac1cb48406234aad65a8736812b63ce897ffc9737a87e",
+    "solvers/lns/repair.py": "81f7db094bc10605bf534f872c9a93a636496fbabd49f146aab4c27edb993467",
+    "solvers/registry.py": "a4eb883e3a1eec50e71e883cd22f041e9a39308a35407c40ff72c2619ac4a566"
+  },
+  "inputs": [
+    {
+      "path": "data/processed/n100/C107.json",
+      "sha256": "dff0ab2982249f55fc9d256e8dc6268540b5dc2d1138fa804263884f3c1dc41a"
+    },
+    {
+      "path": "data/processed/n100/C108.json",
+      "sha256": "68cbb10b4a09a0298992aa0104d088d4246fa78c5287efe5bbb6d28fc14e53a9"
+    },
+    {
+      "path": "data/processed/n100/C109.json",
+      "sha256": "9bd7c9ae01d97057287120908676ef6dbcabe97d93883b88c988ec35f7fbe53a"
+    }
+  ]
+}

@@ -1,0 +1,258 @@
+{
+  "batch_id": "20261212_041006_exact_reconciled",
+  "experiment_name": "exact_performance_reconciled",
+  "config": {
+    "experiment_name": "exact_verification",
+    "dataset_config": "data/dataset.yaml",
+    "output_root": "results",
+    "execution": {
+      "num_threads": 1,
+      "deterministic_seeds": [
+        42,
+        42,
+        42,
+        42,
+        42
+      ]
+    },
+    "scales": [
+      10,
+      25,
+      50,
+      100
+    ],
+    "instances": [],
+    "time_budget_sec_by_scale": {
+      "10": 30.0,
+      "25": 60.0,
+      "50": 120.0,
+      "100": 300.0
+    },
+    "solvers": [
+      {
+        "algorithm": "exact_dp",
+        "variant": "optimized",
+        "params": {
+          "max_iterations": 150
+        },
+        "seeds": [
+          42,
+          42,
+          42,
+          42,
+          42
+        ]
+      },
+      {
+        "algorithm": "exact_cpsat",
+        "variant": "independent",
+        "params": {
+          "enhanced": true,
+          "relative_gap_limit": 0.0,
+          "absolute_gap_limit": 0.0,
+          "num_search_workers": 1
+        },
+        "seeds": [
+          42,
+          42,
+          42,
+          42,
+          42
+        ]
+      }
+    ],
+    "exact_verifier": {
+      "algorithm": "exact_cpsat",
+      "variant": "independent",
+      "params": {
+        "enhanced": true,
+        "relative_gap_limit": 0.0,
+        "absolute_gap_limit": 0.0,
+        "num_search_workers": 1
+      },
+      "seeds": [
+        42,
+        42,
+        42,
+        42,
+        42
+      ]
+    }
+  },
+  "git_commit": "930017aced8948803802787b1a230f6139b0ff22",
+  "git_dirty": true,
+  "python": "3.13.18 (main, Oct 25 2026, 18:31:23) [Clang 21.0.0 (clang-2100.3.34.2)]",
+  "ortools": "9.15.6755",
+  "numpy": "2.5.5",
+  "cpu": "arm",
+  "num_threads": 1,
+  "dataset_sha256": "26e1f64b7c0b75f041cc098499714cb6106db8c9b93424d8bd6a8a6301f5c9b0",
+  "inputs": [
+    {
+      "path": "data/processed/n10/C101.json",
+      "sha256": "ea52de381db1b984d8a196c9df1055c79997d8022217877fb3ae80b3e15c11cd"
+    },
+    {
+      "path": "data/processed/n10/C102.json",
+      "sha256": "9cd6d43ea66094a97b64f06a3ecaf7362ca439ed722c735fa613fd143085efbc"
+    },
+    {
+      "path": "data/processed/n10/C103.json",
+      "sha256": "f41fe476d8ca71991978bbc254c8dd254949cd59389e2e4945a3e937ba85a441"
+    },
+    {
+      "path": "data/processed/n10/C104.json",
+      "sha256": "9b4262b6c4eb745462edc3e3e67f74e5bc6ed4ee8a984ab243b16724adcb74d9"
+    },
+    {
+      "path": "data/processed/n10/C105.json",
+      "sha256": "0c467a1eaeea171c0a012be830b51ad0bf87e56f9fc69793c42f467b31f96ba8"
+    },
+    {
+      "path": "data/processed/n10/C106.json",
+      "sha256": "8e52bc3a5f50ce415bf32d6a8b5672baec53ae28b0479fa60f94eddc1b6e45bf"
+    },
+    {
+      "path": "data/processed/n10/C107.json",
+      "sha256": "7f72d1fe3d444841b771c51a70d8008044c83011c24e04687fce6e390ad20faf"
+    },
+    {
+      "path": "data/processed/n10/C108.json",
+      "sha256": "d6f5e0a6a845fbcbac8439d043522a83617dfe62d6346c664e7ab42450142547"
+    },
+    {
+      "path": "data/processed/n10/C109.json",
+      "sha256": "9810d37bb3d8f7dc326aab0deb9477d7fcdc459e8ed17cad648b2c309d307742"
+    },
+    {
+      "path": "data/processed/n25/C101.json",
+      "sha256": "d4799e2e28fa90165dbe366ecd7f0cf9e46bdc15d5cb595c0f93c4ed0945fb73"
+    },
+    {
+      "path": "data/processed/n25/C102.json",
+      "sha256": "e99cc861d1b2a9e4d17c23e5874b878043f51b91aa70cdc974d9190ed327d0b7"
+    },
+    {
+      "path": "data/processed/n25/C103.json",
+      "sha256": "1bdfed51d2fd48daad31019b353fbf5863d8b27b0e39869d26392c8c09ee5a19"
+    },
+    {
+      "path": "data/processed/n25/C104.json",
+      "sha256": "cc02c652d66f774957ef64ab9e5e613930cc22f594c7f50b2be223569226983c"
+    },
+    {
+      "path": "data/processed/n25/C105.json",
+      "sha256": "7ad62844b32833ab89c24b3f2e665b0fb56ba09914119c5490da1b36a4a55bc1"
+    },
+    {
+      "path": "data/processed/n25/C106.json",
+      "sha256": "2022fe65cea5c3dbfabe270f1a9d1007a0d5ef0277675611f5f7167e147eeb37"
+    },
+    {
+      "path": "data/processed/n25/C107.json",
+      "sha256": "ee3d90687ea24cdba8fc6818a2985018a84c912f454613f1cb4b807f6d42ac8c"
+    },
+    {
+      "path": "data/processed/n25/C108.json",
+      "sha256": "08e642cf2d41033c1fe999682ce143e32460729520588f61712d47601cca1e9a"
+    },
+    {
+      "path": "data/processed/n25/C109.json",
+      "sha256": "79c99acfa8399d9680f1fa6cdf9bf4c607e7fde19f28e559b9c56f4eff365135"
+    },
+    {
+      "path": "data/processed/n50/C101.json",
+      "sha256": "5a95fc33bbb252203a81765640e6432eb0ebbfa7820f6ac2cbb26f1b83d36895"
+    },
+    {
+      "path": "data/processed/n50/C102.json",
+      "sha256": "1e402d42fdf34cd38f1e1e75902d5840afd90763317cce6a95157df95d2061e8"
+    },
+    {
+      "path": "data/processed/n50/C103.json",
+      "sha256": "85b8746c4058fd4181615603c3622e5e4ee54b8278308dc910f68d257495b56c"
+    },
+    {
+      "path": "data/processed/n50/C104.json",
+      "sha256": "f078227bd2bf5fb774c65be72f78fb024b263a546640d462c8e3218772138c3e"
+    },
+    {
+      "path": "data/processed/n50/C105.json",
+      "sha256": "a58d06f99a9364d2e75af6826237f81c78efc689b09a60197ae69e2cf34ecdd0"
+    },
+    {
+      "path": "data/processed/n50/C106.json",
+      "sha256": "ec69bb891ec246f8442b99c429360703f9556919daafee16b931f6c13c49b634"
+    },
+    {
+      "path": "data/processed/n50/C107.json",
+      "sha256": "687e0fc1668d846e19ee1cbf6587c41eb9a4748e46184316da4dab0da6751243"
+    },
+    {
+      "path": "data/processed/n50/C108.json",
+      "sha256": "dbd53ecd8211c5ac62d91990e4d72304f3294a7d1128253fdb7b0448f695590c"
+    },
+    {
+      "path": "data/processed/n50/C109.json",
+      "sha256": "b4db6d5962e4ed1b131118ae54266034701f678d6c75ea85e663af5767c8e4b7"
+    },
+    {
+      "path": "data/processed/n100/C101.json",
+      "sha256": "0d771eaf54366b177ec7d0c993097397d8161b5e7992d2e5a9af21f083d3bb58"
+    },
+    {
+      "path": "data/processed/n100/C102.json",
+      "sha256": "ce1c59159d0f7c836dbf57c84ef58d80932a4f142c41b35d9c70c12a8476e555"
+    },
+    {
+      "path": "data/processed/n100/C103.json",
+      "sha256": "64583b2c2307c5d235a194ad76e36f57538b27814162772ddfd5742c8425a248"
+    },
+    {
+      "path": "data/processed/n100/C104.json",
+      "sha256": "bcb0853cc0e06793881add8b6b612235d1aa24921b99883718bf0730f4de5e6e"
+    },
+    {
+      "path": "data/processed/n100/C105.json",
+      "sha256": "6db332dbd5006eb45d2d3b8fa364861faef9664e8e35c441f70eaae4fa6e5039"
+    },
+    {
+      "path": "data/processed/n100/C106.json",
+      "sha256": "3604e1c5b5f93fae135d284bfdd85a26ed149b6a121613858ac32f73cd18b559"
+    },
+    {
+      "path": "data/processed/n100/C107.json",
+      "sha256": "dff0ab2982249f55fc9d256e8dc6268540b5dc2d1138fa804263884f3c1dc41a"
+    },
+    {
+      "path": "data/processed/n100/C108.json",
+      "sha256": "68cbb10b4a09a0298992aa0104d088d4246fa78c5287efe5bbb6d28fc14e53a9"
+    },
+    {
+      "path": "data/processed/n100/C109.json",
+      "sha256": "9bd7c9ae01d97057287120908676ef6dbcabe97d93883b88c988ec35f7fbe53a"
+    }
+  ],
+  "derived": true,
+  "sources": [
+    {
+      "batch": "20261212_030552_exact_performance",
+      "sha256": {
+        "run_meta.json": "414e859225325df1fe053ac5409261204e2dbebbde1403ada6e9005df4041b0b",
+        "runs.jsonl": "5154d74d2abc8e5918ef7a39aad18a63b8281c9aebf5e9f969ba3c89195a4397",
+        "traces.jsonl": "188396157d8fa1d4f355a094aa20c25b982653a16f3c9ad524c98d937197aded",
+        "exact_check.csv": "bb89f63b4e940b8bfcc31d3dcc8826e91ccbb3dc252e777b73c5ace66d3dcf35"
+      }
+    },
+    {
+      "batch": "20261212_041006_exact_retest",
+      "sha256": {
+        "run_meta.json": "87d0bcbcec10b245a31e7c30c948cd7dda1aa5d7a35a376b6c36468220a86ad8",
+        "runs.jsonl": "1702a9fe60aab95797540be7c43431c00d9a6a5f49a5f1646d8fe6840bedbd2a",
+        "traces.jsonl": "58153a62234bcb663a15cad66d758c67ed1611479f359457388c027ed2a3295a",
+        "exact_check.csv": "ba9db2b75e4e83859acd6fcf0a45eda6aaf0a8686b3dbd5aecadc9bd5a3ebc3a"
+      }
+    }
+  ],
+  "selection": "Replace all 30 runs for n=100 C107-C109 with full repeats from second batch. Original run IDs retained. See original manifests for per-batch source hashes."
+}
