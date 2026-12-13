@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from pathlib import Path
 
-import pytest
-
-from vrptw.core.data_loader import prepare_dataset
+from vrptw.core.data_loader import load_processed_instance, prepare_dataset
 from vrptw.core.distance import compute_distance_matrix_int, quantize_value
 from vrptw.core.schema import Customer, QuantizationSpec
+from vrptw.core.validator import validate_routes
+from vrptw.solvers.initial_solution import build_cheapest_feasible_insertion
 
 
 def test_distance_quantization_hand_checked() -> None:
@@ -20,8 +21,19 @@ def test_distance_quantization_hand_checked() -> None:
     assert quantize_value(2.5, spec) == 3
 
 
-def test_initial_solution_feasible_and_deterministic() -> None:
-    pytest.skip("TODO: 验证最便宜可行插入的确定性、完整覆盖性与无法插完时的显式返回。")
+def test_initial_solution_feasible_and_deterministic(repo_root: Path) -> None:
+    instance = load_processed_instance(repo_root / "data/processed/n10/C101.json")
+    result = build_cheapest_feasible_insertion(instance)
+    assert result == build_cheapest_feasible_insertion(instance)
+    assert result.is_complete and not result.unrouted_customers
+    assert validate_routes(instance, result.routes, result.objective_int).is_feasible
+
+    limited = build_cheapest_feasible_insertion(
+        replace(instance, max_vehicles=1, vehicle_capacity=10)
+    )
+    assert not limited.is_complete and limited.objective_int is None
+    served = set().union(*limited.routes)
+    assert limited.unrouted_customers == sorted(set(range(1, 11)) - served)
 
 
 def test_processed_data_matches_dataset_config_no_drift(

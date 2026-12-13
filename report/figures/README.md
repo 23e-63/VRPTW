@@ -15,6 +15,7 @@
 | 模块 | 图表相对路径 | 负责人 | 来源 `batch_id` | Git Commit | 生成命令 / 脚本 | 备注 |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | `common` | `common/fig_convergence_n50.pdf`（示例） | `@23e-63` / `@Hub-LTXdev` | `20261209_013000_main` | `<commit>` | `vrptw-plot-convergence --batch-dir results/...` | TODO：放入真实图表后替换 |
+| `heuristic` | `heuristic/insertion_vs_ls.pdf` | `@yummyGiveEnergy` | `heuristic_performance_final_5x` | 源码 SHA-256 见 `run_meta.json` | `python -m vrptw.analysis.heuristic_performance --batch-dir results/heuristic_performance_final_5x` | 36 个实例，每例 5 次。图中的耗时采用累计墙钟时间。 |
 | `exact` | `exact/method.pdf` | `@23e-63` | `20261212_041006_exact_reconciled` | `930017aced89`（工作区有修改） | `make exact-figures BATCH_DIR=results/20261212_041006_exact_reconciled` | 统一输入、DP 定价迭代与独立 CP-SAT 核验流程 |
 | `exact` | `exact/timing.pdf` | `@23e-63` | `20261212_041006_exact_reconciled` | `930017aced89`（工作区有修改） | `make exact-figures BATCH_DIR=results/20261212_041006_exact_reconciled` | 均值折线、原始观测及箱线图（共 360 个点，纵坐标不抖动） |
 | `exact` | `exact/ratios.pdf` | `@23e-63` | `20261212_041006_exact_reconciled` | `930017aced89`（工作区有修改） | `make exact-figures BATCH_DIR=results/20261212_041006_exact_reconciled` | 逐例 5 次耗时中位数之比，共用对数色标；含独立前缀对照 |

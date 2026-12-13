@@ -80,7 +80,7 @@ def run_experiment_batch(
     verify_exact: bool = False,
     exact_only: bool = False,
 ) -> Path:
-    cfg = yaml.safe_load(Path(config_path).read_text())
+    cfg = yaml.safe_load(Path(config_path).read_text(encoding="utf-8"))
     if verify_exact or exact_only:
         main = [e for e in cfg["solvers"] if e["algorithm"] == "exact_dp"]
         if len(main) != 1 or (verify_exact and cfg["exact_verifier"]["algorithm"] != "exact_cpsat"):

@@ -59,6 +59,17 @@ C++ 路径定价和集合划分 DP。需安装支持 C++17 与 128 位整数的 
 
 ## 常用命令
 
+确定性启发式专项实验沿用主实验的启发式参数，使用同一批跑器和日志格式。四档规模各含 9 个实例，每例固定种子 42 重复 5 次。安装 `.[analysis]` 后，可在仓库根目录使用以下命令复现。将 `<batch_id>` 替换为批跑命令打印的目录名。
+
+```bash
+vrptw-run-batch --config configs/heuristic_performance.yaml
+vrptw-validate --batch-dir results/<batch_id>
+vrptw-extract-insertion-vs-ls --batch-dir results/<batch_id> --output results/<batch_id>/insertion_vs_ls.csv
+python -m vrptw.analysis.heuristic_performance --batch-dir results/<batch_id>
+```
+
+`insertion_vs_ls.csv` 保留逐次的配对记录。`instance_summary.csv` 给出每例 5 次计时的均值和样本标准差，`scale_summary.csv` 给出按规模汇总的距离、耗时和相对最优参考差距。制图脚本将图写入该批次的 `figures/`。
+
 所有命令均在仓库根目录执行，统一通过安装包注册的 `vrptw-*` CLI 或 `Makefile` 调用：
 
 ```bash

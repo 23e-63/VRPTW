@@ -21,7 +21,7 @@ def sha256(path: Path) -> str:
 
 
 def load_dataset_config(dataset_config_path: str | Path) -> dict[str, Any]:
-    config = yaml.safe_load(Path(dataset_config_path).read_text())
+    config = yaml.safe_load(Path(dataset_config_path).read_text(encoding="utf-8"))
     if not isinstance(config, dict) or not config.get("raw_files") or not config.get("scales"):
         raise ValueError("Empty dataset")
     return config
@@ -100,7 +100,11 @@ def load_raw_instance(
 def save_processed_instance(instance: Instance, output_path: str | Path) -> None:
     path = Path(output_path)
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(asdict(instance), sort_keys=True, separators=(",", ":")) + "\n")
+    path.write_text(
+        json.dumps(asdict(instance), sort_keys=True, separators=(",", ":")) + "\n",
+        encoding="utf-8",
+        newline="\n",
+    )
 
 
 def load_processed_instance(processed_path: str | Path) -> Instance:
