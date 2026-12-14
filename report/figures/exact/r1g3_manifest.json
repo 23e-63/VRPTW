@@ -1,0 +1,41 @@
+{
+  "backend": "Agg",
+  "generator_sha256": "c9d4df9f979c23011ada294d8b1bb7ffbaccb5109e0d6e83002c4533422fa521",
+  "inputs_sha256": {
+    "paired.csv": "b428d4702cc6f5d0218448a74075cec91d3676901f73afe7cf16bec8c44753db",
+    "test/checksums.json": "714db38d58e71347e499a45b2fad6575b84befb081a5506b72fda54d32d4e6c8",
+    "tune/checksums.json": "5a2fc0460a47beef83dffa6d2ba3dfca400f61cabe09688b3b9e292ed1a7a76a"
+  },
+  "matplotlib": "3.11.2",
+  "outputs": [
+    {
+      "description": "Number proved optimal by time on a common base-10 scale. All 20 maps per scale remain in the denominator, including censored runs.",
+      "file": "r1g3_proofs.pdf",
+      "height_mm": 60.0,
+      "sha256": "49f119ee24091d10b9b425c3616c57ec926e673cd9ea3372f8fcdb43f7c508ac",
+      "width_mm": 160.0
+    },
+    {
+      "description": "CP-SAT gap and reducible distance, both divided by the CP-SAT incumbent. All 50- and 100-customer tests in ID order. Rings mark UTC clock differences.",
+      "file": "r1g3_gaps.pdf",
+      "height_mm": 71.0,
+      "sha256": "89e5b63527acdaa15f06eb56ea7997d1ed39d44dec85ecdbe1b4ae92b29b0b91",
+      "width_mm": 160.0
+    },
+    {
+      "description": "R1G3TUNE025020A01. Equal integer distance, different fleets. Dashed routes are shared. Bars denote 10 coordinate units.",
+      "file": "r1g3_equal_cost.pdf",
+      "height_mm": 83.0,
+      "sha256": "bbd90ea28f1a4597269e62735fa02425172be762983bc1cc4752a3d206ecdc02",
+      "width_mm": 160.0
+    }
+  ],
+  "palette": {
+    "cp": "#B94C14",
+    "ink": "#153047",
+    "ir": "#004F49",
+    "shared": "#7F8A91",
+    "text": "#53697B"
+  },
+  "study": "R1G3-exact-v1"
+}

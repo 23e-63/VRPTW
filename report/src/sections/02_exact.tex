@@ -1,13 +1,59 @@
 % !TEX program = xelatex
 % !TEX encoding = UTF-8 Unicode
-% 独立模块：精确算法（@23e-63 负责）
-
 \documentclass[../main.tex]{subfiles}
-
 \begin{document}
+\subfilepreviewheader{精确求解与证据}{@23e-63}
+\section{精确求解与证据}\label{sec:exact}
 
-\subfilepreviewheader{精确算法}{@23e-63}
+\subsection{用整数下界缩小路线集合}
+直接存储全部子集需指数空间。逐车分支会反复生成相同的后续路线。
+本研究先对集合划分定价，再完整枚举可能改进当前解的路线，
+最后在该集合上做整数分支定界。主问题使用
+\href{https://doi.org/10.1287/opre.40.2.342}{时间窗列生成}
+及\href{https://doi.org/10.1287/opre.1070.0449}{子集行不等式}。
+HiGHS 只提供候选价格和可行组合。十客组使用出弧结构界直接枚举。
+定价中的浮点舍入不直接决定全局下界。
 
-\section{精确算法}\label{sec:exact}
-独立实现仅共享输入与数学口径。提交的可行路线须通过外部复算。单证、双证、限时可行与无可行解记录分别统计。
+令 $D=10^5$，整数 $P_i$ 和 $\lambda$ 分别为客户价和车辆价。
+每个客户三元组 $A$ 设费用 $F_A\geq0$。记 $h_{Ar}=[|A\cap r|\geq2]$，
+该项在任一合法划分中至多触发一次。设 $j(r)$ 为首客，取
+\[
+ g_r=Dc_r-\sum_{i\in r}P_i-\lambda+\sum_A F_A h_{Ar},\quad
+ \delta_j\leq\min\bigl(\{0\}\cup\{g_r:j(r)=j\}\bigr).
+\]
+设 $l=\lceil\sum_iq_i/Q\rceil$，$m=\min(n,K)$。定义
+\[
+ B=\sum_i P_i-\sum_A F_A+\min_{l\leq k\leq m} k\lambda +\sum_j\delta_j .
+\]
+每个可行解的首客互不相同，且每客恰计价一次。若所选路线集为 $\mathcal S$，
+总距离为 $C$，展开得
+\begin{align*}
+ DC-B={}&\sum_{r\in\mathcal S}(g_r-\delta_{j(r)})
+   +|\mathcal S|\lambda-\min_{l\le k\le m} k\lambda \\
+ &+\sum_{A:\,\sum_{r\in\mathcal S}h_{Ar}=0}F_A
+   -\sum_{j\notin\{j(r):r\in\mathcal S\}}\delta_j\ \geq\ 0 .
+\end{align*}
+因此 $\lceil B/D\rceil$ 是有效下界。若要将目标压至整数 $T$ 或以下，
+每条入选路线必满足 $g_r\leq DT-B+\delta_{j(r)}$。
+前向搜索维护末客、访问集、离开时刻、载重及约化成本。
+按时刻倒推的后缀松弛允许重复访问并忽略后续非负费用，提供安全剪枝。
+同一客户集合的合法路线只需保留成本最小者。对剩余客户选候选最少者，
+枚举覆盖它的每一条可用路线，删除该列所含客户并减少车数。
+任一合法划分恰有一列包含此客，故分支完备。
+只有枚举和分支都完成，才可由不存在成本至多 $T$ 的解推出下界 $T+1$。
+
+\subsection{独立建模和停止条件}
+独立的 OR-Tools CP-SAT 直接在弧上建模，以多回路约束保证客户单次访问与仓库连通。
+若选弧 $(i,j)$ 且 $j\ne0$，则 $t_j\ge t_i+s_i+d_{ij}$，
+累计送货量 $y_j=y_i+q_j\le Q$，出发时 $y_0=0$。回仓单独限制末客最迟离开时间。
+验证端自行重算矩阵和初解，不读取自研列池、可行见证或公开路线。
+
+两端结束后，用独立程序重放每个改进点并在全弧模型中固定各自的最终路线。
+自研界另作整数重放，10 和 25 客户再用 Python 独立枚举合法单车顺序。
+仅对预算内证明且上下界相同者计为证优。两端都证优且成本一致才计为双证。
+逾时保留预算内可行值与有效界。未完成的枚举、固定弧的可行性和受限主问题均不能单独证优。
+
+{\small\textbf{单线程环境} \quad Apple M6（12 核，32 GiB），macOS 27，Python 3.13.18，
+Clang 21，HiGHS 1.13.1，OR-Tools 9.15.6755。10、25、50、100 客户每端分别限时 30、60、120、300 秒。
+调参、测试、标准组种子为 142、42、242，组内排程种子为 7301。\par}
 \end{document}

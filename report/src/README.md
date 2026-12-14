@@ -9,12 +9,14 @@
 | 模块 | 章节源文件 | 图表目录 | 表格片段目录 | 负责成员 |
 | :--- | :--- | :--- | :--- | :--- |
 | 公共（摘要/建模/总对比/结论） | `sections/00_*.tex`、`01_*.tex`、`06_*.tex`、`07_*.tex` | `report/figures/common/` | `tables/common/` | `@23e-63`（统筹） |
-| 精确算法（优化 DP / CP-SAT 核验） | `sections/02_exact.tex` | `report/figures/exact/` | `tables/exact/` | `@23e-63` |
+| 精确算法（整数路线搜索 / CP-SAT 核验） | `sections/02_exact.tex` | `report/figures/exact/` | `tables/exact/` | `@23e-63` |
 | 确定性启发式 | `sections/03_heuristic.tex` | `report/figures/heuristic/` | `tables/heuristic/` | `@yummyGiveEnergy` |
 | 蚁群算法（ACO） | `sections/04_aco.tex` | `report/figures/aco/` | `tables/aco/` | `@Hub-LTXdev` |
 | 大邻域搜索（LNS） | `sections/05_lns.tex` | `report/figures/lns/` | `tables/lns/` | `@Tr1kz7` |
 
 ## 编译方式
+
+两份主文档都使用 TeX Live 随附的 Fandol 中文字体。精简安装请检查 `kpsewhich FandolSong-Regular.otf` 能否定位字体。单独的精确实验报告用 `make report-study` 生成。
 
 ### 1. 使用仓库根目录 `Makefile`（推荐）
 
@@ -53,3 +55,7 @@ make report-clean
    - 蚁群算法：`sec:aco:*`、`fig:aco:*`、`tab:aco:*`、`alg:aco:*`
    - 大邻域搜索：`sec:lns:*`、`fig:lns:*`、`tab:lns:*`、`alg:lns:*`
 4. **参考文献**：追加至 `references.bib`；正文添加 `\cite{...}` 后，分别取消 `main.tex` 末尾和各子模块末尾 `\subfilebib` 的注释即可自动生成参考文献。
+
+## R1G3 精确求解专项
+
+`study.tex` 复用建模、精确算法和独立测试三个区块，补充标准题、复核方法和同成本路线实例。它仅包含本期已完成的两个精确端。`make report-study` 编译专项报告，`make report` 仍生成包含全部团队章节的总稿，未实现的章节由各自负责人继续维护。请先按 [结果说明](../../results/published/exact/) 重放数据。图与数值表重建入口见 [图表来源](../figures/README.md)。

@@ -15,9 +15,17 @@
 
 详细分工与合入责任见 [docs/division_of_labor.md](docs/division_of_labor.md) 与 [.github/CODEOWNERS](.github/CODEOWNERS)，统一接口与实验契约见 [docs/interface_spec.md](docs/interface_spec.md)，报告编写与独立编译说明见 [report/src/README.md](report/src/README.md)。
 
+## R1G3 精确求解成果
+
+[执行报告](docs/execution.md) · [144 组逐例对照](results/published/exact/paired.csv) · [三组完整日志与复核方法](results/published/exact/) · [反向证据检查](docs/decisions/validation.md)
+
+自研整数路线搜索在 80 例独立测试上全部证优，CP-SAT 在其中 40 例独立证优。另有 50 例调参图双方证优，14 道辅助原题中 8 道有证明，6 道保留上下界。三次计时受休眠影响，保留首轮结果并提供 [敏感性分析](docs/decisions/validation.md)。其余团队算法仍在各自模块内开发。
+
+[累计证优时间](report/figures/exact/r1g3_proofs.pdf) · [限时解的实际距离差](report/figures/exact/r1g3_gaps.pdf) · [同一最短距离的两组路线](report/figures/exact/r1g3_equal_cost.pdf) · [制图说明与软件](report/figures/README.md)
+
 ## 精确求解专项
 
-见 [数学模型、算法选择与运行指南](docs/exact.md)。自研端使用整数定价与精确集合划分，独立端使用 OR-Tools CP-SAT 全弧模型。需要能编译 C++17 和 `__uint128_t` 的 Clang 或 GCC。`exact_dp` 是保留的接口名称。正式批次采用 [固定顺序](configs/exact_order.csv) 和 [算法锁](configs/exact_lock.json)，不得用旧批跑入口额外择优。其他团队算法仍在各自模块内独立开发。
+见 [数学模型、算法选择与运行指南](docs/exact.md)。自研端使用整数定价与精确集合划分，独立端使用 OR-Tools CP-SAT 全弧模型。需要能编译 C++17 和 `__uint128_t` 的 Clang 或 GCC。`exact_dp` 是保留的接口名称。正式批次采用 [固定顺序](configs/exact_order.csv) 和 [算法锁](configs/exact_lock.json)，不得用旧批跑入口额外择优。
 
 ## 当前数据与运行入口
 
@@ -27,7 +35,7 @@
 |---|---|
 |生成公式、来源、校验、封存和复现|[数据说明](data/README.md) · [协议](configs/protocol.json) · [冻结清单](data/SHA256SUMS)|
 |分区及逐例身份|[索引](data/dataset.yaml) · [144 条记录](data/manifest.csv) · [参考路线重算](data/reference/upper_bounds.csv)|
-|版本变化和容量预试|[迁移记录](docs/decisions/migration.md) · [容量对照](docs/decisions/capacity.csv)|
+|版本变化和容量预试|[迁移记录](docs/decisions/migration.md) · [容量对照](docs/decisions/capacity.csv) · [设计取舍](docs/decisions/selection.md)|
 |输入与可行性检查|[生成器](src/vrptw/datasets/) · [读取与转换](src/vrptw/core/data_loader.py) · [校验](src/vrptw/core/validator.py)|
 |团队实验框架|[接口](docs/interface_spec.md) · [调参配置](configs/tuning/) · [发布约定](results/published/README.md)|
 
@@ -38,7 +46,7 @@
 ```sh
 python3 -m venv .venv
 source .venv/bin/activate
-python -m pip install -e '.[analysis,dev]' 'ortools==9.15.6755' 'numpy==2.5.5' 'PyYAML==6.0.4'
+python -m pip install -e '.[analysis,dev,freeze]' 'ortools==9.15.6755' 'numpy==2.5.5' 'PyYAML==6.0.4'
 make verify-data
 make prepare-data
 make check
@@ -47,3 +55,13 @@ make check
 安装依赖可能需要联网。复核会检查 SHA-256、原始文件与参考路线、重建后的 XML 和 JSON、分区及见证。预处理只补齐缺失且与登记指纹一致的 JSON，发生内容漂移时停止。`pytest` 中的跳过项对应团队预留的近似算法与联调，不能据此认定这些算法已经实现。批量实验、调参和绘图不会在数据校验中启动。
 
 初始数据提交仅开放调参和标准输入。测试分区连同派生种子和分布报告在同一个认证加密包中。只有保管环境能执行 `make verify-sealed`。精确算法与配置单独提交后才发布测试原文。解封后 `make verify-data` 会自动检查全部 144 例，此时从公开子流即可字节级复现样本。
+
+### 复核已公布的结果
+
+```sh
+make study-audit
+make study-review
+make report-study
+```
+
+第一步逐份重读输入、日志和证据，重验完整路线、每个改进点和证明，固定全部弧检查模型的接受情况。第二步复算按图统计，另从 XML 反向检查两端路线及已报自研下界。两步均不改变批次或重复正式求解。最后一步使用已有图表，以 XeLaTeX 和 latexmk 在 `output/pdf/R1G3-exact.pdf` 生成专项报告。报告源为 [study.tex](report/src/study.tex)，可独立于未完成的团队章节编译。重新绘图时按 [来源登记](report/figures/README.md) 操作。

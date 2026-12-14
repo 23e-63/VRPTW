@@ -12,7 +12,7 @@ define REQUIRE_BATCH_DIR
 endef
 
 install:
-	$(PYTHON) -m pip install -e ".[analysis,dev]"
+	$(PYTHON) -m pip install -e ".[analysis,dev,freeze]"
 
 prepare-data:
 	vrptw-prepare-data --dataset data/dataset.yaml --split tune
@@ -37,6 +37,24 @@ study-run:
 
 study-audit:
 	$(STUDY_ENV) $(PYTHON) -m vrptw.experiment.study audit --root "$(PUBLISHED)"
+
+.PHONY: study-tables study-review study-figures report-study
+
+study-tables:
+	$(STUDY_ENV) $(PYTHON) -m vrptw.analysis.study_summary --root "$(PUBLISHED)"
+	$(STUDY_ENV) $(PYTHON) -m vrptw.analysis.reverse_proof --root "$(PUBLISHED)"
+
+study-review:
+	$(STUDY_ENV) $(PYTHON) -m vrptw.analysis.study_summary --root "$(PUBLISHED)" --check
+	$(STUDY_ENV) $(PYTHON) -m vrptw.analysis.reverse_proof --root "$(PUBLISHED)" --check
+
+study-figures:
+	$(STUDY_ENV) $(PYTHON) -m vrptw.analysis.study_figures --root "$(PUBLISHED)"
+
+report-study:
+	@mkdir -p report/build/study output/pdf
+	cd report/src && PATH="$(TEX_PATH)" $(LATEXMK) -xelatex -interaction=nonstopmode -halt-on-error -outdir=../build/study study.tex
+	cp report/build/study/study.pdf output/pdf/R1G3-exact.pdf
 
 run-exact: prepare-data
 	vrptw-run-batch --config configs/main_benchmark.yaml --exact-only

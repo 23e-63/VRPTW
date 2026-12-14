@@ -1,15 +1,59 @@
 % !TEX program = xelatex
 % !TEX encoding = UTF-8 Unicode
-% 公共核心模块：问题描述与问题建模（@23e-63 统筹）
-
 \documentclass[../main.tex]{subfiles}
-
 \begin{document}
+\subfilepreviewheader{问题定义与样本}{@23e-63}
+\section{问题定义与样本}\label{sec:model}
 
-\subfilepreviewheader{问题描述与问题建模}{@23e-63}
+\subsection{优化目标}
+同质车辆从唯一仓库 $0$ 出发，每车至多一次出车，最终返回仓库。
+客户集 $V=\{1,\ldots,n\}$ 中每人恰由一辆车一次送达。
+弧长 $d_{ij}=\lfloor\sqrt{(x_i-x_j)^2+(y_i-y_j)^2}+1/2\rfloor$，行驶时间等于弧长。
+所有计算使用逐弧取整后的整数。设 $\mathcal R$ 为合法非空路线的全集，路线 $r$ 的
+成本 $c_r$ 包括出仓和回仓。二元变量 $z_r$ 表示是否选用路线 $r$。目标为
+\begin{equation}\label{eq:model:obj}
+ \min \sum_{r\in\mathcal R} c_r z_r,\qquad
+ \sum_{r\ni i}z_r=1\quad (i\in V),\qquad
+ \left\lceil\frac{\sum_i q_i}{Q}\right\rceil \leq \sum_r z_r \leq K .
+\end{equation}
+$q_i$ 表示需求，$Q$ 是单车容量，$K$ 是车数上限。车数只作资源约束和报告指标。
+每条路线要求 $\sum_{i\in r}q_i\leq Q$。记服务时间为 $s_i$，
+服务开始的闭区间为 $[a_i,b_i]$。令 $t_0=a_0$ 且 $s_0=q_0=0$，按访问次序计算
+\[
+ t_j=\max\{a_j,t_i+s_i+d_{ij}\}\le b_j,\qquad
+ t_f+s_f+d_{f0}\le b_0 ,
+\]
+其中 $f$ 是最后一位客户。允许等待和恰在闭窗时刻开始服务。递推给出最早开始时刻。
+任何延后都不能使后续到达更早，因此足以判定该访问顺序的时间可行性。
 
-\section{问题描述与问题建模}\label{sec:model}
-% TODO: 编写 VRPTW 问题描述、数值量化口径与统一数学模型
+\subsection{短时域随机样本}
+仓库在 $(35,35)$，时域 $[0,230]$，$K=25$，$Q=100$，每客服务 10。
+把 $[2,67]\times[3,77]$ 内的整数点按两轴各分十段，均匀无放回抽取 $n$ 个格子，
+每格等概率抽一个非仓库点。按 R101 的 100 个需求值有放回取样。
+令 $d=d_{0i}$，开窗时刻在整数区间 $[d,160-d]$ 等概率产生，关窗时刻为 $a_i+60$。
+单客往返必可行，整图另验。130 张图均在首次生成后通过，
+其中 90 张有单客路线见证，40 张由独立插入构造通过。见证不供求解器使用。
+\begin{table}[htbp]
+\centering
+\caption{按地图等权汇总的随机输入特征}\label{tab:model:data}
+\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrrr@{}}
+\toprule
+分区 & 客户 & 图数 & 平均需求 & 平均仓距 & 最近邻 & 需求总量/$Q$ & 双客可行率 \\
+\midrule
+调参 & 25 & 50 & 14.48 & 27.18 & 8.49 & 3.62 & 59.65\% \\
+\midrule
+测试 & 10 & 20 & 14.24 & 27.23 & 13.49 & 1.42 & 60.39\% \\
+测试 & 25 & 20 & 14.88 & 26.74 & 8.30 & 3.72 & 60.46\% \\
+测试 & 50 & 20 & 14.63 & 27.39 & 6.23 & 7.32 & 60.01\% \\
+测试 & 100 & 20 & 14.62 & 27.29 & 4.63 & 14.62 & 59.96\% \\
+\bottomrule
+\end{tabular*}
+\end{table}
 
-% 正文添加 \cite{...} 后取消注释：\subfilebib
+双客可行率按能依次服务且按时回仓的有序客户对计。不同规模有各自独立的地图，
+390 个组件随机种子无重复，8,385 对随机地图无相同或完全包含的点集。
+固定绝对窗宽时，往返可用时域中的比例为 $60/(220-2d)$，随仓距增加。
+百客测试层这一比例均值为 0.369，原题 R109 为 0.350。
+原始 R 题共用一张地图，保留各题的容量、时域和时间窗，只做逐题补充。
 \end{document}

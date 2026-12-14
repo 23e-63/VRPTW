@@ -68,3 +68,6 @@ report/src/sections/*.pdf
 *.partial
 /data/.staging/
 /data/certificates/
+
+# Locally rendered from report/src/study.tex
+/output/pdf/R1G3-exact.pdf
