@@ -12,7 +12,7 @@ from typing import Any
 
 import yaml
 
-from vrptw.core.data_loader import load_dataset_config, load_processed_instance, sha256
+from vrptw.core.data_loader import entries, load_dataset_config, load_processed_instance, sha256
 from vrptw.core.schema import Instance, TracePoint
 from vrptw.core.validator import validate_routes
 from vrptw.solvers.registry import get_solver
@@ -27,27 +27,32 @@ def _git(*args: str) -> str | None:
         return None
 
 
-def inputs(dataset: Path, scales: list[int], names: list[str]) -> list[tuple[Path, Instance]]:
+def inputs(
+    dataset: Path, scales: list[int], names: list[str], *, split: str = "test"
+) -> list[tuple[Path, Instance]]:
     spec = load_dataset_config(dataset)
-    folders = {s["size"]: dataset.resolve().parent.parent / s["output_dir"] for s in spec["scales"]}
     files = []
-    for n in scales:
-        for row in spec["raw_files"]:
-            name = row["instance_id"]
-            if names and name not in names:
-                continue
-            path = folders[n] / f"{name}.json"
-            inst = load_processed_instance(path)
-            src = row["derived_n10_xml"] if n == 10 else row["scale_sources"][n]
-            if (
-                inst.scale != n
-                or inst.num_customers != n
-                or inst.instance_id != name
-                or src["sha256"] != inst.source_sha256
-                or asdict(inst.quantization) != spec["quantization"]
-            ):
-                raise ValueError(f"Stale instance {path}")
-            files.append((path, inst))
+    if len(set(scales)) != len(scales) or len(set(names)) != len(names):
+        raise ValueError("Duplicate scale or ID")
+    for row in entries(dataset, split, scales):
+        name, n = row["instance_id"], row["scale"]
+        if names and name not in names:
+            continue
+        path = row["processed"]
+        if not path.is_file():
+            raise FileNotFoundError(f"Unavailable partition {split}: {path}")
+        if sha256(path) != row["json_sha256"]:
+            raise ValueError(f"Checksum mismatch {path}")
+        inst = load_processed_instance(path)
+        if (
+            inst.scale != n
+            or inst.num_customers != n
+            or inst.instance_id != name
+            or inst.source_sha256 != row["xml_sha256"]
+            or asdict(inst.quantization) != spec["quantization"]
+        ):
+            raise ValueError(f"Stale instance {path}")
+        files.append((path, inst))
     if not files or set(names) - {i.instance_id for _, i in files}:
         raise ValueError("Empty or unknown instance selection")
     return files
@@ -88,7 +93,10 @@ def run_experiment_batch(
         cfg["solvers"] = [*main, cfg["exact_verifier"]] if verify_exact else main
         cfg["experiment_name"] = "exact_verification" if verify_exact else "exact_dp"
     dataset = Path(cfg["dataset_config"])
-    files = inputs(dataset, cfg["scales"], cfg["instances"])
+    split = cfg["split"]
+    if cfg["experiment_name"].startswith("tune_") and split != "tune":
+        raise ValueError("Tuning requires the tune split")
+    files = inputs(dataset, cfg["scales"], cfg["instances"], split=split)
     execution = cfg["execution"]
     for e in cfg["solvers"]:
         e["params"] = {**cfg.get("shared_params", {}), **e.get("params", {})}

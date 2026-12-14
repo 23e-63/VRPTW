@@ -1,11 +1,7 @@
-"""C104 route atlas: one verified solution per scale, shared by overview and detail."""
+"""Route maps for independently validated solutions."""
 
-import csv
-import json
 import math
-from pathlib import Path
 
-from vrptw.core.data_loader import load_processed_instance, sha256
 from vrptw.core.validator import validate_routes
 
 # Stable vehicle order follows the solution record (not the order of client IDs).
@@ -32,7 +28,7 @@ def _vehicles(instance, row):
         and report.objective_matches_reported
         and report.num_vehicles == row["num_vehicles"]
     ):
-        raise ValueError(f"Invalid C104 solution at n={instance.scale}")
+        raise ValueError(f"Invalid solution at n={instance.scale}")
     vehicles = []
     for i, route in enumerate(routes, 1):
         path = [0, *route, 0]
@@ -183,64 +179,3 @@ def _map(ax, instance, vehicles, *, detail):
             handletextpad=0.55,
         )
         _labels(ax, coords, vehicles, 10 if n == 100 else 11)
-
-
-def route_figures(plt, batch, runs, scales, dest):
-    from matplotlib.lines import Line2D
-
-    meta = json.loads((batch / "run_meta.json").read_text())
-    sources = {Path(s["path"]).resolve(): s["sha256"] for s in meta["inputs"]}
-    overview, axes = plt.subplots(2, 2, figsize=(7.4, 6.48))
-    overview.subplots_adjust(
-        left=0.1, right=0.977, bottom=0.117, top=0.937, wspace=0.30, hspace=0.44
-    )
-    records = []
-    for letter, ax, n in zip("abcd", axes.flat, scales, strict=True):
-        path = Path(f"data/processed/n{n}/C104.json")
-        if sha256(path) != sources[path.resolve()]:
-            raise ValueError(f"Changed route data: {path}")
-        inst = load_processed_instance(path)
-        row = runs[n, "C104", 0]
-        vehicles = _vehicles(inst, row)
-        ax.set_title(
-            f"({letter})  $n={n},\\quad K={len(vehicles)},\\quad Z^*={row['objective_int']}$",
-            fontsize=10.5,
-            pad=6,
-        )
-        _map(ax, inst, vehicles, detail=False)
-        big = n == 100
-        fig, panel = plt.subplots(figsize=(13, 13.6) if big else (10.2, 11))
-        fig.subplots_adjust(left=0.09, right=0.97, top=0.935, bottom=0.21 if big else 0.19)
-        panel.set_title(
-            f"精确算法（DP）  C104-{n}：总距离 {row['objective_int']}，{len(vehicles)} 辆车",
-            fontsize=17,
-            pad=12,
-            color="black",
-        )
-        _map(panel, inst, vehicles, detail=True)
-        for i, ids, load, distance in vehicles:
-            records.append(
-                [
-                    n,
-                    i,
-                    load,
-                    inst.vehicle_capacity,
-                    distance,
-                    " > ".join(map(str, ids)),
-                    row["run_id"],
-                ]
-            )
-        yield f"C104_{n:03}", fig
-    handles = [
-        Line2D([], [], marker="s", mfc=DEPOT, mec="black", ls="none", ms=7, label="车场"),
-        Line2D([], [], marker="o", color="black", ls="none", ms=4, label="客户"),
-        Line2D([], [], color=COLORS[0], marker=">", ms=6, lw=1.3, label="车辆路径与出发方向"),
-    ]
-    overview.legend(
-        handles=handles, loc="lower center", frameon=False, ncol=3, bbox_to_anchor=(0.5, -0.012)
-    )
-    with (dest / "C104_routes.csv").open("w", newline="") as f:
-        writer = csv.writer(f)
-        writer.writerow(["scale", "vehicle", "load", "capacity", "distance", "route", "run_id"])
-        writer.writerows(records)
-    yield "routes", overview

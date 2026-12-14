@@ -1,0 +1,110 @@
+{
+  "version": "R1G3",
+  "python": "3.13.18",
+  "ortools": "9.15.6755",
+  "numpy": "2.5.5",
+  "model": {
+    "objective": "min_total_distance",
+    "distance": "round_half_up",
+    "scale_factor": 1,
+    "travel_time_equals_distance": true,
+    "closed_start_windows": true,
+    "depot": [
+      35,
+      35,
+      0,
+      230
+    ],
+    "max_vehicles": 25,
+    "capacity": 100,
+    "service": 10
+  },
+  "generation": {
+    "geometry": "grid",
+    "window": "fixed_width",
+    "attempt_limit": 10,
+    "only_redraw_after": "verified_infeasible",
+    "master_bits": 256,
+    "width": 60,
+    "opening": "uniform_integer_inclusive",
+    "demand_source": "R101"
+  },
+  "allocation": {
+    "tune": {
+      "25": 50
+    },
+    "test": {
+      "10": 20,
+      "25": 20,
+      "50": 20,
+      "100": 20
+    }
+  },
+  "standard": {
+    "100": [
+      "R101",
+      "R102",
+      "R103",
+      "R104",
+      "R105",
+      "R109",
+      "R112",
+      "R201",
+      "R202",
+      "R203",
+      "R204",
+      "R205",
+      "R209",
+      "R211"
+    ]
+  },
+  "budget_sec": {
+    "10": 30,
+    "25": 60,
+    "50": 120,
+    "100": 300
+  },
+  "threads": 1,
+  "seeds": {
+    "tune": [
+      142,
+      143,
+      144
+    ],
+    "test": [
+      42,
+      43,
+      44
+    ],
+    "standard": [
+      242,
+      243,
+      244
+    ],
+    "bootstrap_tune": 50401,
+    "bootstrap_test": 80401,
+    "order": 7301
+  },
+  "bootstrap_reps": 10000,
+  "stable_fraction": 0.7,
+  "pyyaml": "6.0.4",
+  "certification": {
+    "order_seed_domain": "CERT-v1",
+    "insertion_attempts": 24,
+    "limited_columns": 60000,
+    "max_customers_per_limited_route": 6,
+    "cover_seed": 81,
+    "cover_seconds": 5,
+    "satisfaction_seed": 831,
+    "satisfaction_seconds": 300,
+    "unresolved": "halt_split"
+  },
+  "diagnostics": {
+    "abs_demand_cdf": 0.1,
+    "relative_radius_nn_n100": 0.2,
+    "abs_effective_width_arcs_n100": 0.08,
+    "on_warning": "audit_and_retain_if_correct",
+    "n100_comparison": "R109"
+  },
+  "source_manifest": "data/sources.json"
+}

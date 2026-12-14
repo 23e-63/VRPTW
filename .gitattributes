@@ -2,3 +2,16 @@
 results/published/**/*.csv -text whitespace=cr-at-eol
 results/published/**/*.json -text
 results/published/**/*.jsonl -text
+
+# Keep byte-identical upstream text, including CRLF and alignment spaces.
+/data/raw/solomon/*.txt -text -diff
+/data/sealed/* -text -diff
+/data/**/*.xml text eol=lf
+/data/**/*.json text eol=lf
+/data/**/*.yaml text eol=lf
+/data/**/*.csv text eol=lf
+/data/SHA256SUMS text eol=lf
+/data/*.yaml text eol=lf
+/data/*.csv text eol=lf
+/data/*.json text eol=lf
+/configs/*.json text eol=lf

@@ -3,6 +3,7 @@
 
 experiment_name: ablation_aco_pheromone
 dataset_config: data/dataset.yaml
+split: test
 output_root: results
 
 execution:

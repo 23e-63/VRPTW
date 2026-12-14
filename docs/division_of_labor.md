@@ -6,11 +6,11 @@
 ## 一、成员职责明细
 
 ### @23e-63 · 精确算法（兼项目统筹 / CodeOwner）
-- **算法任务**：四档规模（10、25、50、100）统一使用优化 DP，负责单车标签、定价下界和集合划分。
+- **算法任务**：研究四档规模的精确求解和可复核的最优性证明。
 - **对照 / 核验任务**：使用 CP-SAT 独立核对四档最优值。CLI（`vrptw-verify-exact` 和 `vrptw-verify-exact-n10`）与单测共用 `src/vrptw/experiment/exact_verification.py`。
-- **公共协助与统筹**：维护 `data/reference/` 最优基准真值，审核数值量化精度与 `SolveResult` 最优性/界字段；担任全局 CodeOwner 并统筹 LaTeX 报告主控文件、问题描述与统一数学建模及最终整合。
+- **公共协助与统筹**：维护 `data/reference/` 公开路线及其整数可行上界，审核数值量化精度与 `SolveResult` 最优性/界字段；担任全局 CodeOwner 并统筹 LaTeX 报告主控文件、问题描述与统一数学建模及最终整合。
 - **核心负责路径**：
-  - `src/vrptw/solvers/exact/`（`optimized_dp.py`、`pricing.py`、`routes.cpp`、`cp_sat.py` 等）
+  - `src/vrptw/solvers/exact/`
   - `src/vrptw/experiment/exact_verification.py`
   - `data/reference/`
   - `tests/test_exact.py` 和 `tests/test_exact_n10.py`
@@ -78,7 +78,7 @@
 
 ### 调参与结果归档
 
-各算法负责人维护对应的 `configs/tuning/<algorithm>.yaml` 与 `results/published/<module>/`。精确算法沿用求解器标识 `exact_dp` 和报告模块名 `exact`，其他三个模块名与求解器相同。调参和消融归档由相应算法负责人复核，跨算法汇总由四人共同确认。详细目录和发布流程见[正式实验结果](../results/published/)。
+近似算法负责人维护对应的 `configs/tuning/<algorithm>.yaml` 与 `results/published/<module>/`。精确算法沿用求解器标识 `exact_dp` 和报告模块名 `exact`，其他三个模块名与求解器相同。调参和消融归档由相应算法负责人复核，跨算法汇总由四人共同确认。详细目录和发布流程见[正式实验结果](../results/published/)。
 
 ## 三、首个合入里程碑验收标准
 
