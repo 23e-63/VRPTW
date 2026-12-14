@@ -3,6 +3,7 @@
 
 experiment_name: ablation_lns_destroy
 dataset_config: data/dataset.yaml
+split: test
 output_root: results
 
 execution:

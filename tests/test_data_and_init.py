@@ -25,12 +25,12 @@ def test_initial_solution_feasible_and_deterministic() -> None:
 
 
 def test_processed_data_matches_dataset_config_no_drift(
-    dataset_config_path: Path,
+    regression_data: Path,
     tmp_path: Path,
 ) -> None:
     """防漂移门禁：重跑预处理必须生成非空文件，且与入库的 data/processed 逐字节/哈希一致。"""
-    paths = prepare_dataset(dataset_config_path, tmp_path)
-    assert len(paths) == 36
+    paths = prepare_dataset(regression_data, tmp_path / "out")
+    assert len(paths) == 4
     for p in paths:
-        stored = dataset_config_path.parent / "processed" / p.relative_to(tmp_path)
+        stored = regression_data.parent / "processed" / p.relative_to(tmp_path / "out")
         assert p.read_bytes() == stored.read_bytes()

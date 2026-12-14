@@ -92,7 +92,9 @@
 
 # 调参配置与正式结果
 /configs/tuning/                           @23e-63 @yummyGiveEnergy @Hub-LTXdev @Tr1kz7
-/configs/tuning/exact_dp.yaml              @23e-63
+/configs/protocol.json                     @23e-63
+/src/vrptw/datasets/                       @yummyGiveEnergy @23e-63
+/data/manifests/                           @yummyGiveEnergy @23e-63
 /configs/tuning/heuristic.yaml             @yummyGiveEnergy @23e-63
 /configs/tuning/aco.yaml                   @Hub-LTXdev @23e-63
 /configs/tuning/lns.yaml                   @Tr1kz7 @23e-63

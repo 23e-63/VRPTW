@@ -56,3 +56,15 @@ report/src/sections/*.pdf
 *.synctex.gz
 *.toc
 *.xdv
+
+# Local custody, pre-migration materials and development runs
+/.local/
+/.env
+/.env.*
+*.key
+*.pem
+*.p12
+*.tmp
+*.partial
+/data/.staging/
+/data/certificates/

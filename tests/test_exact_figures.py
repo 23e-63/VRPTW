@@ -2,7 +2,10 @@
 
 import pytest
 
-from vrptw.analysis.exact_figures import NAMES, PREFIX, SCALES, _ratios, _timing
+from vrptw.analysis.exact_figures import SCALES, _ratios, _timing
+
+NAMES = [f"example{i}" for i in range(1, 10)]
+PREFIX = (11, 12, 13)
 
 
 def test_mean_plot_and_median_ratios():

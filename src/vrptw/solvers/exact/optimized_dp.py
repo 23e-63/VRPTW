@@ -1,10 +1,9 @@
-"""Exact VRPTW via elementary-route labels, LP dual bounds and set partition DP."""
+"""Regression baseline with generic elementary-route labels and set partition DP."""
 
 from __future__ import annotations
 
 import math
 from functools import lru_cache
-from subprocess import TimeoutExpired
 from time import perf_counter
 from typing import Any
 
@@ -12,12 +11,13 @@ from vrptw.core.schema import Instance, SolveResult, SolveStatus, StopReason
 from vrptw.solvers.base import TraceCallback
 from vrptw.solvers.registry import register_solver
 
-from .common import Incumbent, clusters
-from .pricing import SCALE, Pool, SearchLimit, build_pricer, price
+from .common import Incumbent
+
+Pool = dict[int, tuple[int, list[int]]]
 
 
-class SeedFailure(Exception):
-    """Seed infeasibility gives no information about the full problem."""
+class SearchLimit(Exception):
+    pass
 
 
 def remaining(deadline: float) -> float:
@@ -100,76 +100,9 @@ def small_pool(inst: Instance, deadline: float) -> Pool:
     return pool
 
 
-def optimize(inst, deadline, inc, meta, limit):
-    from ortools.linear_solver import pywraplp  # type: ignore[import-untyped]
-
-    n = inst.num_customers
-    groups = clusters(inst)
-    pool = price(inst, [0] * n, 0, 0, 0, remaining(deadline), groups)
-    masks = [sum(1 << (i - 1) for i in g) for g in groups]
-    if len(groups) > inst.max_vehicles or any(m not in pool for m in masks):
-        raise SeedFailure("No geographic seed cover")
-    seed = [pool[m] for m in masks]
-    upper = sum(c for c, r in seed)
-    inc.update(upper, [r for c, r in seed])
-    meta.update(seed_cost=upper, seed_columns=len(pool))
-    # A restricted LP only proposes weights. Flooring and global integer
-    # separation below are what make the resulting bound safe.
-    lp = pywraplp.Solver.CreateSolver("GLOP")
-    weights = [lp.NumVar(-30, 55, str(i)) for i in range(n)]
-    vehicle = lp.NumVar(0, 35, "vehicle")
-    deviations = []
-    for group, (cost, _) in zip(groups, seed, strict=True):
-        for j in group:
-            dev = lp.NumVar(0, 100, "")
-            deviations.append(dev)
-            diff = weights[j - 1] + (vehicle - cost) / len(group)
-            lp.Add(dev >= diff)
-            lp.Add(dev >= -diff)
-    kmin = math.ceil(sum(c.demand for c in inst.nodes[1:]) / inst.vehicle_capacity)
-    lp.Maximize(sum(weights) + kmin * vehicle - 0.0001 * sum(deviations))
-    for it in range(limit):
-        for cost, route in pool.values():
-            con = lp.RowConstraint(-lp.infinity(), cost, "")
-            for j in route:
-                con.SetCoefficient(weights[j - 1], 1)
-            con.SetCoefficient(vehicle, 1)
-        lp.SetTimeLimit(max(1, int(remaining(deadline) * 1000)))
-        if lp.Solve() != lp.OPTIMAL:
-            raise TimeoutError
-        prices = [math.floor(v.solution_value() * SCALE + 1e-6) for v in weights]
-        bonus = max(0, math.floor(vehicle.solution_value() * SCALE + 1e-6))
-        pool = price(inst, prices, bonus, -1, 1, remaining(deadline))
-        meta["pricing_rounds"] = it + 1
-        if not pool:
-            break
-    else:
-        raise SearchLimit("pricing iteration limit")
-    lower = sum(prices) + kmin * bonus
-    meta.update(prices_milli=prices, vehicle_price_milli=bonus, lower_milli=lower)
-    # All reduced costs and extra vehicle charges are nonnegative. Each route
-    # of a solution <= target therefore has reduced cost <= target - lower.
-    for target in range((lower + SCALE - 1) // SCALE, upper + 1):
-        meta["proved_bound"] = target
-        eligible = price(inst, prices, bonus, target * SCALE - lower, 2, remaining(deadline))
-        cost, routes, count = partition(eligible, n, inst.max_vehicles, deadline)
-        meta.update(eligible=len(eligible), partition_states=count)
-        if cost == target:
-            inc.update(cost, routes)
-            return
-    raise RuntimeError("Pricing and feasible upper bound disagree")
-
-
 @register_solver("exact_dp")
 class OptimizedDPSolver:
     algorithm_name = "exact_dp"
-
-    def prepare(self, inst: Instance) -> None:
-        if inst.num_customers > 10:
-            from ortools.linear_solver import pywraplp  # type: ignore[import-untyped]
-
-            _ = pywraplp.Solver
-            build_pricer()
 
     def solve(
         self,
@@ -197,7 +130,7 @@ class OptimizedDPSolver:
                 > instance.vehicle_capacity * instance.max_vehicles
             ):
                 status = SolveStatus.INFEASIBLE
-            elif n <= 10:
+            else:
                 pool = small_pool(instance, deadline)
                 cost, routes, count = partition(pool, n, instance.max_vehicles, deadline)
                 meta.update(eligible=len(pool), partition_states=count)
@@ -206,14 +139,7 @@ class OptimizedDPSolver:
                     status = SolveStatus.OPTIMAL
                 else:
                     status = SolveStatus.INFEASIBLE
-            else:
-                self.prepare(instance)
-                optimize(instance, deadline, inc, meta, int(config.get("max_iterations", 150)))
-                status = SolveStatus.OPTIMAL
-        except SeedFailure as exc:
-            reason, status = StopReason.INIT_FAILED, SolveStatus.UNKNOWN
-            meta["detail"] = str(exc)
-        except (TimeoutError, TimeoutExpired, SearchLimit) as exc:
+        except (TimeoutError, SearchLimit) as exc:
             reason = (
                 StopReason.ITER_LIMIT if isinstance(exc, SearchLimit) else StopReason.TIME_LIMIT
             )
@@ -221,10 +147,10 @@ class OptimizedDPSolver:
             status = SolveStatus.FEASIBLE if inc.routes else SolveStatus.UNKNOWN
         if status == SolveStatus.INFEASIBLE:
             reason = StopReason.PROVEN_INFEASIBLE
-        bound = inc.value if status == SolveStatus.OPTIMAL else meta.get("proved_bound")
+        bound = inc.value if status == SolveStatus.OPTIMAL else None
         return SolveResult(
             self.algorithm_name,
-            "optimized",
+            "baseline",
             status,
             reason,
             inc.routes,
@@ -234,6 +160,6 @@ class OptimizedDPSolver:
             perf_counter() - start,
             bound,
             bound / inc.factor if bound is not None else None,
-            meta.get("pricing_rounds"),
+            None,
             metadata=meta,
         )
