@@ -89,7 +89,7 @@ def run_experiment_batch(
     if verify_exact or exact_only:
         main = [e for e in cfg["solvers"] if e["algorithm"] == "exact_dp"]
         if len(main) != 1 or (verify_exact and cfg["exact_verifier"]["algorithm"] != "exact_cpsat"):
-            raise ValueError("Expected one optimized DP and a CP-SAT verifier")
+            raise ValueError("Expected one integer route solver and a CP-SAT verifier")
         cfg["solvers"] = [*main, cfg["exact_verifier"]] if verify_exact else main
         cfg["experiment_name"] = "exact_verification" if verify_exact else "exact_dp"
     dataset = Path(cfg["dataset_config"])

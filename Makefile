@@ -2,7 +2,7 @@ PYTHON ?= python3
 LATEXMK ?= latexmk
 TEX_PATH := /Library/TeX/texbin:$(PATH)
 
-.PHONY: install prepare-data verify-data verify-sealed tune run-exact verify-exact exact-performance exact-figures verify-n10 run-main run-ablations validate analyze extract-insertion-vs-ls test lint typecheck check report report-module report-clean
+.PHONY: install prepare-data verify-data verify-sealed study-run study-audit tune run-exact verify-exact exact-performance exact-figures verify-n10 run-main run-ablations validate analyze extract-insertion-vs-ls test lint typecheck check report report-module report-clean
 
 define REQUIRE_BATCH_DIR
 	@test -n "$(BATCH_DIR)" || { \
@@ -26,6 +26,17 @@ verify-data:
 
 verify-sealed:
 	$(PYTHON) -m vrptw.datasets verify-sealed
+
+STUDY_ENV := OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 MKL_NUM_THREADS=1 PYTHONHASHSEED=0
+STUDY_ROOT ?= results/r1g3-exact
+PUBLISHED ?= results/published/exact
+
+study-run:
+	$(STUDY_ENV) $(PYTHON) -m vrptw.experiment.study run "$(SPLIT)" --root "$(STUDY_ROOT)" \
+		--cpu "$(CPU)" --ram-gib "$(RAM_GIB)" --physical-cores "$(CORES)"
+
+study-audit:
+	$(STUDY_ENV) $(PYTHON) -m vrptw.experiment.study audit --root "$(PUBLISHED)"
 
 run-exact: prepare-data
 	vrptw-run-batch --config configs/main_benchmark.yaml --exact-only

@@ -83,7 +83,7 @@
 ## 三、首个合入里程碑验收标准
 
 在开始大规模四档实验前，团队先以 **1 个带紧时间窗、必须出两辆车的 10 客户夹具** 完成端到端联调验收：
-1. `@23e-63` 的优化 DP 与 CP-SAT 通过 `experiment/exact_verification.py` 在同一数值口径下得到完全一致的最优值，且 `vrptw-verify-exact` 校验通过（退出码 `0`）；
+1. `@23e-63` 的整数路线搜索与 CP-SAT 通过 `experiment/exact_verification.py` 在同一数值口径下得到完全一致的最优值，且 `vrptw-verify-exact` 校验通过（退出码 `0`）；
 2. `@Tr1kz7` 的 `validator.py` 独立复算两边路线均通过校验，且重算目标值一致；
 3. `@Hub-LTXdev` 的 `vrptw-run-batch` 成功驱动 4 个求解器并写出可相互追溯的 `run_meta.json`、`runs.jsonl` 与 `traces.jsonl`，`vrptw-validate` 离线复核通过；
 4. `@yummyGiveEnergy` 能通过 `vrptw-extract-insertion-vs-ls` 从 `runs.jsonl` 直接提取纯插入与 `+LS` 的距离、车数与耗时对比；

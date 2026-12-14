@@ -91,7 +91,7 @@ def write_csv(path: Path, rows: list[ExactVerificationRow]) -> None:
 
 
 def verify_cpsat_vs_dp10(
-    instance: Instance, budget_sec: float = 60.0, seed: int = 42
+    instance: Instance, budget_sec: float = 30.0, seed: int = 42
 ) -> ExactVerificationRow:
     if instance.num_customers > 10:
         raise ValueError("Only n <= 10")
@@ -105,7 +105,7 @@ def verify_cpsat_vs_dp10(
 def verify_dataset_n10(
     dataset_config_path: str | Path,
     output_csv_path: str | Path | None = None,
-    budget_sec: float = 60.0,
+    budget_sec: float = 30.0,
 ) -> list[ExactVerificationRow]:
     rows = [
         verify_cpsat_vs_dp10(inst, budget_sec)
