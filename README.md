@@ -15,6 +15,10 @@
 
 详细分工与合入责任见 [docs/division_of_labor.md](docs/division_of_labor.md) 与 [.github/CODEOWNERS](.github/CODEOWNERS)，统一接口与实验契约见 [docs/interface_spec.md](docs/interface_spec.md)，报告编写与独立编译说明见 [report/src/README.md](report/src/README.md)。
 
+## ACO 实验
+
+[调参与验证指南](configs/tuning/README.md) 和 [JSON 搜索配置](configs/tuning/aco_search.json) 覆盖 IB、GB、MMAS 三种策略。运行 `vrptw-tune-aco --dry-run` 查看预算。主实验使用调参冻结文件，原始信息素消融仍单独运行。
+
 ## 当前数据与运行入口
 
 实验单位为一张地图。R1G3 含 50 个 25 客户调参实例、80 个分层独立测试实例和 14 个原始百客辅助实例。随机组固定窗宽 60、服务 10、容量 100、最多 25 车。只最小化逐弧取整的总距离。车数另报。标准组保留原始参数。
