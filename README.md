@@ -57,6 +57,41 @@ C++ 路径定价和集合划分 DP。需安装支持 C++17 与 128 位整数的 
 和带 DP 内部指标的 `paired_timings.csv`。另对 11–13 客户前缀运行基础 DP 与优化 DP，
 结果写入 `prefix_*.csv`，不计入四档统计。两组耗时比均以项目 DP 耗时为分母。
 
+## R1G3 确定性启发式调参
+
+调参使用新版 `tune` 分区的 50 张 25 客户随机地图。程序检查分区清单和逐例 JSON 的 SHA-256，用种子 142 打乱一次地图顺序，所有配置按这个顺序各跑一遍。每例预算 60 秒。共享初解仍使用最便宜可行插入，调参改变局部搜索的算子顺序、移动选择方式和接受移动数上限。
+
+在当前分支的仓库根目录安装 `.[analysis]` 后运行。R1G3 数据位于 [`main` 的 `data/`](https://github.com/23e-63/VRPTW/tree/main/data)。将 `$dataset` 改为下载后的清单路径。如果 R1G3 已放在本项目的 `data/`，可省略 `--dataset`。`--output` 使用新目录。
+
+```powershell
+py -3.12 -m pip install -e ".[analysis]"
+$dataset = 'C:\path\to\VRPTW-R1G3\data\dataset.yaml'
+py -3.12 -m vrptw.experiment.heuristic_tuning --dataset $dataset --output results/heuristic_tuning_r1g3_new
+```
+
+配置文件 `configs/heuristic_tuning_r1g3.yaml` 给出调参顺序和候选值。类别参数逐项枚举。数值参数在离散网格的三等分点上比较，再补测暂时舍弃区间的中点。补测胜出时转入该区间。搜索停止后，从已评估值中选优。完整配置只运行一次。
+
+配对比较给较短且可行的解一分，等距或双方都失败各半分。相同逐例结果的完整配置共用一个评分和重抽代表，代表取最先评估的配置。非默认配置须同时满足总体可行率至少与默认相同，以及在 10,000 次地图重抽中至少 70% 当选。最终配置写入 `selected.json`。
+
+本次调参评估了 17 套配置，共 850 次求解。最终选用 Swap → 2-opt → Relocate，在首个可改善的邻域内选距离降幅最大的移动，接受移动数不设上限。调参集上，选定配置在地图重抽中的当选率为 94.81%，平均总距离从 535.40 降至 524.50。逐图比较为 28 胜、6 平、16 负。
+
+- `runs.csv` 保留逐次结果、初解和最终路线。`candidate_summary.csv` 汇总可行率、距离、耗时及相对默认配置的配对胜负。
+- `evaluations.csv`、`search_steps.csv`、`coordinate_scores.csv` 保留候选取值、区间、补测和逐参数选择。
+- `selection.csv`、`selection_map_points.csv`、`bootstrap_draws.csv` 保留最终选优的逐图积分与重抽记录。重抽次数向量的列顺序等于 `runs.csv` 中默认配置的地图顺序。
+- `parameter_search.png` 和 `paired_comparison.png` 分别展示参数搜索与默认配置和选定配置的对照。`paired_comparison.csv` 给出逐图配对差值与耗时。
+
+已有调参批次时，可以单独运行画图程序。将 `<tuning_batch>` 换成已完成的批次目录名。
+
+```powershell
+py -3.12 src/vrptw/analysis/heuristic_tuning_plots.py --batch-dir 'results/<tuning_batch>' --output-dir 'results/<tuning_batch>/figures'
+```
+
+独立测试只读取锁定后的配置。测试分区尚无公开 JSON 时，批次保存 `test_status.json`。待测试原文发布后执行以下命令，将 `<tuning_batch>` 换成已完成的调参批次目录名。
+
+```powershell
+py -3.12 -m vrptw.experiment.heuristic_tuning --dataset $dataset --test-selection 'results/<tuning_batch>/selected.json' --output results/heuristic_r1g3_holdout
+```
+
 ## 常用命令
 
 确定性启发式专项实验沿用主实验的启发式参数，使用同一批跑器和日志格式。四档规模各含 9 个实例，每例固定种子 42 重复 5 次。安装 `.[analysis]` 后，可在仓库根目录使用以下命令复现。将 `<batch_id>` 替换为批跑命令打印的目录名。

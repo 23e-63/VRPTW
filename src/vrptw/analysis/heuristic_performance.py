@@ -7,6 +7,7 @@ import csv
 from collections import defaultdict
 from pathlib import Path
 from statistics import mean, median, stdev
+from typing import Any
 
 
 def export_performance(batch: Path, reference: Path) -> None:
@@ -15,16 +16,16 @@ def export_performance(batch: Path, reference: Path) -> None:
             (int(row["scale"]), row["instance_id"]): int(row["objective_int"])
             for row in csv.DictReader(source)
         }
-    groups = defaultdict(list)
+    groups: dict[tuple[int, str], list[dict[str, str]]] = defaultdict(list)
     with (batch / "insertion_vs_ls.csv").open(encoding="utf-8", newline="") as source:
         for row in csv.DictReader(source):
             groups[int(row["scale"]), row["instance_id"]].append(row)
     if not groups:
         raise ValueError("No paired heuristic runs")
 
-    instances = []
-    scales = defaultdict(list)
-    timings = defaultdict(lambda: ([], []))
+    instances: list[dict[str, Any]] = []
+    scales: dict[int, list[dict[str, Any]]] = defaultdict(list)
+    timings: dict[int, tuple[list[float], list[float]]] = defaultdict(lambda: ([], []))
     for (scale, name), runs in sorted(groups.items()):
         if (
             sorted(int(row["repeat_idx"]) for row in runs) != list(range(5))
@@ -49,7 +50,7 @@ def export_performance(batch: Path, reference: Path) -> None:
         final_times = [float(row["final_time_sec"]) * 1000 for row in runs]
         timings[scale][0].extend(init_times)
         timings[scale][1].extend(final_times)
-        row = dict(
+        instance_summary: dict[str, Any] = dict(
             scale=scale,
             instance_id=name,
             repeats=len(runs),
@@ -65,10 +66,10 @@ def export_performance(batch: Path, reference: Path) -> None:
             final_mean_ms=mean(final_times),
             final_stdev_ms=stdev(final_times),
         )
-        instances.append(row)
-        scales[scale].append(row)
+        instances.append(instance_summary)
+        scales[scale].append(instance_summary)
 
-    summaries = []
+    summaries: list[dict[str, Any]] = []
     for scale, rows in scales.items():
         init_times, final_times = timings[scale]
         summaries.append(
@@ -133,10 +134,10 @@ def export_performance(batch: Path, reference: Path) -> None:
         axis.grid(axis="y", alpha=0.22)
         axis.legend(frameon=False, fontsize=8)
         axis.spines[["top", "right"]].set_visible(False)
-    output = batch / "figures"
-    output.mkdir(exist_ok=True)
-    figure.savefig(output / "insertion_vs_ls.pdf")
-    figure.savefig(output / "insertion_vs_ls.png", dpi=220)
+    figures = batch / "figures"
+    figures.mkdir(exist_ok=True)
+    figure.savefig(figures / "insertion_vs_ls.pdf")
+    figure.savefig(figures / "insertion_vs_ls.png", dpi=220)
     plt.close(figure)
 
 

@@ -1,0 +1,73 @@
+"""Regression tests for tuning decisions and frozen-selection replay."""
+
+import json
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from vrptw.core.data_loader import load_processed_instance, sha256
+from vrptw.experiment import heuristic_tuning as tuning
+
+
+def test_supplemental_probe_reopens_discarded_interval() -> None:
+    steps: list[dict[str, Any]] = []
+    measured: dict[int, str] = {}
+
+    def measure(value: int, role: str, step: int) -> tuning.Evaluation:
+        measured[value] = role
+        return tuning.Evaluation(
+            str(value),
+            {},
+            [
+                {
+                    "valid": True,
+                    "objective_int": {4: 10, 8: 20, 10: 1}[value],
+                }
+            ],
+        )
+
+    tuning.search_interval(list(range(13)), 3, measure, lambda **row: steps.append(row))
+    assert measured == {4: "left_probe", 8: "right_probe", 10: "discarded_midpoint"}
+    assert steps[0]["proposed_side"] == "left" and steps[0]["reopened"]
+    assert (steps[0]["next_low"], steps[0]["next_high"]) == (4, 12)
+
+
+def test_duplicate_outcomes_share_a_representative() -> None:
+    def evaluation(name: str, scores: list[int | None]) -> tuning.Evaluation:
+        return tuning.Evaluation(
+            name, {}, [{"valid": score is not None, "objective_int": score} for score in scores]
+        )
+
+    baseline = evaluation("default", [10, 8])
+    first = evaluation("first", [9, 8])
+    twin = evaluation("twin", [9, 8])
+    failed = evaluation("failed", [1, None])
+    distinct, representatives = tuning.distinct_profiles([baseline, first, twin, failed], 2)
+    assert distinct == [baseline, first]
+    assert representatives == {"default": "default", "first": "first", "twin": "first"}
+    assert tuning.points(distinct).tolist() == [[0, 1], [2, 1]]
+
+
+def test_holdout_can_read_a_saved_selection(
+    repo_root: Path,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    path = repo_root / "data/processed/n10/C101.json"
+    case = tuning.Case(load_processed_instance(path), sha256(path))
+    monkeypatch.setattr(tuning, "load_cases", lambda dataset, split, seed: [case])
+    locked = json.loads(
+        json.dumps(
+            dict(
+                dataset_sha256=sha256(path),
+                baseline={},
+                selected={"max_moves": 0},
+                experiment_config={"seed": 142, "budget_sec_by_scale": {10: 30}},
+            )
+        )
+    )
+    output = tmp_path / "holdout"
+    tuning.evaluate_holdout(path, locked, output)
+    assert "ITER_LIMIT" in (output / "runs.csv").read_text(encoding="utf-8-sig")
+    assert (output / "paired_comparison.png").is_file()

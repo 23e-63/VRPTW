@@ -59,9 +59,12 @@ def build_cheapest_feasible_insertion(
             if len(routes) >= instance.max_vehicles:
                 break
             feasible = (i for i in remaining if route_is_feasible(instance, [i]))
-            customer = min(feasible, key=lambda i: (route_cost(instance, [i]), i), default=None)
-            if customer is None:
+            seed_customer = min(
+                feasible, key=lambda i: (route_cost(instance, [i]), i), default=None
+            )
+            if seed_customer is None:
                 break
+            customer = seed_customer
             routes.append([customer])
         remaining.remove(customer)
 

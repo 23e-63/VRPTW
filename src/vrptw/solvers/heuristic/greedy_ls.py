@@ -87,6 +87,7 @@ class HeuristicSolver:
                 )
 
         record(initial.routes, initial.objective_int, 0)
+        max_moves = config.get("max_moves")
         routes, objective, iterations = improve_with_local_search(
             instance,
             initial.routes,
@@ -94,9 +95,16 @@ class HeuristicSolver:
             config.get("local_search_ops"),
             start,
             on_improvement=record if trace_callback is not None else None,
+            move_selection=config.get("move_selection", "first"),
+            max_moves=max_moves,
         )
         finished = perf_counter()
-        reason = StopReason.TIME_LIMIT if finished >= deadline else StopReason.LOCAL_OPTIMUM
+        if finished >= deadline:
+            reason = StopReason.TIME_LIMIT
+        elif max_moves is not None and iterations >= max_moves:
+            reason = StopReason.ITER_LIMIT
+        else:
+            reason = StopReason.LOCAL_OPTIMUM
         return SolveResult(
             self.algorithm_name,
             variant,
