@@ -13,40 +13,40 @@ HiGHS 提供候选价格与可行组合，证明用整数重新计算。十客�
 令 $D=10^5$ 为价格缩放因子，$P_i$ 和 $\lambda$ 分别为整数客户价和车辆价。
 对客户三元组 $A$，若路线 $r$ 至少访问其中两人，令 $h_{Ar}=1$，否则取零。
 同一三元组在可行划分中至多触发一次\href{https://doi.org/10.1287/opre.1070.0449}{子集行不等式}
-对应的费用 $F_A\ge0$。记 $j(r)$ 为首位客户。
+对应的费用 $F_A\ge0$。记 $j(r)$ 为路线 $r$ 的首位客户，$g_r$ 为该路线的约化成本。
+以 $j$ 为首客的路线共用修正量 $\delta_j$。约化成本及修正量满足
 \begin{equation}\label{eq:exact:pricing}
-\begin{alignedat}{2}
- g_r &= Dc_r-\sum_{i\in V(r)}P_i-\lambda+\sum_A F_A h_{Ar}
-       &\qquad& \text{路线的约化成本}\\
- \delta_j &\le \min\bigl(\{0\}\cup\{g_r:j(r)=j\}\bigr)
-       && \text{首客为 }j\text{ 时的安全修正}
-\end{alignedat}
+\begin{aligned}
+ g_r &= Dc_r-\sum_{i\in V(r)}P_i-\lambda+\sum_A F_A h_{Ar},\\
+ \delta_j &\le \min\bigl(\{0\}\cup\{g_r:r\in\mathcal R,\ j(r)=j\}\bigr).
+\end{aligned}
 \end{equation}
 
 \subsection{全局下界的由来}
-令 $\mathcal K$ 为上下限之间的所有整数车数，定义车辆价的最小贡献 $\Lambda$ 和缩放下界 $B$。
+令 $\mathcal K=\{K_{\min},\ldots,K_{\max}\}$。记车辆价的最小贡献为 $\Lambda$，缩放后的下界为 $B$。
 \begin{equation}\label{eq:exact:bound}
 \begin{aligned}
- \Lambda &= \min_{k\in\mathcal K} k\lambda ,\\
- B &= \sum_{i\in V}P_i-\sum_A F_A+\Lambda+\sum_{j\in V}\delta_j .
+ \Lambda &= \min_{k\in\mathcal K} k\lambda,\\
+ B &= \sum_{i\in V}P_i-\sum_A F_A+\Lambda+\sum_{j\in V}\delta_j.
 \end{aligned}
 \end{equation}
-任取成本为 $C$ 的可行路线集 $\mathcal S$，记其首客集合为 $J$，未触发的三元组集合为 $\mathcal U$。
-每位客户只计价一次，且各条路线首客互异。逐项展开可得
+任取总成本为 $C$ 的可行路线集 $\mathcal S$，记其首客集合为 $J$，未触发的三元组集合为 $\mathcal U$。
+由于每位客户恰好被访问一次，各条路线的首客互异。对所选路线的约化成本求和，代入 $B$ 并整理得
 \begin{equation}\label{eq:exact:identity}
-\begin{alignedat}{2}
+\begin{split}
  DC-B &= \sum_{r\in\mathcal S}\bigl(g_r-\delta_{j(r)}\bigr)
-      &\qquad& \text{各路线相对首客下界的余量}\\
- &\quad + \bigl(|\mathcal S|\lambda-\Lambda\bigr) && \text{车辆价余量}\\
- &\quad + \sum_{A\in\mathcal U} F_A && \text{未触发的费用}\\
- &\quad - \sum_{j\in V\setminus J}\delta_j && \text{未作首客的修正项}\\
- &\ge 0 .
-\end{alignedat}
+          +\bigl(\lvert\mathcal S\rvert\lambda-\Lambda\bigr)\\
+      &\quad {}+\sum_{A\in\mathcal U}F_A
+          -\sum_{j\in V\setminus J}\delta_j \ge 0.
+\end{split}
 \end{equation}
-四项均非负。因此总距离至少为 $\lceil B/D\rceil$。若要求 $C\le T$，
-每条入选路线都必须满足
+由式~\eqref{eq:exact:pricing}，$g_r\ge\delta_{j(r)}$ 且 $\delta_j\le0$。
+又因 $\lvert\mathcal S\rvert\in\mathcal K$，有 $\lvert\mathcal S\rvert\lambda\ge\Lambda$。
+结合 $F_A\ge0$，可知式~\eqref{eq:exact:identity} 中的四项均非负。
+因此整数总成本满足 $C\ge\lceil B/D\rceil$。
+若要求 $C\le T$，则每条入选路线的 $g_r-\delta_{j(r)}$ 都不能超过 $DT-B$，即
 \begin{equation}\label{eq:exact:threshold}
- g_r\le DT-B+\delta_{j(r)} .
+ g_r\le DT-B+\delta_{j(r)}.
 \end{equation}
 
 \subsection{怎样保证不漏掉更短的方案}
@@ -58,29 +58,27 @@ HiGHS 提供候选价格与可行组合，证明用整数重新计算。十客�
 \studybreak
 \subsection{独立的 CP-SAT 弧模型}
 验证端从原坐标重建距离矩阵。令 $V_0=V\cup\{0\}$，用二元变量 $x_{ij}$ 表示是否选弧
-$(i,j)$。模型禁止自环，直接最小化所选弧的总距离。
+$(i,j)$。模型禁止自环，最小化所选弧的总距离。每位客户恰有一条入弧和一条出弧，
+仓库的出弧数与入弧数均等于用车数 $k$。
 \begin{equation}\label{eq:exact:arcs}
 \begin{alignedat}{2}
- \min_{x}\quad &\sum_{i\in V_0}\sum_{j\in V_0\setminus\{i\}} d_{ij}x_{ij}
-      &\qquad& \text{总距离}\\
- \text{约束}\quad &\sum_{i\in V_0\setminus\{j\}}x_{ij}=1
-      && j\in V \quad\text{每位客户一次到达}\\
- &\sum_{j\in V_0\setminus\{i\}}x_{ij}=1
-      && i\in V \quad\text{每位客户一次离开}\\
- &\sum_{j\in V}x_{0j}=\sum_{i\in V}x_{i0}=k
-      && k\in\mathcal K \quad\text{出仓与回仓车数一致}
+ \min_{x}\quad &\sum_{i\in V_0}\sum_{j\in V_0\setminus\{i\}} d_{ij}x_{ij} \\
+ \text{约束}\quad &\sum_{i\in V_0\setminus\{j\}}x_{ij}=1, &\qquad& j\in V,\\
+ &\sum_{j\in V_0\setminus\{i\}}x_{ij}=1, && i\in V,\\
+ &\sum_{j\in V}x_{0j}=\sum_{i\in V}x_{i0}=k, && k\in\mathcal K.
 \end{alignedat}
 \end{equation}
-多回路约束排除脱离仓库的子回路。对客户 $j$，$t_j$ 是服务开始时刻，
-$y_j$ 是服务后累计送货量。每次出发均取 $t_0=a_0$、$y_0=0$。
-对选中的弧，时间与载重分别按下式传递。
+多回路约束排除脱离仓库的子回路。对客户 $j$，服务开始时刻 $t_j$ 和服务后的累计送货量 $y_j$
+为整数，分别满足 $a_j\le t_j\le b_j$ 和 $q_j\le y_j\le Q$。
+每次出发均取 $t_0=a_0$、$y_0=0$。选中的弧满足
 \begin{equation}\label{eq:exact:resources}
 \begin{alignedat}{2}
- a_j\le t_j &\le b_j &&\qquad j\in V \quad\text{服务开始窗}\\
- t_j &\ge t_i+s_i+d_{ij} &&\qquad j\in V \quad\text{行驶与等待}\\
- y_j &= y_i+q_j &&\qquad j\in V \quad\text{累计送货量}\\
- y_j &\le Q &&\qquad j\in V \quad\text{单车容量}\\
- t_i+s_i+d_{i0} &\le b_0 &&\qquad j=0 \quad\text{按时回仓}
+ x_{ij}=1 &\ \Longrightarrow\
+ \begin{cases}
+  t_j\ge t_i+s_i+d_{ij},\\
+  y_j=y_i+q_j,
+ \end{cases} &\qquad& j\in V,\\
+ x_{i0}=1 &\ \Longrightarrow\ t_i+s_i+d_{i0}\le b_0, && i\in V.
 \end{alignedat}
 \end{equation}
 回仓只检验时限，不把返程时刻传回出发变量。任一合法路线都可按最早排程赋值，

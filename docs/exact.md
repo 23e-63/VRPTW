@@ -77,11 +77,8 @@ $$
 
 $$
 \begin{aligned}
-DC-B&=\sum_{r:z_r=1}\bigl(g_r-\delta_{\mathrm{first}(r)}\bigr)\\
-&\quad+(\lambda k-\Lambda)\\
-&\quad+\sum_{A\in\mathcal U}F_A\\
-&\quad-\sum_{j\in V\setminus J}\delta_j\\
-&\ge0.
+DC-B&=\sum_{r:z_r=1}\bigl(g_r-\delta_{\mathrm{first}(r)}\bigr)+(\lambda k-\Lambda)\\
+&\quad{}+\sum_{A\in\mathcal U}F_A-\sum_{j\in V\setminus J}\delta_j\ge0.
 \end{aligned}
 $$
 

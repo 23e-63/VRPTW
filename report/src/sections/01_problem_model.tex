@@ -9,52 +9,46 @@
 仓库编号为 $0$，客户集为 $V=\{1,\ldots,n\}$。每辆车至多出车一次，沿给定次序访问客户后返回仓库。
 每位客户由一辆车一次送达。唯一目标是最小化总行驶距离，同距时不比较车数。
 
-节点 $i$ 的平面坐标为 $(X_i,Y_i)$。记 $E(r)$ 为路线 $r$ 的有向弧序列，
-包括出仓和回仓两段。每段欧氏距离先四舍五入，再计入总成本。
+节点 $i$ 的坐标为 $(X_i,Y_i)$。将每段欧氏距离四舍五入为整数 $d_{ij}$，行驶时间 $\tau_{ij}$ 取相同的数值。
+路线成本 $c_r$ 为有向弧序列 $E(r)$ 的总长度，包含出仓和回仓两段。
 \begin{equation}\label{eq:model:metric}
-\begin{alignedat}{2}
- d_{ij} &= \left\lfloor \sqrt{(X_i-X_j)^2+(Y_i-Y_j)^2}+\tfrac12\right\rfloor
-     &\qquad& \text{整数弧长}\\
- \tau_{ij} &= d_{ij} && \text{行驶时间}\\
- c_r &= \sum_{(i,j)\in E(r)} d_{ij} && \text{路线成本}
-\end{alignedat}
+\begin{aligned}
+ d_{ij} &= \left\lfloor \sqrt{(X_i-X_j)^2+(Y_i-Y_j)^2}+\tfrac12\right\rfloor,\\
+ \tau_{ij} &= d_{ij},\\
+ c_r &= \sum_{(i,j)\in E(r)} d_{ij}.
+\end{aligned}
 \end{equation}
 
 \subsection{一条路线何时可行}
 客户 $i$ 的需求为 $q_i$，服务时长为 $s_i$，须在 $[a_i,b_i]$ 内开始服务。
-车辆在 $t_0=a_0$ 出发，仓库需求和服务时长均为零。$Q$ 为车容量，$V(r)$ 为沿途客户集，$f$ 为末客。
+车辆在 $t_0=a_0$ 出发，仓库需求和服务时长均为零。记车辆容量为 $Q$，路线上的客户集为 $V(r)$，末位客户为 $f$。
+对每条到达客户的弧 $(i,j)$，按访问顺序计算最早服务时刻 $t_j$。路线可行当且仅当
 \begin{equation}\label{eq:model:feasible}
-\begin{alignedat}{2}
- \sum_{i\in V(r)} q_i &\le Q &&\qquad \text{整车载重}\\
- t_j &=\max\{a_j,\,t_i+s_i+\tau_{ij}\} &&\qquad \text{到达客户 }j\text{ 后的最早服务时刻}\\
- t_j &\le b_j &&\qquad \text{按时开始服务}\\
- t_f+s_f+\tau_{f0} &\le b_0 &&\qquad \text{按时回仓}
-\end{alignedat}
+\begin{aligned}
+ &\!\sum\nolimits_{i\in V(r)} q_i\le Q,\\
+ &t_j=\max\{a_j,\,t_i+s_i+\tau_{ij}\},\\
+ &t_j\le b_j,\\
+ &t_f+s_f+\tau_{f0}\le b_0.
+\end{aligned}
 \end{equation}
-第二、三行依次用于每条到达客户的弧 $(i,j)$。允许早到等待，恰在闭窗时刻开始服务也合法。
-推迟服务不能使后续到达更早，因此只需验证最早排程。
+车辆早到时可以等待，恰在闭窗时刻开始服务也合法。推迟服务不能使后续到达更早，因此只需验证最早排程。
 
 \subsection{从可行路线中选择车队方案}
 令 $\mathcal R$ 为所有可行的非空简单路线，$z_r$ 表示是否选用路线 $r$。
 用车数受总需求和可用车辆数 $K$ 限制。由于每条路线至少服务一人，用车数也不超过 $n$。
 \begin{equation}\label{eq:model:limits}
-\begin{alignedat}{2}
- K_{\min} &= \left\lceil\frac{\sum_{i\in V} q_i}{Q}\right\rceil
-      &\qquad& \text{容量给出的车数下界}\\
- K_{\max} &= \min(n,K) && \text{车数上限}
-\end{alignedat}
+\begin{aligned}
+ K_{\min} &= \left\lceil\frac{\sum_{i\in V} q_i}{Q}\right\rceil,\\
+ K_{\max} &= \min(n,K).
+\end{aligned}
 \end{equation}
-在上述范围内选取路线，得到集合划分模型。
+在车数上下界内选取路线，使每位客户恰好由一条路线服务，得到集合划分模型。
 \begin{equation}\label{eq:model:obj}
 \begin{alignedat}{2}
- \min_{z}\quad & \sum_{r\in\mathcal R} c_r z_r
-      &\qquad& \text{总距离}\\
- \text{约束}\quad & \sum_{r:\,i\in V(r)} z_r=1
-      && i\in V \quad\text{每位客户恰好服务一次}\\
- & K_{\min}\le \sum_{r\in\mathcal R}z_r\le K_{\max}
-      && \text{可用车数范围}\\
- & z_r\in\{0,1\}
-      && r\in\mathcal R
+ \min_{z}\quad & \sum_{r\in\mathcal R} c_r z_r \\
+ \text{约束}\quad & \sum_{r:\,i\in V(r)} z_r=1, &\qquad& i\in V,\\
+ & K_{\min}\le \sum_{r\in\mathcal R}z_r\le K_{\max},\\
+ & z_r\in\{0,1\}, && r\in\mathcal R.
 \end{alignedat}
 \end{equation}
 
@@ -67,11 +61,11 @@
 记 $d=d_{0i}$。为使单车可单独服务该客户并按时回仓，即使在闭窗时开始服务也须留足
 服务与返程时间。开窗时刻从满足要求的整数中等概率抽取。
 \begin{equation}\label{eq:model:window}
-\begin{alignedat}{2}
- a_i &\sim \operatorname{Unif}\{d,d+1,\ldots,160-d\} &\qquad& \text{开窗时刻}\\
- b_i &= a_i+60 && \text{闭窗时刻}\\
- b_i+10+d &\le 230 && \text{最晚回仓条件}
-\end{alignedat}
+\begin{aligned}
+ a_i &\sim \operatorname{Unif}\{d,d+1,\ldots,160-d\},\\
+ b_i &= a_i+60,\\
+ b_i+10+d &\le 230.
+\end{aligned}
 \end{equation}
 窗宽固定为 60，开窗时刻随客户变化。窗宽在单客可用服务时域中所占比例为
 $60/(220-2d)$，随仓距增加。百客测试层的平均比例为 0.369，原题 R109 为 0.350。

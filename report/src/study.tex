@@ -64,14 +64,14 @@ R1G3 数据集包括 50 个调参实例、80 个独立测试实例和 14 个完�
 
 \clearpage
 \section{限时停止时，路线还能缩短多少}\label{sec:study:gaps}
-设 CP-SAT 的可行距离为 $z$，自身下界为 $\ell$，IR 证明的最优值为 $O$。
-由 $\ell\le O\le z$ 可把自身间隙 $G$ 分成路线可缩短的部分和下界尚可提高的部分。
+设 CP-SAT 的可行距离为 $z$，下界为 $\ell$，IR 证明的最优值为 $O$。
+由 $\ell\le O\le z$，以 $z$ 为基准，可将间隙 $G$ 分为路线可缩短的比例 $R$ 和下界可提高的比例 $G-R$。
 \begin{equation}\label{eq:exact:gaps}
-\begin{alignedat}{2}
- G &= \frac{z-\ell}{z} &\qquad& \text{CP-SAT 自身间隙}\\
- R &= \frac{z-O}{z} && \text{路线可缩短比例}\\
- G-R &= \frac{O-\ell}{z} && \text{下界与最优值之差占可行距离的比例}
-\end{alignedat}
+\begin{aligned}
+ G &= \frac{z-\ell}{z},\\
+ R &= \frac{z-O}{z},\\
+ G-R &= \frac{O-\ell}{z}.
+\end{aligned}
 \end{equation}
 
 \begin{figure}[H]
@@ -128,7 +128,7 @@ R1G3 数据集包括 50 个调参实例、80 个独立测试实例和 14 个完�
 上界取两个求解器经审查的有效距离和公开复算值中的最小值。
 单证与双证分别表示一端与两端完成证明。联合区间的相对宽度为\par}
 \begin{equation}\label{eq:exact:width}
- W = \frac{U-L}{U}\times100\% .
+ W = \frac{U-L}{U}\times100\%.
 \end{equation}
 
 \input{tables/exact/r1g3_auxiliary}
