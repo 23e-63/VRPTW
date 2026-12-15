@@ -1,7 +1,7 @@
 # Preserve the original bytes for the published experiment checksums.
 results/published/**/*.csv -text whitespace=cr-at-eol
-results/published/**/*.json -text
-results/published/**/*.jsonl -text
+results/published/**/*.json -text whitespace=cr-at-eol
+results/published/**/*.jsonl -text whitespace=cr-at-eol
 
 # Keep byte-identical upstream text, including CRLF and alignment spaces.
 /data/raw/solomon/*.txt -text -diff
