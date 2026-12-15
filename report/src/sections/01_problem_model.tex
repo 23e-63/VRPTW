@@ -5,55 +5,103 @@
 \subfilepreviewheader{问题定义与样本}{@23e-63}
 \section{问题定义与样本}\label{sec:model}
 
-\subsection{优化目标}
-同质车辆从唯一仓库 $0$ 出发，每车至多一次出车，最终返回仓库。
-客户集 $V=\{1,\ldots,n\}$ 中每人恰由一辆车一次送达。
-弧长 $d_{ij}=\lfloor\sqrt{(x_i-x_j)^2+(y_i-y_j)^2}+1/2\rfloor$，行驶时间等于弧长。
-所有计算使用逐弧取整后的整数。设 $\mathcal R$ 为合法非空路线的全集，路线 $r$ 的
-成本 $c_r$ 包括出仓和回仓。二元变量 $z_r$ 表示是否选用路线 $r$。目标为
-\begin{equation}\label{eq:model:obj}
- \min \sum_{r\in\mathcal R} c_r z_r,\qquad
- \sum_{r\ni i}z_r=1\quad (i\in V),\qquad
- \left\lceil\frac{\sum_i q_i}{Q}\right\rceil \leq \sum_r z_r \leq K .
-\end{equation}
-$q_i$ 表示需求，$Q$ 是单车容量，$K$ 是车数上限。车数只作资源约束和报告指标。
-每条路线要求 $\sum_{i\in r}q_i\leq Q$。记服务时间为 $s_i$，
-服务开始的闭区间为 $[a_i,b_i]$。令 $t_0=a_0$ 且 $s_0=q_0=0$，按访问次序计算
-\[
- t_j=\max\{a_j,t_i+s_i+d_{ij}\}\le b_j,\qquad
- t_f+s_f+d_{f0}\le b_0 ,
-\]
-其中 $f$ 是最后一位客户。允许等待和恰在闭窗时刻开始服务。递推给出最早开始时刻。
-任何延后都不能使后续到达更早，因此足以判定该访问顺序的时间可行性。
+\subsection{从坐标到路线成本}
+仓库编号为 $0$，客户集为 $V=\{1,\ldots,n\}$。每辆车至多出车一次，沿给定次序访问客户后返回仓库。
+每位客户由一辆车一次送达。唯一目标是最小化总行驶距离，相同距离下不再按车数排序。
 
-\subsection{短时域随机样本}
-仓库在 $(35,35)$，时域 $[0,230]$，$K=25$，$Q=100$，每客服务 10。
-把 $[2,67]\times[3,77]$ 内的整数点按两轴各分十段，均匀无放回抽取 $n$ 个格子，
-每格等概率抽一个非仓库点。按 R101 的 100 个需求值有放回取样。
-令 $d=d_{0i}$，开窗时刻在整数区间 $[d,160-d]$ 等概率产生，关窗时刻为 $a_i+60$。
-单客往返必可行，整图另验。130 张图均在首次生成后通过，
-其中 90 张有单客路线见证，40 张由独立插入构造通过。见证不供求解器使用。
-\begin{table}[htbp]
+节点 $i$ 的平面坐标为 $(X_i,Y_i)$。记 $E(r)$ 为路线 $r$ 的有向弧序列，
+包括出仓和回仓两段。每段欧氏距离先四舍五入，再计入总成本。
+\begin{equation}\label{eq:model:metric}
+\begin{alignedat}{2}
+ d_{ij} &= \left\lfloor \sqrt{(X_i-X_j)^2+(Y_i-Y_j)^2}+\tfrac12\right\rfloor
+     &\qquad& \text{整数弧长}\\
+ \tau_{ij} &= d_{ij} && \text{行驶时间}\\
+ c_r &= \sum_{(i,j)\in E(r)} d_{ij} && \text{路线成本}
+\end{alignedat}
+\end{equation}
+
+\subsection{一条路线何时可行}
+客户 $i$ 的需求为 $q_i$，服务时长为 $s_i$，须在 $[a_i,b_i]$ 内开始服务。
+车辆在 $t_0=a_0$ 出发，仓库需求和服务时长均为零。$Q$ 为车容量，$V(r)$ 为沿途客户集，$f$ 为末客。
+\begin{equation}\label{eq:model:feasible}
+\begin{alignedat}{2}
+ \sum_{i\in V(r)} q_i &\le Q &&\qquad \text{整车载重}\\
+ t_j &=\max\{a_j,\,t_i+s_i+\tau_{ij}\} &&\qquad \text{到达客户 }j\text{ 后的最早服务时刻}\\
+ t_j &\le b_j &&\qquad \text{按时开始服务}\\
+ t_f+s_f+\tau_{f0} &\le b_0 &&\qquad \text{按时回仓}
+\end{alignedat}
+\end{equation}
+第二、三行依次用于每条到达客户的弧 $(i,j)$。允许早到等待，恰在闭窗时刻开始服务也合法。
+推迟服务不能使后续到达更早，因此只需验证最早排程。
+
+\subsection{从可行路线中选择车队方案}
+令 $\mathcal R$ 为所有可行的非空简单路线，$z_r$ 表示是否选用路线 $r$。
+用车数受总需求和可用车辆数 $K$ 限制。由于每条路线至少服务一人，用车数也不超过 $n$。
+\begin{equation}\label{eq:model:limits}
+\begin{alignedat}{2}
+ K_{\min} &= \left\lceil\frac{\sum_{i\in V} q_i}{Q}\right\rceil
+      &\qquad& \text{容量给出的车数下界}\\
+ K_{\max} &= \min(n,K) && \text{车数上限}
+\end{alignedat}
+\end{equation}
+在上述范围内选取路线，得到集合划分模型。
+\begin{equation}\label{eq:model:obj}
+\begin{alignedat}{2}
+ \min_{z}\quad & \sum_{r\in\mathcal R} c_r z_r
+      &\qquad& \text{总距离}\\
+ \text{约束}\quad & \sum_{r:\,i\in V(r)} z_r=1
+      && i\in V \quad\text{每位客户恰好服务一次}\\
+ & K_{\min}\le \sum_{r\in\mathcal R}z_r\le K_{\max}
+      && \text{可用车数范围}\\
+ & z_r\in\{0,1\}
+      && r\in\mathcal R
+\end{alignedat}
+\end{equation}
+
+\studybreak
+\subsection{随机地图与固定窗宽}
+随机组仓库在 $(35,35)$，规划时域为 $[0,230]$，最多 25 辆车，每车容量 100，每客服务 10。
+将 $[2,67]\times[3,77]$ 内的整数点沿两轴各分十段，从 100 个格子中等概率无放回抽取 $n$ 格。
+每格随机取一个非仓库点。需求从 Solomon R101 的 100 个需求值中有放回抽取。
+
+记 $d=d_{0i}$。为使单车可单独服务该客户并按时回仓，即使在闭窗时开始服务也须留足
+服务与返程时间。开窗时刻从满足要求的整数中等概率抽取。
+\begin{equation}\label{eq:model:window}
+\begin{alignedat}{2}
+ a_i &\sim \operatorname{Unif}\{d,d+1,\ldots,160-d\} &\qquad& \text{开窗时刻}\\
+ b_i &= a_i+60 && \text{闭窗时刻}\\
+ b_i+10+d &\le 230 && \text{最晚回仓条件}
+\end{alignedat}
+\end{equation}
+窗宽固定为 60，开窗时刻随客户变化。窗宽在单客可用服务时域中所占比例为
+$60/(220-2d)$，随仓距增加。百客测试层的平均比例为 0.369，原题 R109 为 0.350。
+
+\subsection{分区和统计特征}
+调参集只有 25 客户实例，独立测试集每个规模各 20 张新地图。每张地图的坐标、
+需求与开窗时间分别使用独立派生的随机流。390 个子流无重复，8,385 对随机地图
+的客户点集均无重复或完整包含。
+\begin{table}[H]
 \centering
-\caption{按地图等权汇总的随机输入特征}\label{tab:model:data}
+\caption{随机输入的分层统计，每张地图权重相同}\label{tab:model:data}
 \small
 \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrrr@{}}
 \toprule
-分区 & 客户 & 图数 & 平均需求 & 平均仓距 & 最近邻 & 需求总量/$Q$ & 双客可行率 \\
+分区 & 客户数 & 图数 & 平均需求 & 平均仓距 & 最近邻距离 & 总需求/$Q$ & 双客可行率 \\
 \midrule
-调参 & 25 & 50 & 14.48 & 27.18 & 8.49 & 3.62 & 59.65\% \\
-\midrule
-测试 & 10 & 20 & 14.24 & 27.23 & 13.49 & 1.42 & 60.39\% \\
-测试 & 25 & 20 & 14.88 & 26.74 & 8.30 & 3.72 & 60.46\% \\
-测试 & 50 & 20 & 14.63 & 27.39 & 6.23 & 7.32 & 60.01\% \\
-测试 & 100 & 20 & 14.62 & 27.29 & 4.63 & 14.62 & 59.96\% \\
+\input{\subfix{../tables/exact/r1g3_inputs}}\\
 \bottomrule
 \end{tabular*}
 \end{table}
 
-双客可行率按能依次服务且按时回仓的有序客户对计。不同规模有各自独立的地图，
-390 个组件随机种子无重复，8,385 对随机地图无相同或完全包含的点集。
-固定绝对窗宽时，往返可用时域中的比例为 $60/(220-2d)$，随仓距增加。
-百客测试层这一比例均值为 0.369，原题 R109 为 0.350。
-原始 R 题共用一张地图，保留各题的容量、时域和时间窗，只做逐题补充。
+{\small 距离逐弧取整。双客可行率指单车能按序服务并按时回仓的有序客户对占比。
+25 客户测试组共 12,000 对，其中 7,150 对可行。总需求与 $Q$ 之比按图取均值。\par}
+
+\subsection{容量选择和可行性检查}
+独立预试在每个规模生成 6 张图，将容量 200、150、100 与不限制容量的情形配对。
+在 50、100 客户两层，容量 100 分别有 5 张和 6 张图可确认最优距离增加至少 1\%。
+容量 150 在两层各有 1 张，容量 200 均为 0 张。24 张预试图未进入正式批次。
+
+单客可行不能保证整张图能在 25 车内完成。130 张随机图均在第一次生成时通过整图检查，
+其中 90 张可由每车一客的方案验证，40 张由独立的插入程序给出可行路线。
+这些路线没有提供给任一求解器。另选的 14 道原始 R 题共享地图，保留各题原参数，只作逐题对照。
 \end{document}

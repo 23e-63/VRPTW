@@ -6,36 +6,39 @@
 \section{独立测试结果}\label{sec:benchmark}
 
 \subsection{求解器自身的证据}
-IR 为自研整数路线搜索。每行 20 例，首个合法解与终止用时取中位数。
-平均间隙按各端自身的可行值 $z$ 和下界 $\ell$ 逐例计算 $100(z-\ell)/z$ 再取均值。
+IR 为自研整数路线搜索。每行 20 例，时间取中位数，间隙取算术平均。
 
-\begin{table}[htbp]
+\begin{table}[H]
 \centering
 \caption{每端的可行解、证明、停止原因与用时}\label{tab:exact:r1g3:times}
 \small
 \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}rlrrrrrrr@{}}
 \toprule
-客户 & 方法 & 有解 & 证优 & 时限 & 资源 & 首解（ms） & 终止（s） & 间隙（\%）\\
+客户数 & 方法 & 有解 & 证优 & 超时 & 资源耗尽 & 首解（ms） & 终止（s） & 间隙（\%）\\
 \midrule
 \input{\subfix{../tables/exact/r1g3_test}}\\
 \bottomrule
 \end{tabular*}
 \end{table}
 
-{\small 终止时间含建模、初解和搜索。达到时限时保留合法解。
-大规模组的 CP-SAT 用时已被截断，不能据此估计完成证明需要多久。\par}
+{\small 终止时间含建模、初解和搜索。超时保留合法解，截断的时间无法反映完成证明所需的时间。\par}
 
 \subsection{同一张图上的两种比较}
-两端均有解，按距离短者胜、同距平计分。IR 胜、平、负依次得 1、0.5、0 分。
-相对差为 IR 距离减去 CP-SAT 距离，再除以 CP-SAT 距离。
+两端均有解，IR 距离更短、相同、更长时分别记 1、0.5、0 分。$z$ 为可行距离，$\ell$ 为下界。
+\begin{equation}\label{eq:exact:metrics}
+\begin{alignedat}{2}
+ G &= \frac{z-\ell}{z} &&\qquad \text{单个求解器的相对间隙}\\
+ \Delta &= \frac{z_{\mathrm{IR}}-z_{\mathrm{CP}}}{z_{\mathrm{CP}}} &&\qquad \text{IR 与 CP-SAT 的相对距离差}
+\end{alignedat}
+\end{equation}
 
-\begin{table}[htbp]
+\begin{table}[H]
 \centering
 \caption{证明的来源及 IR 相对 CP-SAT 的距离表现}\label{tab:exact:r1g3:evidence}
 \small
 \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrrrr@{}}
 \toprule
-客户 & 双证 & 仅 IR & 仅 CP & 未证 & 胜 & 平 & 负 & 相对差（\%）\\
+客户数 & 双证 & 仅 IR & 仅 CP & 未证 & 胜 & 平 & 负 & 相对差（\%）\\
 \midrule
 \input{\subfix{../tables/exact/r1g3_evidence}}\\
 \bottomrule

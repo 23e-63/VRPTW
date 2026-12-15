@@ -1,6 +1,6 @@
 {
   "backend": "Agg",
-  "generator_sha256": "c9d4df9f979c23011ada294d8b1bb7ffbaccb5109e0d6e83002c4533422fa521",
+  "generator_sha256": "baf08998cf3194d2b592b41fe4f25ff0dcc98622e07045769d0f1b63b60ffebb",
   "inputs_sha256": {
     "paired.csv": "b428d4702cc6f5d0218448a74075cec91d3676901f73afe7cf16bec8c44753db",
     "test/checksums.json": "714db38d58e71347e499a45b2fad6575b84befb081a5506b72fda54d32d4e6c8",
@@ -12,30 +12,40 @@
       "description": "Number proved optimal by time on a common base-10 scale. All 20 maps per scale remain in the denominator, including censored runs.",
       "file": "r1g3_proofs.pdf",
       "height_mm": 60.0,
-      "sha256": "49f119ee24091d10b9b425c3616c57ec926e673cd9ea3372f8fcdb43f7c508ac",
+      "sha256": "8de822d86e04887f7bc3a6cb8301716baf5ce2d9b2f97ed6ece8c9ab42b06f47",
       "width_mm": 160.0
     },
     {
       "description": "CP-SAT gap and reducible distance, both divided by the CP-SAT incumbent. All 50- and 100-customer tests in ID order. Rings mark UTC clock differences.",
       "file": "r1g3_gaps.pdf",
       "height_mm": 71.0,
-      "sha256": "89e5b63527acdaa15f06eb56ea7997d1ed39d44dec85ecdbe1b4ae92b29b0b91",
+      "sha256": "bec889aa5d3176b77795e6a77ea74fbc2c5e9a6cbdff792fbbb26ee5d1588db3",
       "width_mm": 160.0
     },
     {
-      "description": "R1G3TUNE025020A01. Equal integer distance, different fleets. Dashed routes are shared. Bars denote 10 coordinate units.",
+      "description": "R1G3TUNE025020A01. Equal integer distance, different fleets. Arrows follow recorded visits and depot returns on all changed legs. Each shared dashed route has one arrow. Equal x/y scale, bars span 10 units.",
       "file": "r1g3_equal_cost.pdf",
-      "height_mm": 83.0,
-      "sha256": "bbd90ea28f1a4597269e62735fa02425172be762983bc1cc4752a3d206ecdc02",
+      "height_mm": 94.0,
+      "sha256": "4676f7df77712e2ef35016e577e58ad9e28d6e0ae37a47592a54b4f1460e9ce1",
       "width_mm": 160.0
     }
   ],
   "palette": {
-    "cp": "#B94C14",
+    "cp": "#A64110",
     "ink": "#153047",
-    "ir": "#004F49",
-    "shared": "#7F8A91",
+    "ir": "#004979",
+    "shared": "#737D86",
     "text": "#53697B"
   },
-  "study": "R1G3-exact-v1"
+  "quality_sha256": "16abd2c44c2aced40f32af9bbd09a6d4d443b99100a47f0b8869d0393ebe5a24",
+  "schedule_sha256": "d7e21c0d52a01a0cd03fbad57526792166a2d817a661281ec14b72fc9be335a8",
+  "study": "R1G3-exact-v1",
+  "tables_sha256": {
+    "clock": "34c207caade1b5c229d6e22b28308cbc580d4002a97ccc8c2210f6eaf0d4870f",
+    "evidence": "1bd17cc33d2f4c1ac701bb9ed8d58906b1a02f8648cb0795e0dd62ffb4481def",
+    "inputs": "b2e16930aee4f520ba944751be2e81a876af129109e27a68ede10a5b0fcd2863",
+    "routes": "0d8b0b4d4b21713110361cccc9fc467d2ca25c1f08940cc3c05eac5aa7612043",
+    "standard": "6c55120f955eb2aed3216af1eb9dabdb08e4cdea2a50e4e8dc4e859e1017290f",
+    "test": "23641dfa2ab96ba3e01e69b56ecbaa31403f3e98285bebc17bc33b0933afd163"
+  }
 }

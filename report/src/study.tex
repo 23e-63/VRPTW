@@ -21,6 +21,11 @@
 \setlength{\intextsep}{8pt}
 \setlength{\tabcolsep}{4pt}
 \renewcommand{\arraystretch}{1.15}
+\renewcommand{\studybreak}{\clearpage}
+\captionsetup{labelsep=quad,font=small,labelfont=bf,skip=5pt}
+\captionsetup[table]{position=top}
+\captionsetup[figure]{position=bottom}
+\setlength{\jot}{4pt}
 \ctexset{
   section={format=\Large\bfseries\color{Ink},beforeskip=0pt,afterskip=10pt},
   subsection={format=\normalsize\bfseries\color{Sea},beforeskip=10pt,afterskip=3pt}
@@ -43,21 +48,23 @@
 \vspace{8pt}
 \input{tables/exact/r1g3_brief}
 
-\subsection*{在给定时限内，多少个实例完成了证明}
-\begin{center}
-\includegraphics[width=\linewidth]{exact/r1g3_proofs.pdf}
-\end{center}
-{\small\color{Muted}横轴为求解秒数，采用以 10 为底的对数刻度。纵轴为累计完成证明的实例数，
-每组 20 例。实线圆点为自研整数路线搜索（IR），虚线方框为 CP-SAT。竖点线为预定时限。
-所有首轮记录保留在样本中，只累计时限内完成且通过审查的证明。\par}
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth,keepaspectratio]{exact/r1g3_proofs.pdf}
+\caption{各规模在预定时限内累计证优的实例数}\label{fig:exact:time}
+\end{figure}
+{\small\color{Muted}每组 20 例。横轴为求解时间（秒），采用以 10 为底的对数刻度。
+蓝色实线和圆点为自研整数路线搜索（IR），橙色虚线和方框为 CP-SAT，竖点线标出时限。
+未证优实例保留在分母内。前两组的终点重合，实心圆位于空心方框内。\par}
 
 \subsection*{两次冻结与测试解封}
 首次制样确定 50 张调参图、80 张独立测试图及 14 个完整 Solomon 原题。
 冻结清单在解封前后逐文件一致。两端在调参区开跑前锁定，不以正式表现改参、换题或重跑择优。
 调参、测试、标准题依次执行，合计 288 次计时。每次使用单线程，每图每端运行一次。
 
-\vspace{4pt}
-
+\begin{table}[H]
+\centering
+\caption{数据与算法的冻结顺序及对应提交}\label{tab:exact:freeze}
 \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llp{8.6cm}@{}}
 \toprule
 阶段 & 提交 & 读者可复核的内容 \\
@@ -67,6 +74,7 @@
 测试解封 & \href{https://github.com/23e-63/VRPTW/commit/a3a66d81bd1bbf346cdce4e887a272db42cd334f}{\texttt{a3a66d8}} & 原 80 个测试实例、重建子流与质量统计 \\
 \bottomrule
 \end{tabular*}
+\end{table}
 
 \clearpage
 \subfile{sections/01_problem_model}
@@ -77,38 +85,43 @@
 
 \clearpage
 \section{限时停止时，路线还能缩短多少}\label{sec:study:gaps}
-设 CP-SAT 的可行距离为 $z$，自身下界为 $\ell$，由 IR 证明的全局最优值为 $O$。
-同一实例有 $\ell\leq O\leq z$。将 CP-SAT 的间隙拆成两部分，便可区分改进可行路线
-和提高下界各有多少空间。各项均以 $z$ 为分母。
-\[
- \underbrace{\frac{z-\ell}{z}}_{\text{CP-SAT 自身间隙}} =
- \underbrace{\frac{z-O}{z}}_{\text{路线可缩短比例}}+
- \underbrace{\frac{O-\ell}{z}}_{\text{下界与最优值的距离}} .
-\]
-\begin{center}
-\includegraphics[width=\linewidth]{exact/r1g3_gaps.pdf}
-\end{center}
-{\small\color{Muted}两幅图各显示该规模全部 20 个实例。横轴为规模内编号，纵轴为百分比。
-同一竖线两端的空心方框和实心圆分别表示自身间隙和路线可缩短比例。
-外圈标出三次受休眠影响的计时。10、25 客户的 40 组两项均为零，见表 2 和表 3。\par}
+设 CP-SAT 的可行距离为 $z$，自身下界为 $\ell$，IR 证明的最优值为 $O$。
+由 $\ell\le O\le z$ 可把自身间隙 $G$ 分成路线可缩短的部分和下界尚可提高的部分。
+\begin{equation}\label{eq:exact:gaps}
+\begin{alignedat}{2}
+ G &= \frac{z-\ell}{z} &\qquad& \text{CP-SAT 自身间隙}\\
+ R &= \frac{z-O}{z} && \text{路线可缩短比例}\\
+ G-R &= \frac{O-\ell}{z} && \text{下界与最优值之差占可行距离的比例}
+\end{alignedat}
+\end{equation}
 
-\subsection*{两例同距仍未获得独立端证明}
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth,keepaspectratio]{exact/r1g3_gaps.pdf}
+\caption{50 与 100 客户测试实例的求解间隙和路线可缩短比例}\label{fig:exact:gaps}
+\end{figure}
+{\small\color{Muted}每组 20 例，按编号排列。方框表示 $G$，圆点表示 $R$，竖线长度为两者之差。
+外圈标出受休眠影响的计时。10、25 客户组两项均为零，见表~\ref{tab:exact:r1g3:times} 和表~\ref{tab:exact:r1g3:evidence}。\par}
+
+\subsection*{两例达到最优距离，CP-SAT 仍未独立证优}
 50 客户组的平均间隙为 9.72\%，平均可缩短比例为 2.04\%。
 其中 03、08 号的可行距离已分别达到 754 和 824，但下界只到 682 和 783。
 100 客户组的两项均值分别为 19.69\% 和 6.39\%。
 例如 02 号的下界为 1,121，可行距离为 1,493，已证最优值为 1,324，
-实际可省 169 个距离单位。这里的竖线描述同一道题上的两个量，不表示统计置信区间。
+实际可省 169 个距离单位。
 
-\subsection*{保留受合盖影响的计时}
-\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrr@{}}
+\begin{table}[H]
+\centering
+\caption{三次受系统休眠影响的 CP-SAT 运行}\label{tab:exact:clock}
+\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}rlrrrrr@{}}
 \toprule
-规模与编号 & 预算（秒） & 求解计时（秒） & UTC 跨度（秒） & $z$ & $O$ \\
+组次 & 规模与编号 & 预算（秒） & 求解计时（秒） & UTC 跨度（秒） & $z$ & $O$ \\
 \midrule
-50 / 12  & 120 & 93.94 & 109.60 & 871 & 840\\
-50 / 10  & 120 & 116.22 & 119.81 & 745 & 727\\
-100 / 09 & 300 & 34.87 & 840.22 & 1,441 & 1,342\\
+\input{tables/exact/r1g3_clock}\\
 \bottomrule
 \end{tabular*}
+\end{table}
 
 {\small\color{Muted}求解计时取自单调时钟，UTC 跨度包括系统暂停和调用开销。该差值不能直接换算成计算量。
 这三例的独立端都以限时可行结束。敏感性分析只替换假设情景中的可行值，全部原始记录不变。\par}
@@ -116,12 +129,11 @@
 \clearpage
 \section{原始百客题的逐例对照}\label{sec:study:standard}
 \href{https://www.sintef.no/projectweb/top/vrptw/100-customers/}{SINTEF 公开路线}
-按先最少用车、再最短双精度距离的口径报告。本项目保留原始 100 位客户，
-将路线重新按整数规则计算，只将复算成本作为可行上界。
-R1 与 R2 的容量分别为 200、1,000，时域终点分别为 230、1,000。
-两类同时改变多项资源，且共享坐标和需求。这些结果不能视为 14 张独立测试图。
+优先减少车辆数，再最小化双精度距离。这里保留全部 100 位客户，逐弧取整重算公开路线，
+仅作可行上界。R1、R2 的容量分别为 200、1,000，时域终点分别为 230、1,000。
+14 题共享坐标与需求，不参与独立样本推断。
 
-\begin{table}[htbp]
+\begin{table}[H]
 \centering
 \caption{标准题两端可行距离及联合区间，每端每题 300 秒}\label{tab:study:standard}
 \small
@@ -135,47 +147,45 @@ R1 与 R2 的容量分别为 200、1,000，时域终点分别为 230、1,000。
 \end{table}
 {\small\color{Muted}下界取结构界和两端可信下界中的最大值。
 上界取两个求解器经审查的有效距离和公开复算值中的最小值。
-区间宽度按 $100(U-L)/U$ 计算。空缺用短横线表示。单证与双证分别表示一端与两端完成证明。\par}
+单证与双证分别表示一端与两端完成证明。联合区间的相对宽度为\par}
+\begin{equation}\label{eq:exact:width}
+ W = \frac{U-L}{U}\times100\% .
+\end{equation}
 
 \input{tables/exact/r1g3_auxiliary}
 
-\subsection*{解释限制}
-固定窗宽有助于控制一个实验变量，但不支持比较不同窗宽。需求经验表和位置范围
-来自同一组标准地图，百客层每格恰有一个客户，局部空间聚集受到限制。
-调参图、初期容量预试与标准题不并入独立测试。各规模的预算不同，
-耗时统计受到截止时间影响。结果适用于预定数据分布、一次固定种子运行和本机资源条件。
+\subsection*{结论的适用范围}
+随机组窗宽固定，百客组每格恰有一人，无法据此推断其他窗宽或强聚类场景的表现。
+各规模的时间预算不同，超时会截断计时。结论限于本机、预定分布和单次固定种子运行。
 
 \clearpage
 \section{同一距离可以对应不同车数}\label{sec:study:example}
-调参分区有一例两端均证得距离 584，车数不同。虚线表示三条共同路线，实线表示不同路线。
-方块为仓库，三角箭头指向首客，比例尺长 10 个坐标单位。
-\begin{center}
-\includegraphics[width=\linewidth]{exact/r1g3_equal_cost.pdf}
-\end{center}
-{\small\color{Muted}实例 \texttt{R1G3TUNE025020A01}。两种方案共有的三条路线总距离为 310。
-下表仅列发生变化的车辆，客户编号前后省略仓库 0。\par}
+调参实例 \texttt{R1G3TUNE025020A01} 的最短总距离为 584。
+IR 用 6 辆车，CP-SAT 用 5 辆车。两种方案都已证优，三条共同路线合计 310，其余路线各合计 274。
 
-\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrrr@{}}
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth,keepaspectratio]{exact/r1g3_equal_cost.pdf}
+\caption{同一实例的两组最优路线，箭头指示实际行驶方向}\label{fig:exact:routes}
+\end{figure}
+{\small\color{Muted}方块为仓库 $(35,35)$，数字为客户编号。灰色虚线和空心点表示共同路线，
+实线和实心点表示各自的不同路线。横纵轴等比例，标尺为 10 个坐标单位。
+交叉点不代表停靠，访问顺序见表~\ref{tab:exact:routes}。\par}
+
+\begin{table}[H]
+\centering
+\caption{按原记录车号对照完整访问顺序，0 为仓库}\label{tab:exact:routes}
+\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}cclrrr@{}}
 \toprule
-方法 & 客户访问顺序 & 载重 & 回仓 & 距离\\
+IR 车号 & CP-SAT 车号 & 访问顺序 & 载重 & 回仓时刻 & 距离\\
 \midrule
-IR & $3\to6\to22\to7\to12$ & 73 & 206 & 109\\
-IR & $5\to17\to4\to18\to25\to10$ & 88 & 197 & 125\\
-IR & $15\to2$ & 37 & 128 & 40\\
-\midrule
-CP-SAT & $5\to17\to4\to10\to2\to25\to18$ & 98 & 229 & 147\\
-CP-SAT & $15\to3\to6\to22\to7\to12$ & 100 & 206 & 127\\
+\input{tables/exact/r1g3_routes}\\
 \bottomrule
 \end{tabular*}
-
-两组额外距离均为 274。CP-SAT 有一车恰好满载，另一车在 229 时回仓。
-仅从最短总距离无法推出最少用车数。这张图用于解释目标函数，未计入独立测试。
-
-\subsection*{如何复核}
-\input{tables/exact/r1g3_review}
-{\small\color{Muted}在项目根目录运行 \texttt{make verify-data study-audit study-review}。
-可在 \texttt{results/published/exact/} 下查阅总表 \texttt{paired.csv} 和各分区的
-\texttt{runs.csv}、\texttt{reviews.jsonl}。\par}
+\end{table}
+{\small 车号栏的横线表示该方案未采用这条路线。以客户 15 为例，IR 的第 6 车下一站是客户 2，
+CP-SAT 的第 4 车下一站是客户 3。后者恰好满载。此例不计入独立测试。\par}
 
 {\small\color{Muted}制图使用 Matplotlib 3.11.2，审查参考
 \href{https://arxiv.org/abs/2609.00065}{Kassis 等（2026），Scientific Agent Skills}。\par}

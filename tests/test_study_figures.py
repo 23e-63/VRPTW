@@ -2,9 +2,25 @@
 
 from __future__ import annotations
 
+import json
+import math
+from pathlib import Path
+
 import pytest
 
-from vrptw.analysis.study_figures import SCALES, WIDTH_MM, gap_comparison, solved_by_time
+from vrptw.analysis.study_figures import (
+    EXAMPLE,
+    SCALES,
+    WIDTH_MM,
+    equal_cost,
+    gap_comparison,
+    input_table,
+    route_table,
+    solved_by_time,
+)
+
+PUBLISHED = Path("results/published/exact")
+TABLES = Path("report/src/tables/exact")
 
 
 def observations():
@@ -68,5 +84,98 @@ def test_gap_endpoints_use_the_same_denominator():
                 assert pair.tolist() == [[index, 10.0], [index, 20.0]]
         assert not len(fig.axes[0].lines[-1].get_xdata())
         assert fig.axes[1].lines[-1].get_xdata().tolist() == [7]
+    finally:
+        plt.close(fig)
+
+
+def test_input_table_uses_frozen_ordered_pair_rate():
+    table = input_table()
+    assert table == (TABLES / "r1g3_inputs.tex").read_text()
+    row = next(line for line in table.splitlines() if line.startswith("测试 & 25 &"))
+    expected = 7150 / (20 * 25 * 24)
+    assert f"{expected:.2%}".replace("%", r"\%") in row
+
+
+def test_route_table_preserves_shared_routes_and_depot_returns():
+    table = route_table(PUBLISHED)
+    assert table == (TABLES / "r1g3_routes.tex").read_text()
+    groups = table.split(r"\midrule")
+    assert [group.count("$0") for group in groups] == [3, 3, 2]
+    assert table.count(r"\to 0$") == 8
+    assert r"6 & -- & $0\to 15\to 2\to 0$" in groups[1]
+    assert r"-- & 4 & $0\to 15\to 3\to 6\to 22\to 7\to 12\to 0$" in groups[2]
+
+
+def drawn_arcs(ax, xy):
+    from matplotlib.backend_bases import RendererBase
+
+    # Capture the actual tip sent to the renderer, including the marker rotation.
+    class MarkerRenderer(RendererBase):
+        def draw_markers(self, gc, marker_path, marker_trans, *args, **kwargs):
+            self.tip = marker_trans.transform(marker_path.vertices)[0]
+
+    arcs = set()
+    for line in ax.lines:
+        if not (line.get_gid() or "").startswith("direction-"):
+            continue
+        _, u, v = line.get_gid().split("-")
+        i, j = int(u), int(v)
+        x, y = xy[i]
+        dx, dy = xy[j][0] - x, xy[j][1] - y
+        px, py = line.get_xydata()[0]
+        assert (px - x) * dy == pytest.approx((py - y) * dx)
+        assert 0 < (px - x) * dx + (py - y) * dy < dx**2 + dy**2
+        renderer = MarkerRenderer()
+        line.draw(renderer)
+        tx, ty = renderer.tip
+        assert tx * dy == pytest.approx(ty * dx, abs=1e-9)
+        assert tx * dx + ty * dy > 0
+        assert (i, j) not in arcs
+        arcs.add((i, j))
+    return arcs
+
+
+def test_printed_route_directions_geometry_and_halos():
+    plt = pytest.importorskip("matplotlib.pyplot")
+    from matplotlib.colors import to_rgba
+
+    nodes = json.loads(Path(f"data/processed/tune/n25/{EXAMPLE}.json").read_text())["nodes"]
+    xy = [(p["x"], p["y"]) for p in nodes]
+    runs = {
+        r["algorithm"]: [tuple(path) for path in r["routes"]]
+        for r in map(json.loads, (PUBLISHED / "tune/runs.jsonl").read_text().splitlines())
+        if r["instance_id"] == EXAMPLE
+    }
+    common = set(runs["exact_dp"]) & set(runs["exact_cpsat"])
+    fig = equal_cost(plt, PUBLISHED)
+    try:
+        fig.canvas.draw()
+        assert len(common) == 3
+        scales = []
+        for ax, name in zip(fig.axes, ("exact_dp", "exact_cpsat"), strict=True):
+            origin, east, north = ax.transData.transform([(0, 0), (1, 0), (0, 1)])
+            scales.extend([math.dist(origin, east), math.dist(origin, north)])
+            heads = drawn_arcs(ax, xy)
+            lines = [line for line in ax.lines if line.get_gid() in ("shared", "changed")]
+            for line, seq in zip(lines, runs[name], strict=True):
+                path = (0, *seq, 0)
+                assert list(map(tuple, line.get_xydata())) == [xy[i] for i in path]
+                arcs = set(zip(path[:-1], path[1:], strict=True))
+                if seq in common:
+                    assert len(arcs & heads) == 1
+                    assert line.is_dashed() and line.get_linewidth() >= 1
+                else:
+                    assert arcs <= heads
+                heads -= arcs
+            assert not heads
+            outlines = [a for a in ax.collections if a.get_gid() in ("depot", "changed-customers")]
+            assert len(outlines) == len(lines) - len(common) + 1
+            for dots in outlines:
+                assert tuple(dots.get_edgecolors()[0]) == to_rgba("white")
+                assert dots.get_linewidths()[0] >= 1
+            halos = [a for a in ax.collections if a.get_zorder() == 3]
+            assert len(halos) == len(common)
+            assert all(tuple(a.get_facecolors()[0]) == to_rgba("white") for a in halos)
+        assert max(scales) == pytest.approx(min(scales), rel=1e-10)
     finally:
         plt.close(fig)

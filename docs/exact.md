@@ -6,7 +6,12 @@
 
 仓库为 0，客户集为 $V=\{1,\ldots,n\}$，车数上限 $K$，单车容量 $Q$，节点分别有需求 $q_i$、服务时长 $s_i$ 和闭区间 $[a_i,b_i]$。空车不计入路线。每车从仓库开门时刻出发，一次出车后回仓。允许早到等待。最晚服务开始时刻和最晚回仓时刻均可取等号。仓库需求和服务为零。所有客户恰好服务一次，禁止拆分交付。
 
-$$d_{ij}=\left\lfloor\sqrt{(x_i-x_j)^2+(y_i-y_j)^2}+1/2\right\rfloor,\qquad \tau_{ij}=d_{ij}.$$
+$$
+\begin{aligned}
+d_{ij}&=\left\lfloor\sqrt{(X_i-X_j)^2+(Y_i-Y_j)^2}+\tfrac12\right\rfloor,\\
+\tau_{ij}&=d_{ij}.
+\end{aligned}
+$$
 
 对于任意固定访问顺序，递推 $t_j=\max(a_j,t_i+s_i+\tau_{ij})$。最早开始时刻不能晚于 $b_j$，尾客 $i$ 还要满足 $t_i+s_i+\tau_{i0}\le b_0$。这个递推给出最早可达排程，任何其他等待选择都不会让后续更早到达。回仓前每条路线的需求之和至多 $Q$。唯一目标为每条路线所有弧的整数距离之和。没有车辆优先级或同距时的车辆数偏好。随机组和原题的不同参数都来自 [输入](../data/README.md)。
 
@@ -30,17 +35,55 @@ $$d_{ij}=\left\lfloor\sqrt{(x_i-x_j)^2+(y_i-y_j)^2}+1/2\right\rfloor,\qquad \tau
 
 ### 3.1　定价和全局下界
 
-令 $\mathcal R$ 为全部可行非空简单路线，$c_r$ 为路线成本。取二元变量 $z_r$。选路须满足 $\sum_{r\ni i}z_r=1$ 及 $L\le\sum_r z_r\le M$，其中 $L=\lceil\sum q_i/Q\rceil$，$M=\min(n,K)$。目标为 $\min\sum_r c_r z_r$。每个合法配送方案对应此集合划分的一组列，反向也成立。每个客户三元组 $A$ 至多被一条选中路线访问其中至少两人。记 $h_{Ar}=[|r\cap A|\ge2]$，于是 $\sum_rh_{Ar}z_r\le1$。
+令 $\mathcal R$ 为全部可行非空简单路线，$c_r$ 为路线成本。变量 $z_r$ 表示是否选用路线 $r$。这里用 $L$ 和 $M$ 分别表示报告中的车数下界和上限。
+
+$$
+\begin{aligned}
+L&=\left\lceil\frac{\sum_i q_i}{Q}\right\rceil,\\
+M&=\min(n,K).
+\end{aligned}
+$$
+
+$$
+\begin{aligned}
+\min_{z}\quad &\sum_{r\in\mathcal R} c_r z_r\\
+\text{s.t.}\quad &\sum_{r\ni i}z_r=1 && (i\in V),\\
+&L\le\sum_{r\in\mathcal R}z_r\le M,\\
+&z_r\in\{0,1\} &&(r\in\mathcal R).
+\end{aligned}
+$$
+
+每个合法配送方案对应此集合划分的一组列，反向也成立。每个客户三元组 $A$ 至多被一条选中路线访问其中至少两人。记 $h_{Ar}=[|r\cap A|\ge2]$，于是 $\sum_r h_{Ar}z_r\le1$。
 
 用 $D=100000$ 缩放价格，与距离倍率 1 分开。客户价格 $P_i$、车辆价格 $\lambda$ 可取任意整数，三元组费 $F_A\ge0$。对首客为 $j$ 的路线定义
 
-$$g_r=Dc_r-\sum_{i\in r}P_i-\lambda+\sum_A F_Ah_{Ar},\qquad \delta_j\le\min(0,\min_{r\text{ 以 }j\text{ 开头}}g_r).$$
+$$
+\begin{aligned}
+g_r&=Dc_r-\sum_{i\in r}P_i-\lambda+\sum_A F_Ah_{Ar},\\
+\delta_j&\le\min\bigl(\{0\}\cup\{g_r:\mathrm{first}(r)=j\}\bigr).
+\end{aligned}
+$$
 
-取 $B=\sum_iP_i-\sum_A F_A+\min_{L\le k\le M}\lambda k+\sum_j\delta_j$。对任意用车 $k$、成本 $C$ 的可行解，
+定义车辆价的最小贡献 $\Lambda$ 和缩放下界 $B$。
 
-$$DC-B=\sum_{r:z_r=1}(g_r-\delta_{\mathrm{first}(r)})+
-\lambda k-\min_{L\le u\le M}\lambda u+
-\sum_{A\text{ 未触发}}F_A-\sum_{j\text{ 非首客}}\delta_j\ge0.$$
+$$
+\begin{aligned}
+\Lambda&=\min_{L\le u\le M}\lambda u,\\
+B&=\sum_iP_i-\sum_A F_A+\Lambda+\sum_j\delta_j.
+\end{aligned}
+$$
+
+对任意用车 $k$、成本 $C$ 的可行解，记首客集合为 $J$，未触发的三元组集合为 $\mathcal U$。将各项展开得
+
+$$
+\begin{aligned}
+DC-B&=\sum_{r:z_r=1}\bigl(g_r-\delta_{\mathrm{first}(r)}\bigr)\\
+&\quad+(\lambda k-\Lambda)\\
+&\quad+\sum_{A\in\mathcal U}F_A\\
+&\quad-\sum_{j\in V\setminus J}\delta_j\\
+&\ge0.
+\end{aligned}
+$$
 
 首客互异，三元组只收费一次，各项均非负。于是 $\lceil B/D\rceil$ 是原问题的安全下界。首个下界采用每客最小出弧加 $L$ 倍仓库最小出弧。后续保留最强已核实的完整界。列不足的主问题无解没有原问题不可行的含义。
 
@@ -69,7 +112,8 @@ $D d_{ij}-P_j+F(j,\max(t+d_{ij},a_j)+s_j,i)$ 的最小值。第三个参数用�
 
 $$
 \begin{aligned}
-j\ne0&\implies t_j\ge t_i+s_i+d_{ij},\quad y_j=y_i+q_j,\\
+j\ne0&\implies t_j\ge t_i+s_i+d_{ij},\\
+j\ne0&\implies y_j=y_i+q_j,\\
 j=0&\implies t_i+s_i+d_{i0}\le b_0.
 \end{aligned}
 $$

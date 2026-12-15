@@ -4,6 +4,7 @@
 \usepackage[a4paper, margin=2.5cm]{geometry}
 \usepackage{amsmath, amssymb}
 \usepackage{graphicx}
+\usepackage{float}
 \usepackage{subcaption}
 \usepackage{booktabs}
 \usepackage{multirow}
@@ -20,6 +21,9 @@
 
 % 统一图片路径（兼容整篇编译与单模块独立预览）
 \graphicspath{{../figures/}{../../figures/}}
+
+% The standalone study can break between topics without forcing pages in the team draft.
+\newcommand{\studybreak}{}
 
 % 单模块独立预览顶部提示（仅在单独编译 sections/*.tex 时显示）
 \newcommand{\subfilepreviewheader}[2]{%

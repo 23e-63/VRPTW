@@ -18,7 +18,9 @@
 |[r1g3_gaps.pdf](exact/r1g3_gaps.pdf)|`R1G3-exact-v1-test`，50 和 100 客户各 20 张图|逐图比较 CP-SAT 自身间隙与可缩短比例，外圈标出受系统休眠影响的 3 次观测|
 |[r1g3_equal_cost.pdf](exact/r1g3_equal_cost.pdf)|`R1G3-exact-v1-tune`，图 `R1G3TUNE025020A01`|调参区唯一的同最优成本异车数实例。灰色为两端共有的访问序列，突出展示不同的分组|
 
-数据冻结为 `fe286fb`，算法与排程锁为 `c278e5c`，调参区使用同一算法提交。独立测试与原题读取 `a3a66d8` 解封后的同一清单。生成器为 [study_figures.py](../../src/vrptw/analysis/study_figures.py)。在仓库根目录执行 `make study-audit study-review` 核对日志，再执行 `make study-figures` 从原始记录计算汇总并核对已发布 CSV，同步生成 `report/src/tables/exact/r1g3_{test,evidence,standard}.tex`。同目录中的说明段落对应本期结果，复用脚本制作其他版本时应另行撰写。
+数据冻结为 `fe286fb`，算法与排程锁为 `c278e5c`，调参区使用同一算法提交。独立测试与原题读取 `a3a66d8` 解封后的同一清单。生成器为 [study_figures.py](../../src/vrptw/analysis/study_figures.py)。在仓库根目录执行 `make study-audit study-review` 核对日志，再执行 `make study-figures` 从原始记录计算汇总、核对已发布 CSV 和分层统计的冻结校验值。用 `make report-study` 编译专项报告。
+
+脚本同步生成 `report/src/tables/exact/r1g3_{inputs,test,evidence,clock,standard,routes}.tex`。输入统计取自 [quality.csv](../../data/quality.csv)，按十进制四舍五入保留两位小数。计时异常表按排程列出组次和实例编号。路线表按两端原始车号列出含出发、回仓的完整序列，以及回放核验的载重、回仓时刻和距离。说明段落对应本期结果，复用脚本制作其他版本时应另行撰写。
 
 图表只使用已审查的运行。墙钟计时不能通过重跑得到逐字节相同的结果。不同版本的 Matplotlib 或字体子集工具也可能改变 PDF 字节，以表中数值和原始路径作复核依据。
 
@@ -26,12 +28,13 @@
 
 - 证优曲线为阶梯函数。横轴按秒使用以 10 为底的对数刻度，四个面板共享轴范围。每组 20 张图，累计计入预算内返回且审核通过的最优证明。所有计时均为正数，缺失或非正时间会终止制图。IR 四层均到达 20，CP-SAT 在前两层到达 20，在后两层为 0。见 [逐次记录](../../results/published/exact/test/runs.csv) 和 [分层表](../../results/published/exact/solvers.csv)。
 - 距离图按规模内的原始编号排序。设独立端可行值和下界为 $z$ 和 $\ell$，全局最优值为 $O$。方框为 $100(z-\ell)/z$，圆点为 $100(z-O)/z$。连线仅表示二者之差。10 和 25 客户各 20 张图的两项均为零，图中仅绘制有差异的两个大规模层。50 客户组均值为 9.72% 和 2.04%，100 客户组为 19.69% 和 6.39%。缺少证明或上下界不一致时拒绝出图。详见 [逐例表](../../results/published/exact/paired.csv) 和 [计时审查](../../docs/decisions/validation.md)。
-- 路线图两轴同尺度，点位无抖动，比例尺长 10 个坐标单位。按完整访问顺序识别共同路线，灰色虚线、空心点表示相同的三条。实线、实心点分别对应 IR 的三条路线与 CP-SAT 的两条。两端总距离均为 584，分别用 6 辆和 5 辆车。见 [调参区路线](../../results/published/exact/tune/runs.csv) 与 [变动路线逐车值](../../docs/decisions/validation.md)。
+- 路线图按完整访问顺序识别共同路线。两端各有三条相同路线，用灰色虚线和空心点表示，每条加一个方向箭头。蓝色和橙色实线分别对应 IR 的三条不同路线和 CP-SAT 的两条不同路线，逐段标出方向，含出发和回仓。左右图分别有 16 和 15 个实线箭头，加上 6 个灰色箭头，共 37 个。两端总距离均为 584，分别用 6 辆和 5 辆车。见 [调参区路线](../../results/published/exact/tune/runs.csv) 与 [变动路线逐车值](../../docs/decisions/validation.md)。
+- 数字是客户编号，交叉点不表示停靠。仓库用方块表示，仓库和客户均有白色描边或白底外圈。两图固定相同坐标范围，关闭自动缩放，使用 `set_aspect("equal", adjustable="box")`，排版时保留 `keepaspectratio`。点位无抖动，标尺长 10 个坐标单位。目标值仍按每段距离分别取整后累加。
 
 ### 输出与软件
 
-本组面向中文 A4 研究报告，图宽 160 mm，图高依次为 60、71、83 mm。采用 Matplotlib 3.11.2 的 Agg 后端、白底矢量 PDF 和嵌入的 TrueType 字体。[输出清单](exact/r1g3_manifest.json) 记录输入、绘图代码、成品哈希、版本、尺寸和色值。
+本组面向中文 A4 研究报告，图宽 160 mm，图高依次为 60、71、94 mm。采用 Matplotlib 3.11.2 的 Agg 后端、白底矢量 PDF 和嵌入的 TrueType 字体。IR 用 `#004979`，CP-SAT 用 `#A64110`，共同路线用 1.15 pt 的 `#737D86` 灰色虚线。[输出清单](exact/r1g3_manifest.json) 记录输入、绘图代码、三张图及六份表格片段的 SHA-256，以及版本、尺寸和色值。
 
-使用 Scientific Agent Skills 的 `scientific-visualization` 与 `matplotlib` 流程。用 `palette_audit.py` 检查白底对比度，四种主要图形色最低为 3.531∶1，常规文字色最低为 5.114∶1。主要图形色的两两灰阶亮度差最小为 10.458（CIE L*）。同时用线型、点形、分面和直接标注区分内容。通过 `image_metadata.py` 和 PDF 对象检查确认三图尺寸、字体嵌入和无位图图层，并检查成稿及灰度渲染。这些检查只辅助人工阅读，不构成期刊或无障碍认证。
+使用 Scientific Agent Skills 的 `scientific-visualization` 与 `matplotlib` 流程。用 `palette_audit.py` 检查白底对比度，四种主要图形色最低为 4.194∶1，常规文字色最低为 5.715∶1。主要图形色的两两灰阶亮度差最小为 10.778（CIE L*）。同时用线型、点形、分面和直接标注区分内容。通过 `image_metadata.py` 和 PDF 对象检查确认三图尺寸、字体嵌入和无位图图层，并检查成稿及灰度渲染。这些检查只辅助人工阅读，不构成期刊或无障碍认证。
 
 绘图方法参考 Kassis, T., Agarwal, V., He, Y., Patel, D., & Brueckner, A. M. (2026). [Scientific Agent Skills: A Library of Procedural Knowledge for Research Agents](https://arxiv.org/abs/2609.00065). arXiv:2609.00065，核对版本为 2026-09-02 的 v2。

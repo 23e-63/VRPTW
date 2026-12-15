@@ -3,13 +3,15 @@
 from __future__ import annotations
 
 import argparse
+import csv
 import hashlib
 import json
 import math
+from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
 
 from vrptw.core.data_loader import load_processed_instance
-from vrptw.experiment.study_plan import PROTOCOL, csv_bytes
+from vrptw.experiment.study_plan import PROTOCOL, SCHEDULE, csv_bytes
 from vrptw.experiment.study_review import MAIN, require
 
 from .exact_routes import _labels, _vehicles
@@ -18,11 +20,12 @@ from .study_summary import SCALES, read_cases, tables
 INK = "#153047"
 SHADOW = "#53697B"
 GRID = "#D3DFE5"
-ROUTE = "#004F49"
-CP = "#B94C14"
-SHARED = "#7F8A91"
+ROUTE = "#004979"
+CP = "#A64110"
+SHARED = "#737D86"
 WIDTH_MM = 160
 EXAMPLE = "R1G3TUNE025020A01"
+QUALITY = Path("data/quality.csv")
 
 
 def render(fig, name, dest, description):
@@ -79,7 +82,8 @@ def solved_by_time(plt, rows):
         ax.set_axisbelow(True)
         ax.grid(axis="y", color=GRID, lw=0.65)
         ax.axvline(budget, color=SHARED, lw=0.95, ls=(0, (1.2, 1.6)))
-        ax.set_title(f"n = {n}  ·  {budget} s", fontsize=8.5, pad=5, fontweight="bold")
+        panel = "abcd"[SCALES.index(n)]
+        ax.set_title(f"({panel})  n = {n}  ·  {budget} s", fontsize=8.3, pad=5, fontweight="bold")
         for label, title, color, ls in (
             ("routes", "IR", ROUTE, "-"),
             ("cp", "CP-SAT", CP, (0, (3, 1.3))),
@@ -157,7 +161,8 @@ def gap_comparison(plt, rows):
             if r["cp_clock_alert"]:
                 marked.append(i)
         top = max(30, 5 * math.ceil(max(limit) / 5))
-        ax.set_title(f"n = {n}   ·   20 maps", fontsize=9, pad=6, fontweight="bold")
+        panel = "a" if n == 50 else "b"
+        ax.set_title(f"({panel})  n = {n}   ·   20 maps", fontsize=9, pad=6, fontweight="bold")
         ax.set(xlim=(0.3, 20.7))
         ax.set_xticks([1, 5, 10, 15, 20])
         ax.set_ylim(-1.1, max(top + 1.1, ax.get_ylim()[1]))
@@ -201,8 +206,76 @@ def gap_comparison(plt, rows):
     return fig
 
 
+def _route_directions(ax, coords, vehicles, common, ink):
+    """Place arrowheads on the actual directed arcs, clear of nodes and junctions."""
+    from matplotlib.markers import MarkerStyle
+    from matplotlib.path import Path as MarkerPath
+    from matplotlib.transforms import Affine2D
+
+    # A common physical unit lets us check the endpoint clearance at final print size.
+    ax.apply_aspect()
+    transform = ax.transData
+    unit = 72 / ax.figure.dpi
+    points = [(float(x) * unit, float(y) * unit) for x, y in transform.transform(coords)]
+    origin, east, north = transform.transform([(0, 0), (1, 0), (0, 1)])
+    require(
+        math.isclose(math.dist(origin, east), math.dist(origin, north), rel_tol=1e-10),
+        "Anisotropic route map",
+    )
+    edges = [(i, j) for _, r, _, _ in vehicles for i, j in zip(r[:-1], r[1:], strict=True)]
+    head = MarkerPath([(0.55, 0), (-0.48, 0.43), (-0.29, 0), (-0.48, -0.43), (0.55, 0)])
+    placed = []
+
+    def clearance(x, y, start, end):
+        space = min(
+            math.hypot(x - px, y - py) - (5.8 if i == 0 else 3.3)
+            for i, (px, py) in enumerate(points)
+        )
+        for a, b in edges:
+            if (a, b) == (start, end):
+                continue
+            ax0, ay0 = points[a]
+            dx, dy = points[b][0] - ax0, points[b][1] - ay0
+            t = ((x - ax0) * dx + (y - ay0) * dy) / max(dx * dx + dy * dy, 1e-9)
+            t = max(0.0, min(t, 1.0))
+            space = min(space, math.hypot(x - ax0 - t * dx, y - ay0 - t * dy))
+        for px, py in placed:
+            space = min(space, math.hypot(x - px, y - py) - 3.5)
+        return space
+
+    for _, route, _, _ in vehicles:
+        shared = tuple(route[1:-1]) in common
+        arcs = list(zip(route[:-1], route[1:], strict=True))
+        # One long interior arc is enough to orient each unchanged background route.
+        if shared:
+            arcs = [max(arcs[1:-1] or arcs, key=lambda e: math.dist(points[e[0]], points[e[1]]))]
+        for i, j in arcs:
+            x, y = points[i]
+            dx, dy = points[j][0] - x, points[j][1] - y
+            t = max(
+                (k / 100 for k in range(24, 79, 2)),
+                key=lambda f: min(clearance(x + f * dx, y + f * dy, i, j), 7) - abs(f - 0.54),
+            )
+            placed.append((x + t * dx, y + t * dy))
+            rotation = Affine2D().rotate(math.atan2(dy, dx))
+            ax.plot(
+                (1 - t) * coords[i][0] + t * coords[j][0],
+                (1 - t) * coords[i][1] + t * coords[j][1],
+                marker=MarkerStyle(head, transform=rotation),
+                ms=5.9 if shared else 7.15,
+                color=SHARED if shared else ink,
+                ls="none",
+                mec="white",
+                mew=0.42,
+                zorder=2.5,
+                gid=f"direction-{i}-{j}",
+            )
+
+
 def equal_cost(plt, root):
     """Identify the unique distance tie with distinct fleets in the development split."""
+    from matplotlib.lines import Line2D
+
     path = root / "tune"
     meta = json.loads((path / "run_meta.json").read_text())
     selected = next(item["path"] for item in meta["inputs"] if item["instance_id"] == EXAMPLE)
@@ -221,12 +294,16 @@ def equal_cost(plt, root):
         "Tie example changed",
     )
     common = set(map(tuple, rows[0]["routes"])) & set(map(tuple, rows[1]["routes"]))
-    fig, axes = plt.subplots(1, 2, figsize=(WIDTH_MM / 25.4, 83 / 25.4))
-    fig.subplots_adjust(left=0.025, right=0.975, bottom=0.036, top=0.882, wspace=0.07)
-    for ax, row, title, ink in zip(axes, rows, ("IR", "CP-SAT"), (ROUTE, CP), strict=True):
+    require(len(common) == 3, "Shared route count changed")
+    fig, axes = plt.subplots(1, 2, figsize=(WIDTH_MM / 25.4, 94 / 25.4))
+    fig.subplots_adjust(left=0.012, right=0.988, bottom=0.102, top=0.898, wspace=0.036)
+    for ax, row, title, ink in zip(
+        axes, rows, ("(a)  IR", "(b)  CP-SAT"), (ROUTE, CP), strict=True
+    ):
         vehicles = _vehicles(x, row)
         ax.set_aspect("equal", adjustable="box")
-        ax.set(xlim=(-4, 76), ylim=(-3, 83))
+        ax.set(xlim=(-3, 73), ylim=(-1, 83))
+        ax.set_autoscale_on(False)
         ax.set_axis_off()
         ax.set_title(
             f"{title}   ·   {len(vehicles)} vehicles   ·   {row['objective_int']} units",
@@ -236,8 +313,8 @@ def equal_cost(plt, root):
             fontweight="bold",
         )
         # Physical scale in coordinate units. The cost itself is rounded per arc.
-        ax.plot([64, 74], [1, 1], ls="-", color=INK, marker="|", ms=4, lw=1)
-        ax.text(69, 3.6, "10 u", fontsize=7.5, color=INK, ha="center", va="bottom")
+        ax.plot([62, 72], [2, 2], ls="-", color=INK, marker="|", ms=4, lw=1, gid="scale-bar")
+        ax.text(67, 4.2, "10 u", fontsize=8, color=INK, ha="center", va="bottom")
         for _, route, _, _ in vehicles:
             shared = tuple(route[1:-1]) in common
             color = SHARED if shared else ink
@@ -245,36 +322,53 @@ def equal_cost(plt, root):
             ax.plot(
                 xs,
                 ys,
-                lw=1.0 if shared else 1.6,
-                ls=(0, (3, 1.5)) if shared else "-",
+                lw=1.15 if shared else 1.65,
+                ls=(0, (4.5, 1.3)) if shared else "-",
                 color=color,
                 zorder=1 if shared else 2,
                 solid_joinstyle="round",
+                gid="shared" if shared else "changed",
             )
+            if shared:
+                # Back the hollow circle with an opaque white halo on both sides.
+                ax.scatter(xs[1:-1], ys[1:-1], s=44, color="white", lw=0, zorder=3)
             ax.scatter(
                 xs[1:-1],
                 ys[1:-1],
-                s=15,
+                s=17 if shared else 30,
                 color="white" if shared else color,
                 ec=color if shared else "white",
-                lw=0.9 if shared else 0.48,
-                zorder=3,
+                lw=1.0,
+                zorder=4,
+                gid="shared-customers" if shared else "changed-customers",
             )
-            if not shared:
-                dx, dy = xs[1] - xs[0], ys[1] - ys[0]
-                ax.plot(
-                    xs[0] + 0.62 * dx,
-                    ys[0] + 0.62 * dy,
-                    marker=(3, 0, math.degrees(math.atan2(dy, dx)) - 90),
-                    ms=5.6,
-                    ls="none",
-                    color=color,
-                    mec="white",
-                    mew=0.36,
-                    zorder=4,
-                )
-        ax.scatter(*coords[0], s=43, marker="s", color=INK, ec="white", lw=0.58, zorder=5)
-        _labels(ax, coords, vehicles, 7.8)
+        _route_directions(ax, coords, vehicles, common, ink)
+        ax.scatter(
+            *coords[0], s=62, marker="s", color=INK, ec="white", lw=1.2, zorder=5, gid="depot"
+        )
+        _labels(ax, coords, vehicles, 8)
+    fig.legend(
+        handles=[
+            Line2D(
+                [],
+                [],
+                color=SHARED,
+                ls=(0, (4.5, 1.3)),
+                lw=1.15,
+                marker="o",
+                mfc="white",
+                ms=4,
+                label="Shared route",
+            ),
+            Line2D([], [], color=INK, lw=1.5, marker=">", ms=5, label="Travel direction"),
+            Line2D([], [], color=INK, ls="none", marker="s", ms=5, label="Depot (35, 35)"),
+        ],
+        loc="lower center",
+        bbox_to_anchor=(0.5, -0.006),
+        frameon=False,
+        ncol=3,
+        fontsize=8.5,
+    )
     return fig
 
 
@@ -282,9 +376,92 @@ def cell(value, fmt="d", mult=1):
     return "--" if value is None else format(mult * value, fmt)
 
 
-def block(rows):
+def block(rows, *, before=None):
     # Let the calling tabular end the last row immediately before \bottomrule.
-    return (r" \\" + "\n").join(" & ".join(row) for row in rows) + "%\n"
+    lines = []
+    for i, row in enumerate(rows):
+        if before and i in before:
+            lines.append(before[i])
+        lines.append(" & ".join(row) + (r" \\" if i < len(rows) - 1 else "%"))
+    return "\n".join(lines) + "\n"
+
+
+def input_table(path=QUALITY):
+    """Read means from the frozen quality report, not from hand-copied percentages."""
+    with path.open(encoding="utf-8", newline="") as source:
+        records = list(csv.DictReader(source))
+    rows = []
+    for split, n in [("tune", 25), *(("test", n) for n in SCALES)]:
+        group = [r for r in records if r["split"] == split and int(r["n"]) == n]
+        metrics = {r["metric"]: Decimal(r["mean"]) for r in group}
+        count = 50 if split == "tune" else 20
+        require(
+            len(metrics) == len(group) and {int(r["maps"]) for r in group} == {count},
+            f"Missing or inconsistent quality rows for {split}/{n}",
+        )
+        values = [metrics[m] for m in ("demand", "radius", "nearest", "load")]
+        values.append(100 * metrics["pair_rate"])
+        formatted = [str(v.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)) for v in values]
+        formatted[-1] += r"\%"
+        rows.append(["调参" if split == "tune" else "测试", str(n), str(count), *formatted])
+    return block(rows, before={1: r"\midrule"})
+
+
+def route_table(root):
+    """Include all depot legs and preserve the run's vehicle indices on both sides."""
+    reviews = (root / "tune/reviews.jsonl").read_text().splitlines()
+    review = next(r for r in map(json.loads, reviews) if r["instance_id"] == EXAMPLE)
+    groups = []
+    for key in ("left", "right"):
+        vehicles = review[key]["routes"]
+        require(sum(v["distance"] for v in vehicles) == 584, "Unexpected reviewed distance")
+        groups.append({tuple(v["customers"]): (i, v) for i, v in enumerate(vehicles, 1)})
+    left, right = groups
+    shared = [r for r in left if r in right]
+    require((len(left), len(right), len(shared)) == (6, 5, 3), "Unexpected route grouping")
+    rows = []
+    for r in [*shared, *(r for r in left if r not in right), *(r for r in right if r not in left)]:
+        if r in shared:
+            require(left[r][1] == right[r][1], "Shared routes differ in the replay")
+        vehicle = (left if r in left else right)[r][1]
+        rows.append(
+            [
+                str(left[r][0]) if r in left else "--",
+                str(right[r][0]) if r in right else "--",
+                "$" + r"\to ".join(map(str, (0, *r, 0))) + "$",
+                *[str(vehicle[key]) for key in ("load", "return_time", "distance")],
+            ]
+        )
+    return block(rows, before={len(shared): r"\midrule", len(left): r"\midrule"})
+
+
+def clock_table(pairs):
+    """Distinguish the experimental block from the map's ID within its size group."""
+    with SCHEDULE.open(encoding="utf-8", newline="") as source:
+        order = {
+            r["instance_id"]: int(r["block"])
+            for r in csv.DictReader(source)
+            if r["split"] == "test" and r["algorithm"] == MAIN
+        }
+    flagged = [r for r in pairs if r["split"] == "test" and r["cp_clock_alert"]]
+    require(len(flagged) == 3, "Unexpected clock alert count")
+    rows = []
+    for r in sorted(flagged, key=lambda item: order[item["instance_id"]]):
+        name = r["instance_id"]
+        suffix = name.removeprefix(f"R1G3TEST{r['scale']:03d}")
+        require(suffix.endswith("A01") and len(suffix) == 6, "Unrecognised test map")
+        rows.append(
+            [
+                str(order[name]),
+                f"{r['scale']} / {int(suffix[:3]):02d}",
+                str(r["budget_sec"]),
+                cell(r["cp_solve_time_sec"], ".2f"),
+                cell(r["cp_utc_sec"], ".2f"),
+                cell(r["cp_objective_int"], ",d"),
+                cell(r["optimum"], ",d"),
+            ]
+        )
+    return block(rows)
 
 
 def fragments(data):
@@ -300,7 +477,7 @@ def fragments(data):
                 "IR" if record["algorithm"] == MAIN else "CP-SAT",
                 *[cell(record[k]) for k in ("feasible", "optimal", "time_limit", "resource_limit")],
                 cell(record["median_first_sec"], ".2f", 1000),
-                cell(record["median_sec"], ".4f" if record["median_sec"] < 0.1 else ".2f"),
+                cell(record["median_sec"], ".4f"),
                 cell(record["mean_gap"], ".2f", 100),
             ]
         )
@@ -343,7 +520,12 @@ def fragments(data):
                 label,
             ]
         )
-    return {"test": block(test), "evidence": block(split), "standard": block(standard)}
+    return {
+        "clock": clock_table(data["paired"]),
+        "test": block(test, before={i: r"\addlinespace[2pt]" for i in range(2, len(test), 2)}),
+        "evidence": block(split, before={len(split) - 1: r"\midrule"}),
+        "standard": block(standard, before={7: r"\midrule"}),
+    }
 
 
 def main():
@@ -361,8 +543,15 @@ def main():
     data = tables(rows, json.loads(PROTOCOL.read_text()))
     for table, content in data.items():
         require(csv_bytes(content) == (args.root / (table + ".csv")).read_bytes(), "Stale summary")
+    quality_hash = hashlib.sha256(QUALITY.read_bytes()).hexdigest()
+    require(
+        f"{quality_hash}  {QUALITY.name}"
+        in (QUALITY.parent / "SHA256SUMS").read_text().splitlines(),
+        "Quality statistics differ from the data freeze",
+    )
     args.tables.mkdir(parents=True, exist_ok=True)
-    for name, fragment in fragments(data).items():
+    parts = dict(fragments(data), inputs=input_table(), routes=route_table(args.root))
+    for name, fragment in parts.items():
         (args.tables / ("r1g3_" + name + ".tex")).write_text(fragment)
     with plt.rc_context(
         {
@@ -401,7 +590,8 @@ def main():
                 "r1g3_equal_cost",
                 args.figures,
                 f"{EXAMPLE}. Equal integer distance, different fleets. "
-                "Dashed routes are shared. Bars denote 10 coordinate units.",
+                "Arrows follow recorded visits and depot returns on all changed legs. "
+                "Each shared dashed route has one arrow. Equal x/y scale, bars span 10 units.",
             ),
         ]
     record = {
@@ -409,6 +599,11 @@ def main():
         "matplotlib": matplotlib.__version__,
         "backend": matplotlib.get_backend(),
         "generator_sha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
+        "quality_sha256": quality_hash,
+        "schedule_sha256": hashlib.sha256(SCHEDULE.read_bytes()).hexdigest(),
+        "tables_sha256": {
+            name: hashlib.sha256(part.encode()).hexdigest() for name, part in parts.items()
+        },
         "inputs_sha256": {
             k: hashlib.sha256((args.root / k).read_bytes()).hexdigest()
             for k in ("paired.csv", "tune/checksums.json", "test/checksums.json")
