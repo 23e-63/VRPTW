@@ -217,3 +217,78 @@ def plot_exact_main(argv: Sequence[str] | None = None) -> None:
     from vrptw.analysis.exact_figures import export_exact_figures
 
     print(f"Exact figures: {export_exact_figures(args.batch_dir, args.publish)}")
+
+
+def tune_aco_main(argv: Sequence[str] | None = None) -> None:
+    from pathlib import Path
+
+    parser = argparse.ArgumentParser(description="Screen, refine and rank pure ACO variants.")
+    parser.add_argument("--config", type=Path)
+    parser.add_argument("--study-dir", type=Path, help="Existing directory resumes audited maps")
+    parser.add_argument("--through", type=int, choices=(1, 2, 3), default=3)
+    parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument(
+        "--finalize",
+        action="store_true",
+        help="After the final stage, audit, freeze and plot the study",
+    )
+    args = parser.parse_args(argv)
+    from vrptw.experiment.aco_tuning import SEARCH, new_root, plan, read, study
+
+    root = args.study_dir or new_root()
+    saved = root / "study_config.json"
+    spec = read(args.config or (saved if saved.exists() else SEARCH))
+    info = plan(spec)
+    print(
+        f"{info['configurations']} configurations, {info['runs']} runs, "
+        f"{info['seconds'] / 3600:.2f} solver hours",
+        flush=True,
+    )
+    if not args.dry_run:
+        print(root, flush=True)
+        if args.finalize and args.through != 3:
+            parser.error("--finalize requires the final stage")
+        print(study(root, spec, through=args.through), flush=True)
+        if args.finalize:
+            freeze_aco_main(["--study-dir", str(root)])
+            analyze_aco_main(["--study-dir", str(root)])
+
+
+def freeze_aco_main(argv: Sequence[str] | None = None) -> None:
+    from pathlib import Path
+
+    parser = argparse.ArgumentParser(description="Recheck and freeze an ACO race.")
+    parser.add_argument("--study-dir", type=Path, required=True)
+    args = parser.parse_args(argv)
+    from vrptw.experiment.aco_tuning import LOCK, freeze
+
+    freeze(args.study_dir)
+    print(LOCK)
+
+
+def verify_aco_main(argv: Sequence[str] | None = None) -> None:
+    from pathlib import Path
+
+    parser = argparse.ArgumentParser(description="Run frozen ACO and baseline on test.")
+    parser.add_argument("--lock", type=Path, default=Path("configs/aco_lock.json"))
+    args = parser.parse_args(argv)
+    from vrptw.experiment.aco_tuning import verify
+
+    print(verify(args.lock))
+
+
+def analyze_aco_main(argv: Sequence[str] | None = None) -> None:
+    from pathlib import Path
+
+    parser = argparse.ArgumentParser(description="Audit and plot ACO studies or comparisons.")
+    group = parser.add_mutually_exclusive_group(required=True)
+    group.add_argument("--study-dir", type=Path)
+    group.add_argument("--batch-dir", type=Path)
+    parser.add_argument("--exact-batch", type=Path, help="Optional proven optima for test gaps")
+    args = parser.parse_args(argv)
+    from vrptw.analysis.aco_plots import analyze_batch, analyze_study
+
+    if args.study_dir:
+        analyze_study(args.study_dir)
+    else:
+        analyze_batch(args.batch_dir, args.exact_batch)

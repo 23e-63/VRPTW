@@ -28,6 +28,10 @@ dev = [
 ]
 
 [project.scripts]
+vrptw-tune-aco = "vrptw.cli:tune_aco_main"
+vrptw-freeze-aco = "vrptw.cli:freeze_aco_main"
+vrptw-verify-aco = "vrptw.cli:verify_aco_main"
+vrptw-analyze-aco = "vrptw.cli:analyze_aco_main"
 vrptw-prepare-data = "vrptw.cli:prepare_data_main"
 vrptw-run-batch = "vrptw.cli:run_batch_main"
 vrptw-verify-exact = "vrptw.cli:verify_exact_main"
