@@ -53,7 +53,7 @@ study-figures:
 
 report-study:
 	@mkdir -p report/build/study output/pdf
-	cd report/src && PATH="$(TEX_PATH)" $(LATEXMK) -xelatex -interaction=nonstopmode -halt-on-error -outdir=../build/study study.tex
+	cd report/src && PATH="$(TEX_PATH)" $(LATEXMK) -lualatex -interaction=nonstopmode -halt-on-error -outdir=../build/study study.tex
 	cp report/build/study/study.pdf output/pdf/R1G3-exact.pdf
 
 run-exact: prepare-data

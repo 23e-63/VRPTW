@@ -10,10 +10,11 @@ import math
 import warnings
 from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
+from statistics import fmean, median, stdev
 
 from vrptw.core.data_loader import load_processed_instance
 from vrptw.experiment.study_plan import PROTOCOL, SCHEDULE, csv_bytes
-from vrptw.experiment.study_review import MAIN, require
+from vrptw.experiment.study_review import CHECK, MAIN, require
 
 from .exact_routes import _labels, _vehicles
 from .study_summary import SCALES, read_cases, tables
@@ -105,7 +106,7 @@ def solved_by_time(plt, rows):
         ax.set_title(f"({panel}) {n} 位客户 · {budget} 秒", fontsize=8.5, pad=5)
         for label, title, ls in (
             ("routes", "IR", "-"),
-            ("cp", "CP-SAT", (0, (3, 1.3))),
+            ("cp", "独立端", (0, (3, 1.3))),
         ):
             times = sorted(
                 r[label + "_solve_time_sec"] for r in part if r[label + "_status"] == "OPTIMAL"
@@ -142,7 +143,7 @@ def solved_by_time(plt, rows):
                 marker="s",
                 mfc="white",
                 ms=4.5,
-                label="CP-SAT",
+                label="独立端",
             ),
             Line2D([], [], color=SHARED, lw=0.95, ls=(0, (1.2, 1.6)), label="求解时限"),
         ],
@@ -160,7 +161,7 @@ def solved_by_time(plt, rows):
 
 
 def gap_comparison(plt, rows):
-    """Same denominator for the incumbent excess and its CP-SAT upper limit."""
+    """Same denominator for the incumbent excess and its independent bound."""
     from matplotlib.lines import Line2D
 
     fig, axes = plt.subplots(1, 2, figsize=(WIDTH_MM / 25.4, 71 / 25.4), sharey=True)
@@ -205,7 +206,7 @@ def gap_comparison(plt, rows):
             color=INK,
             mfc="none",
         )
-    axes[0].set_ylabel("占 CP-SAT 可行距离的比例（%）", color=INK, fontsize=8)
+    axes[0].set_ylabel("占独立端可行距离的比例（%）", color=INK, fontsize=8)
     fig.legend(
         handles=[
             Line2D(
@@ -216,12 +217,10 @@ def gap_comparison(plt, rows):
                 mfc="white",
                 color=INK,
                 ms=4.5,
-                label="CP-SAT 求解间隙",
+                label="独立端求解间隙",
             ),
             Line2D([], [], ls="none", marker="o", color=INK, ms=3.3, label="路线可缩短比例"),
-            Line2D(
-                [], [], ls="none", marker="o", color=INK, mfc="none", ms=7, label="计时受休眠影响"
-            ),
+            Line2D([], [], ls="none", marker="o", color=INK, mfc="none", ms=7, label="计时异常"),
         ],
         frameon=False,
         ncol=3,
@@ -325,7 +324,7 @@ def equal_cost(plt, root):
     require(len(common) == 3, "Shared route count changed")
     fig, axes = plt.subplots(1, 2, figsize=(WIDTH_MM / 25.4, 94 / 25.4))
     fig.subplots_adjust(left=0.012, right=0.988, bottom=0.102, top=0.898, wspace=0.036)
-    for ax, row, title in zip(axes, rows, ("(a)  IR", "(b)  CP-SAT"), strict=True):
+    for ax, row, title in zip(axes, rows, ("(a)  IR", "(b)  独立端"), strict=True):
         vehicles = _vehicles(x, row)
         marker, area = ("o", 30) if row["algorithm"] == MAIN else ("D", 24)
         ax.set_aspect("equal", adjustable="box")
@@ -409,7 +408,7 @@ def equal_cost(plt, root):
             Line2D([], [], color=INK, lw=1.5, marker=">", ms=5),
             Line2D([], [], color=INK, ls="none", marker="s", ms=5),
         ],
-        labels=["共同路线", "IR 独有路线", "CP-SAT 独有路线", "行驶方向", "仓库 (35, 35)"],
+        labels=["共同路线", "IR 独有路线", "独立端独有路线", "行驶方向", "仓库 (35, 35)"],
         handlelength=2.35,
         handletextpad=0.55,
         columnspacing=1.7,
@@ -507,73 +506,159 @@ def clock_table(pairs):
                 str(r["budget_sec"]),
                 cell(r["cp_solve_time_sec"], ".2f"),
                 cell(r["cp_utc_sec"], ".2f"),
-                cell(r["cp_objective_int"], ",d"),
-                cell(r["optimum"], ",d"),
+                cell(r["cp_best_bound_int"]),
+                cell(r["cp_objective_int"]),
+                cell(r["optimum"]),
             ]
         )
     return block(rows)
 
 
-def fragments(data):
-    test = []
-    split = []
-    for record in data["solvers"]:
-        if not record["group"].startswith("test_"):
-            continue
-        n = record["group"].split("_")[1]
-        test.append(
+def observed_solutions(root):
+    """Join first feasible trace points to the timed runs, with strict improvement semantics."""
+    path = root / "test"
+    first = {}
+    for point in map(json.loads, (path / "traces.jsonl").read_text().splitlines()):
+        if point["event"] == "first_feasible":
+            key = point["run_id"]
+            require(key not in first, "Duplicate first solution")
+            first[key] = point
+    results = {}
+    for run in map(json.loads, (path / "runs.jsonl").read_text().splitlines()):
+        key = run["instance_id"], run["algorithm"]
+        require(run["run_id"] in first, "Missing first solution")
+        point = first.pop(run["run_id"])
+        require(key not in results, "Duplicate test run")
+        require(point["elapsed_sec"] == run["first_feasible_sec"], "Wrong first solution")
+        meta = run["metadata"]
+        if run["algorithm"] == CHECK:
+            require(meta["first_source"] == "routing", "Unexpected source for first solution")
+            require(
+                meta["best_source"] in {"routing", "cp_sat_callback", "cp_sat_response"}
+                and point["objective_int"] >= meta["hint_distance"] >= run["objective_int"]
+                and (meta["best_source"] == "routing")
+                == (meta["hint_distance"] == run["objective_int"]),
+                "Inconsistent two-stage solution history",
+            )
+        results[key] = point["objective_int"], meta.get("best_source")
+    require(len(results) == 160 and not first, "Incomplete test runs")
+    return results
+
+
+def detail_table(groups):
+    """Pair the two larger strata by display number only. The maps are unrelated."""
+    lines = []
+    for i, pair in enumerate(zip(groups[50], groups[100], strict=True), 1):
+        line = [f"{i:02d}"]
+        for n, r in zip((50, 100), pair, strict=True):
+            require(r["instance_id"] == f"R1G3TEST{n:03d}{i:03d}A01", "Unexpected map")
+            low, optimum, cost = r["cp_best_bound_int"], r["optimum"], r["cp_objective_int"]
+            require(
+                r["cp_status"] == "FEASIBLE"
+                and r["cp_stop_reason"] == "TIME_LIMIT"
+                and low <= optimum <= cost,
+                "Check independent bounds and termination",
+            )
+            line.extend([cell(low), cell(cost), cell(optimum), cell(r["cp_solve_time_sec"], ".2f")])
+        lines.append(line)
+    return block(lines, before={i: r"\addlinespace[3pt]" for i in (5, 10, 15)})
+
+
+def fragments(data, root):
+    observations = observed_solutions(root)
+    groups = {
+        n: sorted(
+            (r for r in data["paired"] if r["split"] == "test" and r["scale"] == n),
+            key=lambda r: r["instance_id"],
+        )
+        for n in SCALES
+    }
+    overview, test, split = [], [], []
+    for n, rows in groups.items():
+        p = next(r for r in data["proofs"] if r["group"] == f"test_{n}")
+        require(
+            len(rows) == p["joint_feasible"] == p["dual"] + p["routes_only"] == 20
+            and len({r["budget_sec"] for r in rows}) == 1,
+            "The report needs 20 paired maps per scale with IR proofs",
+        )
+        gap = fmean(r["cp_gap"] for r in rows)
+        reduction = fmean(
+            (r["cp_objective_int"] - r["optimum"]) / r["cp_objective_int"] for r in rows
+        )
+        require(math.isclose(reduction, -p["mean_relative_delta"]), "Inconsistent denominators")
+        overview.append(
             [
-                n,
-                "IR" if record["algorithm"] == MAIN else "CP-SAT",
-                *[cell(record[k]) for k in ("feasible", "optimal", "time_limit", "resource_limit")],
-                cell(record["median_first_sec"], ".2f", 1000),
-                cell(record["median_sec"], ".4f"),
-                cell(record["mean_gap"], ".2f", 100),
+                str(n),
+                cell(rows[0]["budget_sec"]),
+                cell(p["dual"] + p["routes_only"]),
+                cell(p["dual"] + p["cp_only"]),
+                cell(p["ties"]),
+                cell(gap, ".2f", 100),
+                cell(reduction, ".2f", 100),
             ]
         )
-    for record in data["proofs"]:
-        if record["group"] == "tune_25":
-            continue
-        group = record["group"]
+        for alg, label in ((MAIN, "IR"), (CHECK, "独立端")):
+            stats = next(
+                r for r in data["solvers"] if r["group"] == f"test_{n}" and r["algorithm"] == alg
+            )
+            first_error = median(
+                (observations[r["instance_id"], alg][0] - r["optimum"]) / r["optimum"] for r in rows
+            )
+            test.append(
+                [
+                    str(n),
+                    label,
+                    cell(stats["median_first_sec"], ".2f", 1000),
+                    cell(first_error, ".2f", 100),
+                    cell(stats["median_sec"], ".4f"),
+                    cell(stats["mean_vehicles"], ".2f"),
+                    cell(stats["optimal"]),
+                    cell(stats["time_limit"]),
+                ]
+            )
+        early = sum(observations[r["instance_id"], CHECK][1] == "routing" for r in rows)
         split.append(
             [
-                group.split("_")[1] if "_" in group else "合计",
-                *[
-                    cell(record[k])
-                    for k in (
-                        "dual",
-                        "routes_only",
-                        "cp_only",
-                        "unproved",
-                        "routes_wins",
-                        "ties",
-                        "cp_wins",
-                    )
-                ],
-                cell(record["mean_relative_delta"], ".2f", 100),
+                str(n),
+                str(early),
+                str(len(rows) - early),
+                cell(p["routes_wins"]),
+                cell(p["ties"]),
+                cell(p["mean_distance_delta"], ".2f"),
+                cell(stdev(r["distance_delta"] for r in rows), ".2f"),
+                cell(p["mean_relative_delta"], ".2f", 100),
             ]
         )
     standard = []
     for r in data["paired"]:
         if r["split"] != "standard":
             continue
-        label = {"single": "单证", "dual": "双证", "none": "未证"}[r["proof"]]
-        standard.append(
-            [
-                r["instance_id"],
-                cell(r["reference"]),
-                *[
-                    cell(r[k])
-                    for k in ("routes_objective_int", "cp_objective_int", "lower", "upper")
-                ],
-                cell(r["gap"], ".2f", 100),
-                label,
-            ]
+        label = {"left_optimal": "仅 IR", "right_optimal": "仅独立端", "dual_optimal": "双证"}.get(
+            r["category"], "未证"
         )
+        require((label == "未证") == (r["proof"] == "none"), "Unexpected proof category")
+        if r["proof"] == "none":
+            require(
+                r["routes_limit_at"] == "route_buffer" and r["cp_stop_reason"] == "TIME_LIMIT",
+                "Check unproved benchmark stops",
+            )
+        line = [r["instance_id"], cell(r["reference"])]
+        for k in ("routes", "cp"):
+            line.extend(
+                [
+                    cell(r[k + "_best_bound_int"]),
+                    cell(r[k + "_objective_int"]),
+                    cell(r[k + "_solve_time_sec"], ".2f"),
+                ]
+            )
+        line.extend([f"$[{r['lower']},{r['upper']}]$", cell(r["gap"], ".2f", 100), label])
+        standard.append(line)
     return {
         "clock": clock_table(data["paired"]),
+        "overview": block(overview),
         "test": block(test, before={i: r"\addlinespace[2pt]" for i in range(2, len(test), 2)}),
-        "evidence": block(split, before={len(split) - 1: r"\midrule"}),
+        "evidence": block(split),
+        "details": detail_table(groups),
         "standard": block(standard, before={7: r"\midrule"}),
     }
 
@@ -602,7 +687,7 @@ def main():
         "Quality statistics differ from the data freeze",
     )
     args.tables.mkdir(parents=True, exist_ok=True)
-    parts = dict(fragments(data), inputs=input_table(), routes=route_table(args.root))
+    parts = dict(fragments(data, args.root), inputs=input_table(), routes=route_table(args.root))
     for name, fragment in parts.items():
         (args.tables / ("r1g3_" + name + ".tex")).write_text(fragment)
     style = {
@@ -634,15 +719,15 @@ def main():
                 gap_comparison(plt, test),
                 "r1g3_gaps",
                 args.figures,
-                "求解间隙和路线可缩短比例均以 CP-SAT 的可行距离为分母。"
-                "50 和 100 位客户两组按实例编号排列，外圈标记计时受休眠影响的运行。",
+                "求解间隙和路线可缩短比例均以独立端的可行距离为分母。"
+                "50 和 100 位客户两组按实例编号排列，外圈标记计时异常的运行。",
             ),
             render(
                 equal_cost(plt, args.root),
                 "r1g3_equal_cost",
                 args.figures,
                 f"{EXAMPLE} 的两组最优路线总距离均为 584 u。灰色虚线表示 3 条共同路线。"
-                "实线上的实心圆表示 IR 的 3 条独有路线，实心菱形表示 CP-SAT 的 2 条独有路线。"
+                "实线上的实心圆表示 IR 的 3 条独有路线，实心菱形表示独立端的 2 条独有路线。"
                 "箭头指示行驶方向。横纵轴等比例，1 u 为一个坐标单位，标尺长 10 u。",
             ),
         ]
@@ -662,7 +747,12 @@ def main():
         },
         "inputs_sha256": {
             k: hashlib.sha256((args.root / k).read_bytes()).hexdigest()
-            for k in ("paired.csv", "tune/checksums.json", "test/checksums.json")
+            for k in (
+                "paired.csv",
+                "tune/checksums.json",
+                "test/checksums.json",
+                "standard/checksums.json",
+            )
         },
         "palette": dict(ir=INK, cp=INK, shared=SHARED, ink=INK, text=INK, grid=GRID),
         "outputs": outputs,

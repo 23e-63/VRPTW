@@ -19,13 +19,13 @@
 
 [执行报告](docs/execution.md) · [144 组逐例对照](results/published/exact/paired.csv) · [三组完整日志与复核方法](results/published/exact/) · [反向证据检查](docs/decisions/validation.md)
 
-自研整数路线搜索在 80 例独立测试上全部证优，CP-SAT 在其中 40 例独立证优。另有 50 例调参图双方证优，14 道辅助原题中 8 道有证明，6 道保留上下界。三次计时受休眠影响，保留首轮结果并提供 [敏感性分析](docs/decisions/validation.md)。其余团队算法仍在各自模块内开发。
+自研整数路线搜索在 80 例独立测试上全部证优。独立端先用 Routing 求解，再由 CP-SAT 搜索和证明，共证优 40 例，另有 2 例同距但未独立证优。50 例调参图双方均证优。14 道完整标准题按本项目的目标和精度有 8 道证优，另 6 道保留上下界。三次计时异常均保留首次记录，另提供 [敏感性分析](docs/decisions/validation.md)。其余团队算法仍在各自模块内开发。
 
 [累计证优时间](report/figures/exact/r1g3_proofs.pdf) · [限时解的实际距离差](report/figures/exact/r1g3_gaps.pdf) · [同一最短距离的两组路线](report/figures/exact/r1g3_equal_cost.pdf) · [制图说明与软件](report/figures/README.md)
 
 ## 精确求解专项
 
-见 [数学模型、算法选择与运行指南](docs/exact.md)。自研端使用整数定价与精确集合划分，独立端使用 OR-Tools CP-SAT 全弧模型。需要能编译 C++17 和 `__uint128_t` 的 Clang 或 GCC。`exact_dp` 是保留的接口名称。正式批次采用 [固定顺序](configs/exact_order.csv) 和 [算法锁](configs/exact_lock.json)，不得用旧批跑入口额外择优。
+见 [数学模型、算法选择与运行指南](docs/exact.md)。自研端使用整数定价与精确集合划分，独立端在同一时限内使用 OR-Tools Routing 和 CP-SAT 弧模型。需要能编译 C++17 和 `__uint128_t` 的 Clang 或 GCC。`exact_dp` 是保留的接口名称。正式批次采用 [固定顺序](configs/exact_order.csv) 和 [算法锁](configs/exact_lock.json)，不得用旧批跑入口额外择优。
 
 ## 当前数据与运行入口
 
@@ -64,4 +64,4 @@ make study-review
 make report-study
 ```
 
-第一步逐份重读输入、日志和证据，重验完整路线、每个改进点和证明，固定全部弧检查模型的接受情况。第二步复算按图统计，另从 XML 反向检查两端路线及已报自研下界。两步均不改变批次或重复正式求解。最后一步使用已有图表，以 XeLaTeX 和 latexmk 在 `output/pdf/R1G3-exact.pdf` 生成专项报告。报告源为 [study.tex](report/src/study.tex)，可独立于未完成的团队章节编译。重新绘图时按 [来源登记](report/figures/README.md) 操作。
+第一步逐份重读输入、日志和证据，重验完整路线、每个改进点和证明，固定全部弧检查模型的接受情况。第二步复算按图统计，另从 XML 反向检查两端路线及已报自研下界。两步均不改变批次或重复正式求解。最后一步使用已有图表，以 LuaLaTeX、BibTeX 和 latexmk 在 `output/pdf/R1G3-exact.pdf` 生成专项报告。报告源为 [study.tex](report/src/study.tex)，可独立于未完成的团队章节编译。重新绘图时按 [来源登记](report/figures/README.md) 操作。

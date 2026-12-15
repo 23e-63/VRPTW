@@ -4,9 +4,10 @@
     "DejaVu Sans",
     "Heiti SC"
   ],
-  "generator_sha256": "6a811662ff1e68c0e718d6e1f3dfca4cdae5ff9679402b395b3b5a9239752aa9",
+  "generator_sha256": "958fa28d35fe2fb6e80b3f3a6ccb69489160f153cfa748bf3478a5fe0f832b4e",
   "inputs_sha256": {
     "paired.csv": "b428d4702cc6f5d0218448a74075cec91d3676901f73afe7cf16bec8c44753db",
+    "standard/checksums.json": "f396ec764b2f53571cf91c1fac4dcd0b00ecfb7aaa005b8494ca2d4727e9c92b",
     "test/checksums.json": "714db38d58e71347e499a45b2fad6575b84befb081a5506b72fda54d32d4e6c8",
     "tune/checksums.json": "5a2fc0460a47beef83dffa6d2ba3dfca400f61cabe09688b3b9e292ed1a7a76a"
   },
@@ -16,21 +17,21 @@
       "description": "各规模随时间累计证优的实例数。横轴为以 10 为底的对数刻度。每组 20 例，未证优的实例保留在分母中。",
       "file": "r1g3_proofs.pdf",
       "height_mm": 60.0,
-      "sha256": "dedbe0dbe954f4865ac10d00611f51b761b4652df0da307d8f2482a0e8a34d11",
+      "sha256": "e793a5fdc4986f6aa930ab78baec22781fb8511dcfcfb92e667b2526015fb2db",
       "width_mm": 160.0
     },
     {
-      "description": "求解间隙和路线可缩短比例均以 CP-SAT 的可行距离为分母。50 和 100 位客户两组按实例编号排列，外圈标记计时受休眠影响的运行。",
+      "description": "求解间隙和路线可缩短比例均以独立端的可行距离为分母。50 和 100 位客户两组按实例编号排列，外圈标记计时异常的运行。",
       "file": "r1g3_gaps.pdf",
       "height_mm": 71.0,
-      "sha256": "95b9eafb91e0b659b0ac7d397b830bb983939d759c68ca87eeea6277a4677042",
+      "sha256": "a2cc519eb62fb7db82a3a9c8fbeded3142f26fb2f30f4802c815f56ce57944c9",
       "width_mm": 160.0
     },
     {
-      "description": "R1G3TUNE025020A01 的两组最优路线总距离均为 584 u。灰色虚线表示 3 条共同路线。实线上的实心圆表示 IR 的 3 条独有路线，实心菱形表示 CP-SAT 的 2 条独有路线。箭头指示行驶方向。横纵轴等比例，1 u 为一个坐标单位，标尺长 10 u。",
+      "description": "R1G3TUNE025020A01 的两组最优路线总距离均为 584 u。灰色虚线表示 3 条共同路线。实线上的实心圆表示 IR 的 3 条独有路线，实心菱形表示独立端的 2 条独有路线。箭头指示行驶方向。横纵轴等比例，1 u 为一个坐标单位，标尺长 10 u。",
       "file": "r1g3_equal_cost.pdf",
       "height_mm": 94.0,
-      "sha256": "09c8238438090310287645dcfd2e16d8549d2acfc828f805a9e01bac3106f696",
+      "sha256": "ce81803d2002499759d0fb2689159bedb830f0df97f89d6f695c6d34d80d016f",
       "width_mm": 160.0
     }
   ],
@@ -47,11 +48,13 @@
   "schedule_sha256": "d7e21c0d52a01a0cd03fbad57526792166a2d817a661281ec14b72fc9be335a8",
   "study": "R1G3-exact-v1",
   "tables_sha256": {
-    "clock": "34c207caade1b5c229d6e22b28308cbc580d4002a97ccc8c2210f6eaf0d4870f",
-    "evidence": "1bd17cc33d2f4c1ac701bb9ed8d58906b1a02f8648cb0795e0dd62ffb4481def",
+    "clock": "de64560d9e809edc9965165a20bf16f02c93d5bc813463448232ef248922d284",
+    "details": "fda92210c58ded2ea62f075b432a1a7469e56c7be4a104c8a0faf830cf9d7d7c",
+    "evidence": "ab0471c52fdc6c8021be5c7eb183b156e35d7c1a3efaeb094356b236888ff3ce",
     "inputs": "b2e16930aee4f520ba944751be2e81a876af129109e27a68ede10a5b0fcd2863",
+    "overview": "ba8f4d64f047b69b61860799b2ae3b0ae152adda8808f836537ef16b055362e6",
     "routes": "0d8b0b4d4b21713110361cccc9fc467d2ca25c1f08940cc3c05eac5aa7612043",
-    "standard": "6c55120f955eb2aed3216af1eb9dabdb08e4cdea2a50e4e8dc4e859e1017290f",
-    "test": "23641dfa2ab96ba3e01e69b56ecbaa31403f3e98285bebc17bc33b0933afd163"
+    "standard": "9cec6d27956299a17eb9a1a936526aa0b7aec989d2888cbe2e94996f1effc7d2",
+    "test": "cb8550e7a03697ec8505c5f02f7dc90eb0b4babd32ac79e3021bf1696e0d6a97"
   }
 }

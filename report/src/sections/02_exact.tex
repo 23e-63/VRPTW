@@ -2,36 +2,34 @@
 % !TEX encoding = UTF-8 Unicode
 \documentclass[../main.tex]{subfiles}
 \begin{document}
-\subfilepreviewheader{精确求解与证据}{@23e-63}
-\section{精确求解与证据}\label{sec:exact}
+\subfilepreviewheader{求解方法与最优性验证}{@23e-63}
+\section{求解方法与最优性验证}\label{sec:exact}
 
-\subsection{整数定价与首客修正}
-自研整数路线搜索（IR）先按\href{https://doi.org/10.1287/opre.40.2.342}{列生成方法}
-为路线定价，再枚举可能改进当前解的路线，最后对客户集合做分支定界。
-HiGHS 提供候选价格与可行组合，证明用整数重新计算。十客组直接使用出弧结构下界。
+\subsection{整数路线搜索的定价与下界}
+自研整数路线搜索（IR）先构造可行解，再用下界排除更短的方案。初始下界为各客户最短出弧之和，
+加上 $K_{\min}$ 倍仓库最短出弧。10 客户组据此直接进入阈值搜索。较大实例采用列生成\cite{desrochers1992}，
+HiGHS 提供候选价格和路线组合。受限主问题的最优值不直接用作全局下界。
 
-令 $D=10^5$ 为价格缩放因子，$P_i$ 和 $\lambda$ 分别为整数客户价和车辆价。
-对客户三元组 $A$，若路线 $r$ 至少访问其中两人，令 $h_{Ar}=1$，否则取零。
-同一三元组在可行划分中至多触发一次\href{https://doi.org/10.1287/opre.1070.0449}{子集行不等式}
-对应的费用 $F_A\ge0$。记 $j(r)$ 为路线 $r$ 的首位客户，$g_r$ 为该路线的约化成本。
-以 $j$ 为首客的路线共用修正量 $\delta_j$。约化成本及修正量满足
+取缩放因子 $D=10^5$，客户价 $P_i$ 与车辆价 $\lambda$ 均为整数。设 $\mathcal A$ 为启用的客户三元组集合。
+若路线 $r$ 至少访问 $A$ 中两人，令 $h_{Ar}=1$，否则为零。两条不相交的路线无法各取同组三人中的两人，
+故三元组费用 $F_A\in\mathbb Z_{\ge0}$ 至多触发一次\cite{jepsen2008}。
+记 $j(r)$ 为首位客户，$g_r$ 为约化成本，$\delta_j\in\mathbb Z$ 为首客修正量。
 \begin{equation}\label{eq:exact:pricing}
 \begin{aligned}
- &g_r=Dc_r-\sum_{i\in V(r)}P_i-\lambda+\sum_A F_A h_{Ar},\\
- &\delta_j\le\min\bigl(\{0\}\cup\{g_r:r\in\mathcal R,\ j(r)=j\}\bigr).
+ &g_r=Dc_r-\sum_{i\in V(r)}P_i-\lambda+\sum_{A\in\mathcal A}F_A h_{Ar},\\
+ &\delta_j\le\min\bigl(\{0\}\cup\{g_r:r\in\mathcal R,\,j(r)=j\}\bigr).
 \end{aligned}
 \end{equation}
-
-\subsection{全局下界的由来}
-令 $\mathcal K=\{K_{\min},\ldots,K_{\max}\}$。记车辆价的最小贡献为 $\Lambda$，缩放后的下界为 $B$。
+式~\eqref{eq:exact:pricing} 覆盖以 $j$ 开始的全部可行路线。IR 用松弛的后缀成本给出保守修正，
+只有排除该首客下所有更低成本的可能后才收紧。令 $\mathcal K=\{K_{\min},\ldots,K_{\max}\}$，定义
 \begin{equation}\label{eq:exact:bound}
 \begin{aligned}
  &\Lambda=\min_{k\in\mathcal K} k\lambda,\\
- &B=\sum_{i\in V}P_i-\sum_A F_A+\Lambda+\sum_{j\in V}\delta_j.
+ &B=\sum_{i\in V}P_i-\sum_{A\in\mathcal A} F_A+\Lambda+\sum_{j\in V}\delta_j.
 \end{aligned}
 \end{equation}
-任取总成本为 $C$ 的可行路线集 $\mathcal S$，记其首客集合为 $J$，未触发的三元组集合为 $\mathcal U$。
-由于每位客户恰好被访问一次，各条路线的首客互异。对所选路线的约化成本求和，代入 $B$ 并整理得
+任取总成本为 $C$ 的可行划分 $\mathcal S$，记 $J$ 为首客集合，$\mathcal U$ 为未触发的三元组集合。
+每位客户恰好出现一次，各条路线的首客互异。将约化成本求和并代入式~\eqref{eq:exact:bound} 得
 \begin{equation}\label{eq:exact:identity}
 \begin{split}
  DC-B &= \sum_{r\in\mathcal S}\bigl(g_r-\delta_{j(r)}\bigr)
@@ -40,67 +38,70 @@ HiGHS 提供候选价格与可行组合，证明用整数重新计算。十客�
           -\sum_{j\in V\setminus J}\delta_j \ge 0.
 \end{split}
 \end{equation}
-由式~\eqref{eq:exact:pricing}，$g_r\ge\delta_{j(r)}$ 且 $\delta_j\le0$。
-又因 $\lvert\mathcal S\rvert\in\mathcal K$，有 $\lvert\mathcal S\rvert\lambda\ge\Lambda$。
-结合 $F_A\ge0$，可知式~\eqref{eq:exact:identity} 中的四项均非负。
-因此整数总成本满足 $C\ge\lceil B/D\rceil$。
-若要求 $C\le T$，则每条入选路线的 $g_r-\delta_{j(r)}$ 都不能超过 $DT-B$，即
+因 $g_r\ge\delta_{j(r)}$、$\lvert\mathcal S\rvert\in\mathcal K$、$F_A\ge0$ 且 $\delta_j\le0$，
+右端四项均非负。因此 $C\ge\lceil B/D\rceil$。
+
+\subsection{阈值搜索与最优性证明}
+若上下界尚未闭合，IR 在当前下界与可行上界减一之间选取整数阈值 $T$。
+由式~\eqref{eq:exact:identity}，若 $C\le T$，每条入选路线都满足
 \begin{equation}\label{eq:exact:threshold}
  g_r\le DT-B+\delta_{j(r)}.
 \end{equation}
+前向搜索记录已访问客户、末位客户、离开时刻、载重和约化成本。对每个前缀，用后缀下界估计完成成本，只有严格超出对应首客的限值才按成本剪枝。
+将满足式~\eqref{eq:exact:threshold} 的可行路线全部纳入候选池，保留等号。每个客户集只保留合格顺序中最短者。
+用它替换原路线不会改变覆盖或车数，也不会增加成本。反过来，池内的可行划分也是原问题的可行解。
 
-\subsection{怎样保证不漏掉更短的方案}
-前向搜索记录访问集、末客、离开时刻、载重与约化成本。后缀动态规划允许重复访问并忽略后续非负费用。
-前缀成本加后缀下界严格超过式~\eqref{eq:exact:threshold} 的右端时才按成本剪枝。
-同一客户集只留最短合法路线。选候选最少的剩余客户，逐条尝试覆盖它的路线，每个划分恰含一条。
-穷尽搜索且排除成本至多 $T$ 的解后，下界可升至 $T+1$。
+设池内最小成本为 $z_P$，无可行划分时取 $+\infty$。若 $z_P\le T$，更短的原问题方案也必能在池中保留，
+故 $z_P$ 即全局最优值。若穷尽搜索仍无成本不超过 $T$ 的划分，由整数性可将下界提高到至少 $T+1$。
+本轮完整搜索的下界为 $\min\{z_P,T+1\}$。若枚举或划分搜索中断，保留已核实的可行解和下界，不凭部分搜索结果提高下界。
+\ifdefined\searchdetailref\searchdetailref\fi
 
 \studybreak
-\subsection{独立的 CP-SAT 弧模型}
-验证端从原坐标重建距离矩阵。令 $V_0=V\cup\{0\}$，用二元变量 $x_{ij}$ 表示是否选弧
-$(i,j)$。模型禁止自环，最小化所选弧的总距离。每位客户恰有一条入弧和一条出弧，
-仓库的出弧数与入弧数均等于用车数 $k$。
+\subsection{独立端的初解与弧模型}
+独立端从坐标重算距离。OR-Tools 的 Routing 模块\cite{routing} 先用并行最便宜插入策略构造初解，
+再用引导式局部搜索改进。CP-SAT\cite{cpSat} 接收可行路线作为提示，搜索更短路线并计算下界。
+两阶段共用单例时限，均不读取 IR 的价格或路线，也不使用制样见证与公开路线。
+
+对 $i,j\in V_0$ 且 $i\ne j$，二元变量 $x_{ij}$ 表示是否选弧 $(i,j)$，$k$ 为用车数。
+每位客户各有一条入弧和一条出弧，仓库的出入弧数相等。另设多回路约束，排除不经过仓库的子回路。
 \begin{equation}\label{eq:exact:arcs}
 \begin{alignedat}{3}
- &\!\min_{x} &\quad& \!\sum\nolimits_{i\in V_0}\sum\nolimits_{j\in V_0\setminus\{i\}} d_{ij}x_{ij} \\
+ &\!\min_{x,k} &\quad& \!\sum\nolimits_{i\in V_0}\sum\nolimits_{j\in V_0\setminus\{i\}} d_{ij}x_{ij} \\
  &\text{约束} && \!\sum\nolimits_{i\in V_0\setminus\{j\}}x_{ij}=1, &\qquad& j\in V,\\
  &&& \!\sum\nolimits_{j\in V_0\setminus\{i\}}x_{ij}=1, && i\in V,\\
  &&& \!\sum\nolimits_{j\in V}x_{0j}=\sum\nolimits_{i\in V}x_{i0}=k, && k\in\mathcal K.
 \end{alignedat}
 \end{equation}
-多回路约束排除脱离仓库的子回路。对客户 $j$，服务开始时刻 $t_j$ 和服务后的累计送货量 $y_j$
-为整数，分别满足 $a_j\le t_j\le b_j$ 和 $q_j\le y_j\le Q$。
-每次出发均取 $t_0=a_0$、$y_0=0$。选中的弧满足
+客户 $j$ 的服务开始时刻 $t_j$ 和服务后累计送货量 $y_j$ 均为整数，
+满足 $a_j\le t_j\le b_j$ 和 $q_j\le y_j\le Q$。每辆车从 $t_0=a_0$、$y_0=0$ 出发。
 \begin{equation}\label{eq:exact:resources}
 \begin{alignedat}{2}
  &x_{ij}=1\ \Longrightarrow\
  \begin{cases}
   t_j\ge t_i+s_i+d_{ij},\\
   y_j=y_i+q_j,
- \end{cases} &\qquad& j\in V,\\
+ \end{cases} &\qquad& j\in V,\ i\in V_0\setminus\{j\},\\
  &x_{i0}=1\ \Longrightarrow\ t_i+s_i+d_{i0}\le b_0, && i\in V.
 \end{alignedat}
 \end{equation}
-回仓只检验时限，不把返程时刻传回出发变量。任一合法路线都可按最早排程赋值，
-反过来沿仓库出弧可以还原全部路线。CP-SAT 不读取 IR 的价格、列池、制样见证或公开参考路线。
+式~\eqref{eq:exact:resources} 在回仓时只检验时限。合法路线按最早排程即可为弧模型赋值。
+反向沿式~\eqref{eq:exact:arcs} 中仓库的各条出弧还原路线，时间与载重递推保证每条路线可行。
+改用最早排程不改变弧和费用，故弧模型与集合划分模型的可行路线和目标值一致。
 
-\subsection{证明和可行性分别核验}
-两端结束后，逐车重算到达、等待、服务、载重、回仓时刻和成本，再在独立模型中固定所有弧验证。
-固定弧只能检查给定路线。另行重放 IR 的整数下界。
+实现中用含服务时长的最短路下界收紧时间窗、剔除不可行弧，并加入客户冲突约束和基于载重、
+时间的指派松弛下界。这样无需假定逐弧取整后从任一客户直接返仓一定最快。
+
+\subsection{可行性与最优性分别核验}
+计时后逐车重算到达、等待、服务、载重、回仓时刻和总距离，再固定所选弧重建独立模型。
+固定弧只能验证给定路线。对 IR 另行重放整数价格和修正量，检验是否存在违反所报下界的划分。
 \input{\subfix{../tables/exact/r1g3_review}}
 
-只有预算内取得有效证明、上下界闭合且路线通过复核，才记该端证优。两端各自证优且成本相同，
-才记为双证。逾时或资源耗尽时保留可行值和有效界。两端同距本身不足以证明最优。
+在预算内取得全局证明、上下界闭合且路线通过复核，才记该端证优。两端各自证优且同距记为双证。
+限时或资源耗尽时保留已核实的可行值和下界。两端距离相同本身不足以证明最优。
 
-\subsection{执行条件}
-单线程，每图每端一次。10、25、50、100 客户依次限时 30、60、120、300 秒。
-调参、测试、标准组种子依次为 142、42、242，排程种子为 7301。CP-SAT 绝对和相对间隙阈值均为零。
-
-{\small Apple M6（12 核，32 GiB），macOS 27，Python 3.13.18，Clang 21，
-HiGHS 1.13.1，OR-Tools 9.15.6755。时间包含建模、初解与搜索，另计离线复核。
-制图使用 Matplotlib 3.11.2，图表审查参考
-\href{https://arxiv.org/abs/2609.00065}{Kassis 等的 Scientific Agent Skills}。\par}
-
-{\small 在项目根目录运行 \texttt{make verify-data study-audit study-review} 可复核本批数据和证明。
-逐例结果见 \texttt{results/published/exact/paired.csv}，各分区另存路线和逐车回放记录。\par}
+\subsection{运行条件}
+实验按调参集、独立测试集、标准题的次序执行。各分区内随机排列实例和同一实例的两端顺序。
+每个实例每端单线程运行一次，10、25、50、100 客户依次限时 30、60、120、300 秒。
+单调时钟计入建模、初解和搜索，排除文件读取、首次编译和离线复核。CP-SAT 的绝对和相对间隙阈值均为零。
+\subfilebib
 \end{document}

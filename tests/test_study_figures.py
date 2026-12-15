@@ -14,11 +14,15 @@ from vrptw.analysis.study_figures import (
     WIDTH_MM,
     equal_cost,
     figure_fonts,
+    fragments,
     gap_comparison,
     input_table,
+    observed_solutions,
     route_table,
     solved_by_time,
 )
+from vrptw.analysis.study_summary import case, describe, solver_stats
+from vrptw.experiment.study_review import CHECK, MAIN
 
 PUBLISHED = Path("results/published/exact")
 TABLES = Path("report/src/tables/exact")
@@ -69,14 +73,14 @@ def test_scales_and_proofs_at_deadline():
         assert len({a.get_xlim() for a in fig.axes}) == 1
         assert "累计证优" in fig.axes[0].get_ylabel()
         assert "对数刻度" in fig.texts[0].get_text()
-        assert [t.get_text() for t in fig.legends[0].texts] == ["IR", "CP-SAT", "求解时限"]
+        assert [t.get_text() for t in fig.legends[0].texts] == ["IR", "独立端", "求解时限"]
         for n, ax in zip(SCALES, fig.axes, strict=True):
             assert f"{n} 位客户" in ax.get_title()
             assert ax.get_xscale() == "log"
-            traces = {ln.get_label(): ln for ln in ax.lines if ln.get_label() in ("IR", "CP-SAT")}
-            for name in ("IR", "CP-SAT"):
+            traces = {ln.get_label(): ln for ln in ax.lines if ln.get_label() in ("IR", "独立端")}
+            for name in ("IR", "独立端"):
                 ln = traces[name]
-                assert ln.is_dashed() == (name == "CP-SAT")
+                assert ln.is_dashed() == (name == "独立端")
                 assert ln.get_drawstyle() == "steps-post"
                 assert ln.get_ydata()[0] == 0
                 assert ln.get_xdata()[-1] == 30
@@ -101,12 +105,12 @@ def test_gap_endpoints_use_the_same_denominator():
     try:
         assert_print_colors(fig)
         assert len({a.get_ylim() for a in fig.axes}) == 1
-        assert "CP-SAT 可行距离" in fig.axes[0].get_ylabel()
+        assert "独立端可行距离" in fig.axes[0].get_ylabel()
         assert fig.texts[0].get_text() == "组内实例编号"
         assert [t.get_text() for t in fig.legends[0].texts] == [
-            "CP-SAT 求解间隙",
+            "独立端求解间隙",
             "路线可缩短比例",
-            "计时受休眠影响",
+            "计时异常",
         ]
         for ax in fig.axes:
             segments = ax.collections[0].get_segments()
@@ -229,13 +233,13 @@ def test_route_legend_counts_units_and_customer_labels():
         assert list(keys) == [
             "共同路线",
             "IR 独有路线",
-            "CP-SAT 独有路线",
+            "独立端独有路线",
             "行驶方向",
             "仓库 (35, 35)",
         ]
         assert keys["共同路线"].is_dashed()
-        for ax, name, marker in zip(fig.axes, ("IR", "CP-SAT"), ("o", "D"), strict=True):
-            sample = keys[f"{name} 独有路线"]
+        for ax, name, marker in zip(fig.axes, ("IR", "独立端"), ("o", "D"), strict=True):
+            sample = keys["IR 独有路线" if name == "IR" else "独立端独有路线"]
             assert to_rgb(sample.get_color()) == (0, 0, 0) and sample.get_linestyle() == "-"
             assert sample.get_marker() == marker
             style = MarkerStyle(marker)
@@ -263,3 +267,46 @@ def test_route_legend_counts_units_and_customer_labels():
                 assert box.x0 > x and box.y1 < y
     finally:
         plt.close(fig)
+
+
+def test_published_test_and_standard_tables_match_recorded_runs():
+    """Rebuild the reporting tables without solving instances or calling the full audit."""
+    pairs = []
+    for split in ("test", "standard"):
+        root = PUBLISHED / split
+        runs = {
+            (r["instance_id"], r["algorithm"]): r
+            for r in map(json.loads, (root / "runs.jsonl").read_text().splitlines())
+        }
+        for review in map(json.loads, (root / "reviews.jsonl").read_text().splitlines()):
+            pair = {alg: runs[review["instance_id"], alg] for alg in (MAIN, CHECK)}
+            pairs.append(case(review, pair))
+    pairs.sort(key=lambda r: r["instance_id"])
+    proofs, solvers = [], []
+    for n in SCALES:
+        group = [r for r in pairs if r["split"] == "test" and r["scale"] == n]
+        proofs.append(describe(f"test_{n}", group))
+        for alg, prefix in ((MAIN, "routes"), (CHECK, "cp")):
+            solvers.append(solver_stats(f"test_{n}", group, alg, prefix))
+    parts = fragments(dict(paired=pairs, proofs=proofs, solvers=solvers), PUBLISHED)
+    assert set(parts) == {"overview", "test", "evidence", "details", "standard", "clock"}
+    for name, part in parts.items():
+        assert part == (TABLES / f"r1g3_{name}.tex").read_text()
+    assert "50 & 120 & 20 & 0 & 2 & 9.72 & 2.04" in parts["overview"]
+    assert "100 & 300 & 20 & 0 & 0 & 19.69 & 6.39" in parts["overview"]
+    assert "25 & IR & 0.13 & 170.89" in parts["test"]
+    assert "03 & 682 & 754 & 754" in parts["details"]
+    assert "08 & 783 & 824 & 824" in parts["details"]
+    assert "34 & 50 / 12 & 120 & 93.94 & 109.60 & 769 & 871 & 840" in parts["clock"]
+    assert parts["standard"].count("未证") == 6
+    assert parts["standard"].count("仅 IR") == 6
+    assert parts["standard"].count("双证") == 2
+
+
+def test_first_attainment_differs_from_proof_and_first_feasible():
+    observed = observed_solutions(PUBLISHED)
+    late = [key for key, (_, stage) in observed.items() if key[1] == CHECK and stage != "routing"]
+    assert len(observed) == 160 and len(late) == 25
+    for number, optimum in [(3, 754), (8, 824)]:
+        first, stage = observed[f"R1G3TEST050{number:03d}A01", CHECK]
+        assert first > optimum and stage == "routing"
