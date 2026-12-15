@@ -41,7 +41,7 @@ def _vehicles(instance, row):
 
 
 def _labels(ax, coords, vehicles, fontsize):
-    """Pick a nearby label position in physical points; leave the data unchanged."""
+    """Place labels in physical points and return annotations keyed by customer ID."""
     ax.figure.canvas.draw()
     scale = 72 / ax.figure.dpi
     points = [(float(x) * scale, float(y) * scale) for x, y in ax.transData.transform(coords)]
@@ -70,6 +70,7 @@ def _labels(ax, coords, vehicles, fontsize):
             penalty += 35 * max(0, 2.1 - gap(x + t * dx, y + t * dy))
         return penalty
 
+    labels = {}
     for i, (x, y) in enumerate(points[1:], 1):
         w = fontsize * 0.32 * len(str(i))
         candidates = [
@@ -82,7 +83,7 @@ def _labels(ax, coords, vehicles, fontsize):
             for u, v in candidates
         )
         used.append((x + dx, y + dy, w))
-        ax.annotate(
+        labels[i] = ax.annotate(
             str(i),
             coords[i],
             xytext=(dx, dy),
@@ -94,6 +95,7 @@ def _labels(ax, coords, vehicles, fontsize):
             color="black",
             zorder=6,
         )
+    return labels
 
 
 def _map(ax, instance, vehicles, *, detail):

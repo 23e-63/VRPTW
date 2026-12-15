@@ -1,6 +1,10 @@
 {
   "backend": "Agg",
-  "generator_sha256": "baf08998cf3194d2b592b41fe4f25ff0dcc98622e07045769d0f1b63b60ffebb",
+  "font_families": [
+    "DejaVu Sans",
+    "Heiti SC"
+  ],
+  "generator_sha256": "c4e0bb45c6cf91c087b23918890a1499c6e69725035578d21340739e795d997b",
   "inputs_sha256": {
     "paired.csv": "b428d4702cc6f5d0218448a74075cec91d3676901f73afe7cf16bec8c44753db",
     "test/checksums.json": "714db38d58e71347e499a45b2fad6575b84befb081a5506b72fda54d32d4e6c8",
@@ -9,24 +13,24 @@
   "matplotlib": "3.11.2",
   "outputs": [
     {
-      "description": "Number proved optimal by time on a common base-10 scale. All 20 maps per scale remain in the denominator, including censored runs.",
+      "description": "各规模随时间累计证优的实例数。横轴为以 10 为底的对数刻度。每组 20 例，未证优的实例保留在分母中。",
       "file": "r1g3_proofs.pdf",
       "height_mm": 60.0,
-      "sha256": "8de822d86e04887f7bc3a6cb8301716baf5ce2d9b2f97ed6ece8c9ab42b06f47",
+      "sha256": "ab492523ba2f9651d60300d55469615b9d796df29b26834dc525c3f284579c1a",
       "width_mm": 160.0
     },
     {
-      "description": "CP-SAT gap and reducible distance, both divided by the CP-SAT incumbent. All 50- and 100-customer tests in ID order. Rings mark UTC clock differences.",
+      "description": "求解间隙和路线可缩短比例均以 CP-SAT 的可行距离为分母。50 和 100 位客户两组按实例编号排列，外圈标记计时受休眠影响的运行。",
       "file": "r1g3_gaps.pdf",
       "height_mm": 71.0,
-      "sha256": "bec889aa5d3176b77795e6a77ea74fbc2c5e9a6cbdff792fbbb26ee5d1588db3",
+      "sha256": "d4055b9ca951c150f64683318e646368b62cc313c213f1685c20451e6335bbb9",
       "width_mm": 160.0
     },
     {
-      "description": "R1G3TUNE025020A01. Equal integer distance, different fleets. Arrows follow recorded visits and depot returns on all changed legs. Each shared dashed route has one arrow. Equal x/y scale, bars span 10 units.",
+      "description": "R1G3TUNE025020A01 的两组最优路线总距离均为 584 u。灰色虚线表示 3 条共同路线。蓝色实线表示 IR 的 3 条独有路线，橙色实线表示 CP-SAT 的 2 条独有路线。箭头指示行驶方向。横纵轴等比例，1 u 为一个坐标单位，标尺长 10 u。",
       "file": "r1g3_equal_cost.pdf",
       "height_mm": 94.0,
-      "sha256": "4676f7df77712e2ef35016e577e58ad9e28d6e0ae37a47592a54b4f1460e9ce1",
+      "sha256": "3ba1f5eed415197576bc0fc341b92ba3a60f6e7b7fc9afec60bc92628212083d",
       "width_mm": 160.0
     }
   ],
@@ -38,6 +42,7 @@
     "text": "#53697B"
   },
   "quality_sha256": "16abd2c44c2aced40f32af9bbd09a6d4d443b99100a47f0b8869d0393ebe5a24",
+  "route_helpers_sha256": "18ccca1381d6813ca725275bae270d1dfc0522d985d7b0494b9a275d8854f0a7",
   "schedule_sha256": "d7e21c0d52a01a0cd03fbad57526792166a2d817a661281ec14b72fc9be335a8",
   "study": "R1G3-exact-v1",
   "tables_sha256": {

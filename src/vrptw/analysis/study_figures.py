@@ -7,6 +7,7 @@ import csv
 import hashlib
 import json
 import math
+import warnings
 from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
 
@@ -26,6 +27,27 @@ SHARED = "#737D86"
 WIDTH_MM = 160
 EXAMPLE = "R1G3TUNE025020A01"
 QUALITY = Path("data/quality.csv")
+
+
+def figure_fonts():
+    """Keep Latin text and numbers in DejaVu Sans, with a CJK family for Chinese."""
+    from matplotlib import font_manager
+
+    fonts = ["DejaVu Sans"]
+    available = {entry.name for entry in font_manager.fontManager.ttflist}
+    for family in (
+        "Heiti SC",
+        "Noto Sans SC",
+        "WenQuanYi Zen Hei",
+        "Microsoft YaHei",
+        "SimHei",
+        "Noto Sans CJK SC",
+        "Arial Unicode MS",
+    ):
+        if family in available:
+            fonts.append(family)
+            break
+    return fonts
 
 
 def render(fig, name, dest, description):
@@ -67,7 +89,7 @@ def solved_by_time(plt, rows):
     start = min(1e-4, 10 ** math.floor(math.log10(min(raw_times))))
     fig, axes = plt.subplots(1, 4, figsize=(WIDTH_MM / 25.4, 60 / 25.4), sharey=True)
     fig.subplots_adjust(left=0.086, right=0.99, bottom=0.245, top=0.748, wspace=0.14)
-    axes[0].set_ylabel("Optimal proofs (of 20)", fontsize=8, color=INK)
+    axes[0].set_ylabel("累计证优数（共 20 例）", fontsize=8, color=INK)
     for n, ax in zip(SCALES, axes, strict=True):
         part = [r for r in rows if r["scale"] == n]
         require(len(part) == 20, "Wrong number of maps")
@@ -83,7 +105,7 @@ def solved_by_time(plt, rows):
         ax.grid(axis="y", color=GRID, lw=0.65)
         ax.axvline(budget, color=SHARED, lw=0.95, ls=(0, (1.2, 1.6)))
         panel = "abcd"[SCALES.index(n)]
-        ax.set_title(f"({panel})  n = {n}  ·  {budget} s", fontsize=8.3, pad=5, fontweight="bold")
+        ax.set_title(f"({panel}) {n} 位客户 · {budget} 秒", fontsize=8.5, pad=5)
         for label, title, color, ls in (
             ("routes", "IR", ROUTE, "-"),
             ("cp", "CP-SAT", CP, (0, (3, 1.3))),
@@ -125,7 +147,7 @@ def solved_by_time(plt, rows):
                 ms=4.5,
                 label="CP-SAT",
             ),
-            Line2D([], [], color=SHARED, lw=0.95, ls=(0, (1.2, 1.6)), label="Budget"),
+            Line2D([], [], color=SHARED, lw=0.95, ls=(0, (1.2, 1.6)), label="求解时限"),
         ],
         loc="upper center",
         frameon=False,
@@ -134,7 +156,9 @@ def solved_by_time(plt, rows):
         fontsize=8.5,
         bbox_to_anchor=(0.5, 1.02),
     )
-    fig.text(0.53, 0.025, "Solve time (seconds, log₁₀ scale)", ha="center", fontsize=8, color=INK)
+    fig.text(
+        0.53, 0.035, "求解时间（秒，以 10 为底的对数刻度）", ha="center", fontsize=8, color=INK
+    )
     return fig
 
 
@@ -162,7 +186,7 @@ def gap_comparison(plt, rows):
                 marked.append(i)
         top = max(30, 5 * math.ceil(max(limit) / 5))
         panel = "a" if n == 50 else "b"
-        ax.set_title(f"({panel})  n = {n}   ·   20 maps", fontsize=9, pad=6, fontweight="bold")
+        ax.set_title(f"({panel})  {n} 位客户  ·  {len(group)} 个实例", fontsize=9, pad=6)
         ax.set(xlim=(0.3, 20.7))
         ax.set_xticks([1, 5, 10, 15, 20])
         ax.set_ylim(-1.1, max(top + 1.1, ax.get_ylim()[1]))
@@ -184,15 +208,22 @@ def gap_comparison(plt, rows):
             color=INK,
             mfc="none",
         )
-    axes[0].set_ylabel("Share of CP-SAT distance (%)", color=INK, fontsize=8)
+    axes[0].set_ylabel("占 CP-SAT 可行距离的比例（%）", color=INK, fontsize=8)
     fig.legend(
         handles=[
             Line2D(
-                [], [], ls="none", marker="s", mfc="white", color=CP, ms=4.5, label="CP-SAT gap"
+                [],
+                [],
+                ls="none",
+                marker="s",
+                mfc="white",
+                color=CP,
+                ms=4.5,
+                label="CP-SAT 求解间隙",
             ),
-            Line2D([], [], ls="none", marker="o", color=ROUTE, ms=3.3, label="Reducible distance"),
+            Line2D([], [], ls="none", marker="o", color=ROUTE, ms=3.3, label="路线可缩短比例"),
             Line2D(
-                [], [], ls="none", marker="o", color=INK, mfc="none", ms=7, label="Clock affected"
+                [], [], ls="none", marker="o", color=INK, mfc="none", ms=7, label="计时受休眠影响"
             ),
         ],
         frameon=False,
@@ -202,7 +233,7 @@ def gap_comparison(plt, rows):
         fontsize=8,
         handlelength=1.0,
     )
-    fig.text(0.54, 0.028, "Map ID within scale", ha="center", fontsize=8, color=INK)
+    fig.text(0.54, 0.035, "组内实例编号", ha="center", fontsize=8, color=INK)
     return fig
 
 
@@ -306,11 +337,20 @@ def equal_cost(plt, root):
         ax.set_autoscale_on(False)
         ax.set_axis_off()
         ax.set_title(
-            f"{title}   ·   {len(vehicles)} vehicles   ·   {row['objective_int']} units",
-            pad=7,
-            fontsize=9,
+            f"{title}   ·   {len(vehicles)} 辆车   ·   总距离 {row['objective_int']} u",
+            pad=14.5,
+            fontsize=9.5,
             color=ink,
-            fontweight="bold",
+        )
+        ax.text(
+            0.5,
+            1,
+            f"{len(common)} 条共同路线 + {len(vehicles) - len(common)} 条独有路线",
+            transform=ax.transAxes,
+            ha="center",
+            va="bottom",
+            fontsize=8,
+            color=INK,
         )
         # Physical scale in coordinate units. The cost itself is rounded per arc.
         ax.plot([62, 72], [2, 2], ls="-", color=INK, marker="|", ms=4, lw=1, gid="scale-bar")
@@ -346,7 +386,15 @@ def equal_cost(plt, root):
         ax.scatter(
             *coords[0], s=62, marker="s", color=INK, ec="white", lw=1.2, zorder=5, gid="depot"
         )
-        _labels(ax, coords, vehicles, 8)
+        # Apply final print offsets (pt) after layout to keep unrelated labels fixed.
+        labels = _labels(ax, coords, vehicles, 8)
+        if row["algorithm"] == MAIN:
+            dx, dy = labels[8].get_position()
+            labels[8].set_position((dx, dy + 1.6))
+        else:
+            labels[10].set_position((9.5, -8.3))
+            dx, dy = labels[25].get_position()
+            labels[25].set_position((dx - 1.5, dy))
     fig.legend(
         handles=[
             Line2D(
@@ -358,15 +406,20 @@ def equal_cost(plt, root):
                 marker="o",
                 mfc="white",
                 ms=4,
-                label="Shared route",
             ),
-            Line2D([], [], color=INK, lw=1.5, marker=">", ms=5, label="Travel direction"),
-            Line2D([], [], color=INK, ls="none", marker="s", ms=5, label="Depot (35, 35)"),
+            Line2D([], [], color=ROUTE, lw=1.65, marker="o", ms=5, mec="white", mew=0.8),
+            Line2D([], [], color=CP, lw=1.65, marker="o", ms=5, mec="white", mew=0.8),
+            Line2D([], [], color=INK, lw=1.5, marker=">", ms=5),
+            Line2D([], [], color=INK, ls="none", marker="s", ms=5),
         ],
+        labels=["共同路线", "IR 独有路线", "CP-SAT 独有路线", "行驶方向", "仓库 (35, 35)"],
+        handlelength=2.35,
+        handletextpad=0.55,
+        columnspacing=1.7,
         loc="lower center",
-        bbox_to_anchor=(0.5, -0.006),
+        bbox_to_anchor=(0.5, -0.003),
         frameon=False,
-        ncol=3,
+        ncol=5,
         fontsize=8.5,
     )
     return fig
@@ -539,6 +592,8 @@ def main():
     parser.add_argument("--figures", type=Path, default=Path("report/figures/exact"))
     parser.add_argument("--tables", type=Path, default=Path("report/src/tables/exact"))
     args = parser.parse_args()
+    fonts = figure_fonts()
+    require(len(fonts) > 1, "请安装简体中文字体（例如 Noto Sans SC）后重新制图。")
     rows = read_cases(args.root)
     data = tables(rows, json.loads(PROTOCOL.read_text()))
     for table, content in data.items():
@@ -553,52 +608,56 @@ def main():
     parts = dict(fragments(data), inputs=input_table(), routes=route_table(args.root))
     for name, fragment in parts.items():
         (args.tables / ("r1g3_" + name + ".tex")).write_text(fragment)
-    with plt.rc_context(
-        {
-            "font.family": "DejaVu Sans",
-            "font.size": 8,
-            "text.color": INK,
-            "axes.titlecolor": INK,
-            "xtick.color": SHADOW,
-            "ytick.color": SHADOW,
-            "pdf.fonttype": 42,
-            "savefig.bbox": None,
-            "savefig.transparent": False,
-            "figure.facecolor": "white",
-            "axes.facecolor": "white",
-            "path.simplify": False,
-        }
-    ):
+    style = {
+        "font.family": fonts,
+        "font.size": 8,
+        "text.color": INK,
+        "axes.titlecolor": INK,
+        "xtick.color": SHADOW,
+        "ytick.color": SHADOW,
+        "pdf.fonttype": 42,
+        "savefig.bbox": None,
+        "savefig.transparent": False,
+        "figure.facecolor": "white",
+        "axes.facecolor": "white",
+        "path.simplify": False,
+    }
+    with warnings.catch_warnings(), plt.rc_context(style):
+        warnings.filterwarnings("error", message=r"Glyph .* missing from font")
         test = [r for r in rows if r["split"] == "test"]
         outputs = [
             render(
                 solved_by_time(plt, test),
                 "r1g3_proofs",
                 args.figures,
-                "Number proved optimal by time on a common base-10 scale. "
-                "All 20 maps per scale remain in the denominator, including censored runs.",
+                "各规模随时间累计证优的实例数。横轴为以 10 为底的对数刻度。"
+                "每组 20 例，未证优的实例保留在分母中。",
             ),
             render(
                 gap_comparison(plt, test),
                 "r1g3_gaps",
                 args.figures,
-                "CP-SAT gap and reducible distance, both divided by the CP-SAT incumbent. "
-                "All 50- and 100-customer tests in ID order. Rings mark UTC clock differences.",
+                "求解间隙和路线可缩短比例均以 CP-SAT 的可行距离为分母。"
+                "50 和 100 位客户两组按实例编号排列，外圈标记计时受休眠影响的运行。",
             ),
             render(
                 equal_cost(plt, args.root),
                 "r1g3_equal_cost",
                 args.figures,
-                f"{EXAMPLE}. Equal integer distance, different fleets. "
-                "Arrows follow recorded visits and depot returns on all changed legs. "
-                "Each shared dashed route has one arrow. Equal x/y scale, bars span 10 units.",
+                f"{EXAMPLE} 的两组最优路线总距离均为 584 u。灰色虚线表示 3 条共同路线。"
+                "蓝色实线表示 IR 的 3 条独有路线，橙色实线表示 CP-SAT 的 2 条独有路线。"
+                "箭头指示行驶方向。横纵轴等比例，1 u 为一个坐标单位，标尺长 10 u。",
             ),
         ]
     record = {
         "study": "R1G3-exact-v1",
         "matplotlib": matplotlib.__version__,
         "backend": matplotlib.get_backend(),
+        "font_families": fonts,
         "generator_sha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
+        "route_helpers_sha256": hashlib.sha256(
+            Path(__file__).with_name("exact_routes.py").read_bytes()
+        ).hexdigest(),
         "quality_sha256": quality_hash,
         "schedule_sha256": hashlib.sha256(SCHEDULE.read_bytes()).hexdigest(),
         "tables_sha256": {
@@ -612,7 +671,7 @@ def main():
         "outputs": outputs,
     }
     (args.figures / "r1g3_manifest.json").write_text(
-        json.dumps(record, indent=2, sort_keys=True) + "\n"
+        json.dumps(record, ensure_ascii=False, indent=2, sort_keys=True) + "\n"
     )
 
 

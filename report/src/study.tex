@@ -160,17 +160,19 @@
 
 \clearpage
 \section{同一距离可以对应不同车数}\label{sec:study:example}
-调参实例 \texttt{R1G3TUNE025020A01} 的最短总距离为 584。
-IR 用 6 辆车，CP-SAT 用 5 辆车。两种方案都已证优，三条共同路线合计 310，其余路线各合计 274。
+调参实例 \texttt{R1G3TUNE025020A01} 的最短总距离为 \(584\,\mathrm{u}\)。
+IR 用 6 辆车，CP-SAT 用 5 辆车，两种方案均已证优。
+3 条共同路线总长为 \(310\,\mathrm{u}\)，两组独有路线的总长均为 \(274\,\mathrm{u}\)。
 
 \begin{figure}[H]
 \centering
 \includegraphics[width=\linewidth,keepaspectratio]{exact/r1g3_equal_cost.pdf}
-\caption{同一实例的两组最优路线，箭头指示实际行驶方向}\label{fig:exact:routes}
+\caption{两种最优方案的共同路线（灰色虚线）与独有路线（彩色实线）}\label{fig:exact:routes}
 \end{figure}
-{\small\color{Muted}方块为仓库 $(35,35)$，数字为客户编号。灰色虚线和空心点表示共同路线，
-实线和实心点表示各自的不同路线。横纵轴等比例，标尺为 10 个坐标单位。
-交叉点不代表停靠，访问顺序见表~\ref{tab:exact:routes}。\par}
+{\small\color{Muted}方块为仓库，数字为客户编号，箭头指示行驶方向。交叉点不表示停靠。
+客户访问序列完全相同的路线计为共同路线，详见表~\ref{tab:exact:routes}。
+横纵轴等比例，标尺长 \(10\,\mathrm{u}\)，\(1\,\mathrm{u}\) 表示一个坐标单位。
+各段欧氏距离分别四舍五入取整后相加，得到总距离。\par}
 
 \begin{table}[H]
 \centering
@@ -178,7 +180,7 @@ IR 用 6 辆车，CP-SAT 用 5 辆车。两种方案都已证优，三条共同�
 \small
 \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}cclrrr@{}}
 \toprule
-IR 车号 & CP-SAT 车号 & 访问顺序 & 载重 & 回仓时刻 & 距离\\
+IR 车号 & CP-SAT 车号 & 访问顺序 & 载重 & 回仓时刻 & 距离（\(\mathrm{u}\)）\\
 \midrule
 \input{tables/exact/r1g3_routes}\\
 \bottomrule

@@ -9,10 +9,13 @@ from pathlib import Path
 import pytest
 
 from vrptw.analysis.study_figures import (
+    CP,
     EXAMPLE,
+    ROUTE,
     SCALES,
     WIDTH_MM,
     equal_cost,
+    figure_fonts,
     gap_comparison,
     input_table,
     route_table,
@@ -49,7 +52,11 @@ def test_scales_and_proofs_at_deadline():
     try:
         assert fig.get_figwidth() * 25.4 == pytest.approx(WIDTH_MM)
         assert len({a.get_xlim() for a in fig.axes}) == 1
+        assert "累计证优" in fig.axes[0].get_ylabel()
+        assert "对数刻度" in fig.texts[0].get_text()
+        assert [t.get_text() for t in fig.legends[0].texts] == ["IR", "CP-SAT", "求解时限"]
         for n, ax in zip(SCALES, fig.axes, strict=True):
+            assert f"{n} 位客户" in ax.get_title()
             assert ax.get_xscale() == "log"
             traces = {ln.get_label(): ln for ln in ax.lines if ln.get_label() in ("IR", "CP-SAT")}
             for name in ("IR", "CP-SAT"):
@@ -77,6 +84,13 @@ def test_gap_endpoints_use_the_same_denominator():
     fig = gap_comparison(plt, rows)
     try:
         assert len({a.get_ylim() for a in fig.axes}) == 1
+        assert "CP-SAT 可行距离" in fig.axes[0].get_ylabel()
+        assert fig.texts[0].get_text() == "组内实例编号"
+        assert [t.get_text() for t in fig.legends[0].texts] == [
+            "CP-SAT 求解间隙",
+            "路线可缩短比例",
+            "计时受休眠影响",
+        ]
         for ax in fig.axes:
             segments = ax.collections[0].get_segments()
             assert len(segments) == 20
@@ -147,7 +161,8 @@ def test_printed_route_directions_geometry_and_halos():
         if r["instance_id"] == EXAMPLE
     }
     common = set(runs["exact_dp"]) & set(runs["exact_cpsat"])
-    fig = equal_cost(plt, PUBLISHED)
+    with plt.rc_context({"font.family": figure_fonts()}):
+        fig = equal_cost(plt, PUBLISHED)
     try:
         fig.canvas.draw()
         assert len(common) == 3
@@ -177,5 +192,49 @@ def test_printed_route_directions_geometry_and_halos():
             assert len(halos) == len(common)
             assert all(tuple(a.get_facecolors()[0]) == to_rgba("white") for a in halos)
         assert max(scales) == pytest.approx(min(scales), rel=1e-10)
+    finally:
+        plt.close(fig)
+
+
+def test_route_legend_counts_units_and_customer_labels():
+    plt = pytest.importorskip("matplotlib.pyplot")
+    from matplotlib.text import Annotation
+
+    with plt.rc_context({"font.family": figure_fonts()}):
+        fig = equal_cost(plt, PUBLISHED)
+    try:
+        fig.canvas.draw()
+        legend = fig.legends[0]
+        keys = dict(zip((t.get_text() for t in legend.texts), legend.legend_handles, strict=True))
+        assert list(keys) == [
+            "共同路线",
+            "IR 独有路线",
+            "CP-SAT 独有路线",
+            "行驶方向",
+            "仓库 (35, 35)",
+        ]
+        assert keys["共同路线"].is_dashed()
+        for name, color in (("IR", ROUTE), ("CP-SAT", CP)):
+            sample = keys[f"{name} 独有路线"]
+            assert sample.get_color() == color and sample.get_linestyle() == "-"
+            assert sample.get_marker() == "o"
+        bounds = legend.get_window_extent()
+        assert 0 < bounds.x0 < bounds.x1 < fig.bbox.width
+        assert 0 < bounds.y0 < bounds.y1 < min(ax.bbox.y0 for ax in fig.axes)
+        for ax, fleet in zip(fig.axes, (6, 5), strict=True):
+            assert f"{fleet} 辆车" in ax.get_title() and "584 u" in ax.get_title()
+            text = {item.get_text() for item in ax.texts}
+            assert "10 u" in text
+            assert f"3 条共同路线 + {fleet - 3} 条独有路线" in text
+            labels = {int(t.get_text()): t for t in ax.texts if isinstance(t, Annotation)}
+            assert set(labels) == set(range(1, 26))
+            if fleet == 6:
+                assert labels[8].get_position()[1] > 9
+            else:
+                assert labels[25].get_position()[0] < -13
+                ten = labels[10]
+                x, y = ax.transData.transform(ten.xy)
+                box = ten.get_window_extent()
+                assert box.x0 > x and box.y1 < y
     finally:
         plt.close(fig)
