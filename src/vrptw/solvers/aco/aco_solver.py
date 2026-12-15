@@ -1,19 +1,24 @@
-"""蚁群算法（ACO）主求解器。
+"""Pure ACO with a shared construction policy and three reinforcement strategies."""
 
-核心参数与对照开关：
-- 每轮 num_ants=10 只蚂蚁根据距离启发式（beta）与信息素（alpha）抽样构造可行路线；
-- update_pheromone=True：按 evaporation_rate=0.2 蒸发并强化本轮最好路线；
-- update_pheromone=False（对照组）：保持固定等量信息素，
-  严格保留相同距离偏好、候选规则、种子与构造尝试预算。
-"""
-
-from __future__ import annotations
-
+from random import Random
+from time import perf_counter
 from typing import Any
 
-from vrptw.core.schema import Instance, SolveResult
+from vrptw.core.schema import (
+    Instance,
+    SolveResult,
+    SolveStatus,
+    StopReason,
+    TracePoint,
+    freeze_routes,
+)
 from vrptw.solvers.base import TraceCallback
 from vrptw.solvers.registry import register_solver
+
+from .config import ACOConfig
+from .construction import Solution, construct
+from .pheromone import PheromoneTable
+from .strategies import reinforce
 
 
 @register_solver("aco")
@@ -29,4 +34,79 @@ class ACOSolver:
         trace_callback: TraceCallback | None = None,
         start_time: float | None = None,
     ) -> SolveResult:
-        raise NotImplementedError("TODO: 实现 ACO 主算法及 fixed_uniform_pheromone 对照开关。")
+        start = perf_counter() if start_time is None else start_time
+        deadline = start + budget_sec
+        cfg = ACOConfig(**config)
+        table = PheromoneTable(
+            len(instance.nodes), cfg.initial_pheromone, cfg.evaporation_rate, cfg.update_pheromone
+        )
+        rng = Random(seed)
+        best: Solution | None = None
+        first_time = best_time = None
+        rounds = attempts = failures = interrupted = 0
+        reason = StopReason.TIME_LIMIT
+        scale = instance.quantization.scale_factor
+        while cfg.max_iterations is None or rounds < cfg.max_iterations:
+            current: Solution | None = None
+            for _ in range(cfg.num_ants):
+                if perf_counter() >= deadline:
+                    break
+                attempts += 1
+                try:
+                    sol = construct(instance, cfg, table, rng, deadline)
+                except TimeoutError:
+                    interrupted += 1
+                    break
+                if perf_counter() >= deadline:
+                    interrupted += 1
+                    break
+                if sol is None:
+                    failures += 1
+                    continue
+                if current is None or sol < current:
+                    current = sol
+                if best is None or sol[0] < best[0]:
+                    best_time = perf_counter() - start
+                    event = "first_feasible" if first_time is None else "improvement"
+                    if first_time is None:
+                        first_time = best_time
+                    if trace_callback:
+                        trace_callback(
+                            TracePoint(
+                                best_time,
+                                rounds + 1,
+                                sol[0],
+                                sol[0] / scale,
+                                len(sol[1]),
+                                freeze_routes(sol[1]),
+                                event,
+                            )
+                        )
+                if best is None or sol < best:
+                    best = sol
+            else:
+                reinforce(table, cfg, current, best)
+                rounds += 1
+                continue
+            break
+        else:
+            reason = StopReason.ITER_LIMIT
+        return SolveResult(
+            algorithm="aco",
+            variant=cfg.strategy,
+            status=SolveStatus.FEASIBLE if best else SolveStatus.UNKNOWN,
+            stop_reason=reason,
+            routes=best[1] if best else None,
+            objective_int=best[0] if best else None,
+            total_distance=best[0] / scale if best else None,
+            num_vehicles=len(best[1]) if best else None,
+            solve_time_sec=perf_counter() - start,
+            iterations=rounds,
+            metadata=dict(
+                attempts=attempts,
+                failures=failures,
+                interrupted=interrupted,
+                first_feasible_sec=first_time,
+                best_sec=best_time,
+            ),
+        )

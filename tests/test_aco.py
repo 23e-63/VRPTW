@@ -1,19 +1,97 @@
-"""蚁群算法（ACO）与信息素对照开关单元测试。"""
-
-from __future__ import annotations
+"""Independent small examples for construction, stopping and reinforcement."""
 
 import pytest
 
+from vrptw.core.schema import Customer, Instance, QuantizationSpec, SolveStatus, StopReason
+from vrptw.core.validator import validate_routes
+from vrptw.solvers.aco import ACOSolver, PheromoneTable
+from vrptw.solvers.aco.config import ACOConfig
+from vrptw.solvers.aco.strategies import reinforce
 
-def test_fixed_uniform_pheromone_never_mutates_table() -> None:
-    pytest.skip(
-        "TODO: 验证 PheromoneTable(update_enabled=False) 调用 update() 后全弧信息素保持初始正值。"
+
+def example(max_vehicles=2, deadline=9, demand=2):
+    return Instance(
+        "TEST",
+        2,
+        max_vehicles,
+        2,
+        QuantizationSpec(),
+        (
+            Customer(0, 0, 0, 0, 0, 0, deadline, 0),
+            Customer(1, 1, 2, 0, demand, 6, 6, 1),
+            Customer(2, 2, 2, 0, demand, 2, 5, 1),
+        ),
+        ((0, 2, 2), (2, 0, 0), (2, 0, 0)),
     )
 
 
-def test_pheromone_evaporation_and_best_route_reinforcement() -> None:
-    pytest.skip("TODO: 验证 evaporation_rate=0.2 蒸发系数与本轮最优路线弧的强化增量精确符合公式。")
+def test_fixed_uniform_pheromone_never_mutates_table():
+    table = PheromoneTable(3, update_enabled=False)
+    table.update([[1, 2]], 4)
+    assert all(table.get(i, j) == 1 for i in range(3) for j in range(3))
 
 
-def test_aco_seed_reproducibility() -> None:
-    pytest.skip("TODO: 验证相同种子与配置下 ACOSolver（正常模式与固定信息素模式）可完全复现。")
+def test_pheromone_evaporation_and_best_route_reinforcement():
+    table = PheromoneTable(3)
+    table.update([[1, 2]], 4)
+    assert [table.get(i, j) for i, j in [(0, 1), (1, 2), (2, 0), (0, 2)]] == [1.05] * 3 + [0.8]
+
+
+@pytest.mark.parametrize("strategy", ["ib_aco", "gb_aco", "mmas"])
+def test_reinforcement(strategy):
+    table = PheromoneTable(3)
+    cfg = ACOConfig(strategy=strategy)
+    for _ in range(80):
+        reinforce(table, cfg, (12, [[1, 2]]), (10, [[2, 1]]))
+    assert (table.get(0, 1) > table.get(0, 2)) == (strategy == "ib_aco")
+    if strategy == "mmas":
+        assert table.get(0, 1) == pytest.approx(0.025)
+        assert table.get(0, 2) == pytest.approx(0.5)
+
+
+@pytest.mark.parametrize("strategy", ["ib_aco", "gb_aco", "mmas"])
+@pytest.mark.parametrize("enabled", [True, False])
+def test_aco_seed_reproducibility(strategy, enabled):
+    inst = example(demand=1)
+    cfg = dict(strategy=strategy, max_iterations=5, update_pheromone=enabled, gamma=1)
+
+    def run():
+        events = []
+        res = ACOSolver().solve(inst, 10, 42, cfg, events.append)
+        assert res.stop_reason == StopReason.ITER_LIMIT and res.iterations == 5
+        assert res.metadata["attempts"] == 50
+        assert validate_routes(inst, res.routes, res.objective_int).is_feasible
+        assert res.objective_int == 4
+        assert events[0].event == "first_feasible"
+        assert all(
+            a.objective_int > b.objective_int for a, b in zip(events, events[1:], strict=False)
+        )
+        return res.routes, [(e.objective_int, e.iteration, e.routes) for e in events]
+
+    assert run() == run()
+
+
+def test_constraints_and_failure_budget():
+    solver = ACOSolver()
+    cfg = {"max_iterations": 2}
+    assert solver.solve(example(), 10, 1, cfg).objective_int == 8
+    for inst in [example(max_vehicles=1), example(deadline=8), example(demand=3)]:
+        res = solver.solve(inst, 10, 1, cfg)
+        assert res.status == SolveStatus.UNKNOWN and res.routes is None
+        assert res.metadata["failures"] == 20
+    assert solver.solve(example(), 0, 1, cfg).stop_reason == StopReason.TIME_LIMIT
+
+
+@pytest.mark.parametrize(
+    "config",
+    [
+        {"num_ants": 0},
+        {"evaporation_rate": 0},
+        {"alpha": -1},
+        {"strategy": "bad"},
+        {"gamma": float("nan")},
+    ],
+)
+def test_invalid(config):
+    with pytest.raises(ValueError):
+        ACOConfig(**config)

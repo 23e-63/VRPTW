@@ -1,13 +1,9 @@
-"""信息素矩阵管理（支持正常蒸发+本轮最优强化，以及对照用的固定等量信息素模式）。"""
-
-from __future__ import annotations
+"""Directed trails, including both depot arcs."""
 
 from vrptw.core.schema import Route
 
 
 class PheromoneTable:
-    """维护节点间信息素水平，并在对照模式下保持全弧等量不变。"""
-
     def __init__(
         self,
         num_nodes: int,
@@ -19,11 +15,32 @@ class PheromoneTable:
         self.initial_value = initial_value
         self.evaporation_rate = evaporation_rate
         self.update_enabled = update_enabled
+        self._values = [[initial_value] * num_nodes for _ in range(num_nodes)]
+        self._bounded = False
 
     def get(self, u: int, v: int) -> float:
-        """读取有向弧 (u, v) 当前信息素值。"""
-        raise NotImplementedError("TODO: 实现信息素读取。")
+        return self._values[u][v]
 
-    def update(self, best_routes: list[Route], best_objective_int: int) -> None:
-        """按 evaporation_rate 蒸发并强化本轮最优路线；update_enabled=False 时保持原值不变。"""
-        raise NotImplementedError("TODO: 实现信息素蒸发与本轮最优强化逻辑。")
+    def update(
+        self,
+        best_routes: list[Route],
+        best_objective_int: int,
+        bounds: tuple[float, float] | None = None,
+    ) -> None:
+        if not self.update_enabled:
+            return
+        lo, hi = bounds or (1e-12, float("inf"))
+        if bounds and not self._bounded:
+            self._values = [[hi] * self.num_nodes for _ in range(self.num_nodes)]
+            self._bounded = True
+        decay = 1 - self.evaporation_rate
+        delta = 1 / max(1, best_objective_int)
+        arcs = {
+            (u, v) for route in best_routes for u, v in zip([0, *route], [*route, 0], strict=True)
+        }
+        for i, row in enumerate(self._values):
+            for j, current in enumerate(row):
+                value = current * decay
+                if (i, j) in arcs:
+                    value += delta
+                row[j] = min(hi, max(lo, value))
