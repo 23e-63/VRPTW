@@ -1,0 +1,408 @@
+"""Reproducible, resumable ACO races. One immutable batch per map and stage."""
+
+import hashlib
+import json
+import math
+from dataclasses import asdict
+from datetime import datetime
+from itertools import product
+from pathlib import Path
+from random import Random
+from typing import Any
+
+from vrptw.analysis.aco_ranking import Row, cube, rank, select
+from vrptw.core.data_loader import sha256
+from vrptw.solvers.aco.config import ACOConfig
+
+from .audit import validate_batch_dir
+from .runner import inputs, run_experiment_batch
+
+PROTOCOL = Path("configs/protocol.json")
+SEARCH = Path("configs/tuning/aco_search.json")
+LOCK = Path("configs/aco_lock.json")
+
+
+def read(path: Path) -> Any:
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def save(path: Path, data: Any) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    text = json.dumps(data, allow_nan=False, indent=2, sort_keys=True) + "\n"
+    if path.exists():
+        if read(path) != data:
+            raise ValueError(f"Study artifact changed: {path}")
+        return
+    tmp = path.with_suffix(".partial")
+    tmp.write_text(text, encoding="utf-8")
+    tmp.replace(path)
+
+
+def lines(path: Path) -> list[Row]:
+    return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
+
+
+def name(cfg: ACOConfig) -> str:
+    def code(v: float) -> str:
+        return (
+            f"{round(v * 10):02}" if v * 10 == round(v * 10) else format(v, "g").replace(".", "p")
+        )
+
+    return (
+        f"{cfg.strategy}_a{code(cfg.alpha)}_b{code(cfg.beta)}"
+        f"_g{code(cfg.gamma)}_r{code(cfg.evaporation_rate)}"
+    )
+
+
+def expand(spec: Row) -> tuple[dict[str, Row], str]:
+    if (
+        type(spec["execution"]["order_seed"]) is not int
+        or spec["split"] != "tune"
+        or spec["scales"] != [25]
+        or spec["execution"]["num_threads"] != 1
+    ):
+        raise ValueError("Single-thread tuning requires tune/25")
+    fixed, grid = spec["fixed_params"], spec["search_space"]
+    if set(grid) != {"strategy", "alpha", "beta", "gamma", "evaporation_rate"}:
+        raise ValueError("Unexpected search axes")
+    default = ACOConfig(**fixed, **spec["baseline"])
+    if default != ACOConfig():
+        raise ValueError("Keep the project baseline")
+    candidates = {}
+    for values in product(*grid.values()):
+        cfg = ACOConfig(**fixed, **dict(zip(grid, values, strict=True)))
+        if name(cfg) in candidates:
+            raise ValueError("Duplicate candidate ID")
+        candidates[name(cfg)] = asdict(cfg)
+    if name(default) not in candidates or len(spec["stages"]) != 3:
+        raise ValueError("Missing baseline or stage")
+    n = len(candidates)
+    groups = len(grid["strategy"])
+    for i, stage in enumerate(spec["stages"]):
+        keep, seeds, budget = stage["keep"], stage["seeds"], stage["budget_sec"]
+        if not (
+            type(keep) is int
+            and 0 < keep <= n
+            and seeds
+            and len(seeds) == len(set(seeds))
+            and all(type(s) is int for s in seeds)
+            and 0 < budget < math.inf
+        ):
+            raise ValueError("Invalid stage budget, seeds or promotion count")
+        if (i == 0 and keep % groups) or (i == 1 and keep < groups + 1) or (i == 2 and keep != 1):
+            raise ValueError("Invalid strategy quota")
+        n = keep
+    sel = spec["selection"]
+    if (
+        sel["method"] != "paired_win_score"
+        or type(sel["bootstrap_seed"]) is not int
+        or type(sel["bootstrap_reps"]) is not int
+        or sel["bootstrap_reps"] < 1
+        or not 0 < sel["min_selection_frequency"] <= 1
+    ):
+        raise ValueError("Invalid selection policy")
+    return candidates, name(default)
+
+
+def promote(
+    ranking: list[Row], candidates: dict[str, Row], baseline: str, keep: int, first: bool
+) -> list[str]:
+    ordered = [row["variant"] for row in ranking]
+    groups = sorted({candidates[k]["strategy"] for k in ordered})
+    picked = [baseline]
+    for group in groups:
+        members = [k for k in ordered if candidates[k]["strategy"] == group]
+        if first:
+            quota = keep // len(groups) - int(baseline in members)
+            picked.extend([k for k in members if k != baseline][:quota])
+        elif members[0] != baseline:
+            picked.append(members[0])
+    return list(dict.fromkeys(picked + ordered))[:keep]
+
+
+def solver_hashes() -> dict[str, str]:
+    # A teammate may implement another algorithm between tuning and the main benchmark.
+    # Check the solver and common model independently of the rest of the repository.
+    root = Path(__file__).resolve().parents[1]
+    files = [p for folder in ("core", "solvers/aco") for p in (root / folder).glob("*.py")]
+    return {
+        p.relative_to(root).as_posix(): hashlib.sha256(
+            p.read_bytes().replace(b"\r\n", b"\n")
+        ).hexdigest()
+        for p in files
+    }
+
+
+def fingerprint() -> Row:
+    root = Path(__file__).resolve().parents[1]
+    return {
+        "protocol": sha256(PROTOCOL),
+        "source": {
+            str(p.relative_to(root)): sha256(p)
+            for p in root.rglob("*")
+            if p.suffix in (".py", ".cpp")
+        },
+    }
+
+
+def plan(spec: Row) -> Row:
+    candidates, baseline = expand(spec)
+    files = inputs(Path(spec["dataset"]), [25], spec.get("instances", []), split="tune")
+    count = len(candidates)
+    runs = 0
+    seconds = 0.0
+    for stage in spec["stages"]:
+        n = len(files) * count * len(stage["seeds"])
+        runs += n
+        seconds += n * stage["budget_sec"]
+        count = stage["keep"]
+    return dict(
+        baseline=baseline,
+        configurations=len(candidates),
+        runs=runs,
+        seconds=seconds,
+        dataset=sha256(Path(spec["dataset"])),
+        maps={i.instance_id: sha256(p) for p, i in files},
+        **fingerprint(),
+    )
+
+
+def checked(batch: Path, expected: Row) -> list[Row]:
+    meta = read(batch / "run_meta.json")
+    cfg = meta["config"]
+    if (
+        meta["source_sha256"] != expected["source"]
+        or meta["dataset_sha256"] != expected["dataset"]
+        or not validate_batch_dir(batch).passed
+    ):
+        raise ValueError(f"Batch fingerprint or route audit failed: {batch}")
+    rows = lines(batch / "runs.jsonl")
+    last: dict[str, int] = {}
+    for point in lines(batch / "traces.jsonl"):
+        key = point["run_id"]
+        if key in last and point["objective_int"] >= last[key]:
+            raise ValueError("Non-improving ACO trace")
+        last[key] = point["objective_int"]
+    for row in rows:
+        if (
+            row["algorithm"] != "aco"
+            or last.get(row["run_id"]) != row["objective_int"]
+            or row["stop_reason"] not in ("TIME_LIMIT", "ITER_LIMIT")
+            or row["budget_sec"] != cfg["time_budget_sec_by_scale"][str(row["scale"])]
+            or cfg["execution"]["stochastic_seeds"].index(row["seed"]) != row["repeat_idx"]
+        ):
+            raise ValueError("Run metadata mismatch")
+    return rows
+
+
+def batch_config(
+    dataset: str,
+    split: str,
+    scales: list[int],
+    maps: list[str],
+    seeds: list[int],
+    budgets: dict[int, float],
+    variants: dict[str, Row],
+    output: Path,
+) -> Row:
+    return dict(
+        experiment_name=f"{split}_aco",
+        dataset_config=dataset,
+        split=split,
+        output_root=str(output),
+        execution=dict(num_threads=1, stochastic_seeds=seeds),
+        scales=scales,
+        instances=maps,
+        time_budget_sec_by_scale=budgets,
+        solvers=[dict(algorithm="aco", variant=k, params=v) for k, v in variants.items()],
+    )
+
+
+def run_config(folder: Path, key: str, config: Row) -> Path:
+    import yaml
+
+    path = folder / "configs" / f"{key}.yaml"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    if path.exists() and yaml.safe_load(path.read_text(encoding="utf-8")) != config:
+        raise ValueError("Batch configuration changed")
+    if not path.exists():
+        path.write_text(yaml.safe_dump(config, sort_keys=False), encoding="utf-8")
+    return run_experiment_batch(path)
+
+
+def study(root: Path, spec: Row, *, through: int = 3, replay: bool = False) -> Row:
+    candidates, baseline = expand(spec)
+    info = plan(spec)
+    for key, value in (("study_config", spec), ("candidates", candidates), ("plan", info)):
+        save(root / f"{key}.json", value)
+    maps = sorted(info["maps"])
+    names = sorted(candidates)
+    rng = Random(spec["execution"]["order_seed"])
+    sel = spec["selection"]
+    for number, stage in enumerate(spec["stages"], 1):
+        folder = root / f"stage_{number}"
+        seeds = stage["seeds"]
+        order = maps.copy()
+        rng.shuffle(order)
+        rows = []
+        for pos, m in enumerate(order, 1):
+            shuffled = names.copy()
+            rng.shuffle(shuffled)
+            config = batch_config(
+                spec["dataset"],
+                "tune",
+                [25],
+                [m],
+                seeds,
+                {25: stage["budget_sec"]},
+                {k: candidates[k] for k in shuffled},
+                folder / "batches",
+            )
+            receipt = folder / "completed" / f"{m}.json"
+            if receipt.exists():
+                batch = folder / "batches" / read(receipt)["batch"]
+            elif replay:
+                raise ValueError(f"Incomplete stage {number}: {m}")
+            else:
+                print(f"Stage {number}: {pos}/{len(order)} {m}", flush=True)
+                batch = run_config(folder, m, config)
+            part = checked(batch, info)
+            meta = read(batch / "run_meta.json")
+            actual = meta["config"]
+            for entry in actual["solvers"]:
+                entry.pop("seeds")
+            if actual != json.loads(json.dumps(config)) or [
+                item["sha256"] for item in meta["inputs"]
+            ] != [info["maps"][m]]:
+                raise ValueError("Batch input or parameter mismatch")
+            cube(part, [m], names, seeds)
+            save(
+                receipt,
+                dict(
+                    batch=batch.name,
+                    hashes={
+                        f: sha256(batch / f)
+                        for f in ("run_meta.json", "runs.jsonl", "traces.jsonl")
+                    },
+                ),
+            )
+            rows.extend(part)
+        data = cube(rows, maps, names, seeds)
+        ranking = rank(
+            data,
+            names,
+            baseline,
+            reps=sel["bootstrap_reps"] if number == 3 else 0,
+            seed=sel["bootstrap_seed"],
+        )
+        save(folder / "ranking.json", ranking)
+        if number == 3:
+            result = select(ranking, baseline, sel["min_selection_frequency"])
+            save(root / "summary" / "selection.json", result)
+            save(root / "summary" / "selected_config.json", candidates[result["selected"]])
+            return result
+        names = promote(ranking, candidates, baseline, stage["keep"], number == 1)
+        save(folder / "promoted.json", names)
+        if through == number:
+            return {"promoted": names}
+    raise ValueError("Missing final stage")
+
+
+def new_root() -> Path:
+    return Path("results/tuning") / datetime.now().strftime("%Y%m%d_%H%M%S_%f_aco")
+
+
+def batches(folder: Path) -> list[Path]:
+    return [
+        folder / "batches" / read(f)["batch"] for f in sorted((folder / "completed").glob("*.json"))
+    ]
+
+
+def freeze(root: Path, dest: Path = LOCK) -> None:
+    spec = read(root / "study_config.json")
+    protocol = read(PROTOCOL)
+    sel = spec["selection"]
+    if (
+        spec["dataset"] != "data/dataset.yaml"
+        or len(read(root / "candidates.json")) != 72
+        or spec.get("instances")
+        or spec["stages"] != read(SEARCH)["stages"]
+        or spec["execution"]["order_seed"] != protocol["seeds"]["order"]
+        or len(read(root / "plan.json")["maps"]) != 50
+        or spec["stages"][-1]["seeds"] != protocol["seeds"]["tune"]
+        or spec["stages"][-1]["budget_sec"] != protocol["budget_sec"]["25"]
+        or sel["bootstrap_seed"] != protocol["seeds"]["bootstrap_tune"]
+        or sel["bootstrap_reps"] != protocol["bootstrap_reps"]
+        or sel["min_selection_frequency"] != protocol["stable_fraction"]
+    ):
+        raise ValueError("Only complete protocol-compliant studies can be frozen")
+    decision = study(root, spec, replay=True)
+    info = read(root / "plan.json")
+    final = batches(root / "stage_3")
+    save(
+        dest,
+        dict(
+            study=str(root),
+            study_hash=sha256(root / "study_config.json"),
+            version=protocol["version"],
+            solver_hashes=solver_hashes(),
+            dataset=info["dataset"],
+            **fingerprint(),
+            git_commit=read(final[0] / "run_meta.json")["git_commit"],
+            batches=[b.name for b in final],
+            decision=decision,
+            baseline=asdict(ACOConfig()),
+            params=read(root / "summary" / "selected_config.json"),
+            ranking=read(root / "stage_3" / "ranking.json"),
+            seeds=protocol["seeds"]["test"],
+            budgets=protocol["budget_sec"],
+        ),
+    )
+
+
+def locked(path: Path) -> Row:
+    lock = read(path)
+    protocol = read(PROTOCOL)
+    if (
+        lock["solver_hashes"] != solver_hashes()
+        or lock["protocol"] != sha256(PROTOCOL)
+        or lock["dataset"] != sha256(Path("data/dataset.yaml"))
+        or lock["baseline"] != asdict(ACOConfig())
+        or lock["seeds"] != protocol["seeds"]["test"]
+        or lock["budgets"] != protocol["budget_sec"]
+        or name(ACOConfig(**lock["params"])) != lock["decision"]["selected"]
+        or lock["decision"]
+        != select(lock["ranking"], name(ACOConfig()), protocol["stable_fraction"])
+        or any(
+            lock["params"][k] != v
+            for k, v in lock["baseline"].items()
+            if k not in {"strategy", "alpha", "beta", "gamma", "evaporation_rate"}
+        )
+    ):
+        raise ValueError("Frozen ACO study does not match current sources or protocol")
+    return dict(lock)
+
+
+def verify(path: Path) -> Path:
+    lock = locked(path)
+    budgets = {int(k): v for k, v in lock["budgets"].items()}
+    variants = {name(ACOConfig()): lock["baseline"], lock["decision"]["selected"]: lock["params"]}
+    folder = Path("results") / new_root().name
+    config = batch_config(
+        "data/dataset.yaml",
+        "test",
+        list(budgets),
+        [],
+        lock["seeds"],
+        budgets,
+        variants,
+        folder / "batches",
+    )
+    maps = inputs(Path("data/dataset.yaml"), list(budgets), [], split="test")
+    if any(sum(i.scale == n for _, i in maps) != 20 for n in budgets):
+        raise ValueError("Expected 20 test instances per scale")
+    batch = run_config(folder, "verification", config)
+    rows = checked(batch, fingerprint())
+    cube(rows, [i.instance_id for _, i in maps], list(variants), lock["seeds"])
+    save(folder / "lock.json", lock)
+    return batch
