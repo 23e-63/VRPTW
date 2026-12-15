@@ -193,11 +193,11 @@ def log_metadata(
             source_sha256={name: sha256(SOURCE_ROOT / name) for name in SOLVER_SOURCES},
             inputs=[
                 dict(
-                    path=str(
+                    path=(
                         case.path.relative_to(Path.cwd())
                         if case.path.is_relative_to(Path.cwd())
                         else case.path
-                    ),
+                    ).as_posix(),
                     sha256=case.sha256,
                 )
                 for case in cases
