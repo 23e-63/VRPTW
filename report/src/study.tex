@@ -4,21 +4,7 @@
 \usepackage{subfiles}
 \input{preamble}
 \hypersetup{pdftitle={带时间窗车辆路径问题的精确求解}}
-\setlength{\abovedisplayskip}{7pt}
-\setlength{\belowdisplayskip}{7pt}
-\setlength{\textfloatsep}{10pt}
-\setlength{\intextsep}{8pt}
-\setlength{\tabcolsep}{4pt}
-\renewcommand{\arraystretch}{1.15}
-\renewcommand{\studybreak}{\clearpage}
-\captionsetup{labelsep=quad,font=small,labelfont=bf,skip=5pt}
-\captionsetup[table]{position=top}
-\captionsetup[figure]{position=bottom}
-\setlength{\jot}{4pt}
-\ctexset{
-  section={format=\Large\bfseries,beforeskip=0pt,afterskip=10pt},
-  subsection={format=\normalsize\bfseries,beforeskip=10pt,afterskip=3pt}
-}
+\reportstandalone
 \begin{document}
 \raggedbottom
 \begin{center}
@@ -32,9 +18,9 @@
 \centering
 \includegraphics[width=\linewidth,keepaspectratio]{exact/r1g3_proofs.pdf}
 \caption{各规模在预定时限内累计证优的实例数}\label{fig:exact:time}
+\reportnote{每组 20 例，含未证优实例。横轴采用以 10 为底的对数刻度，竖直点线标出时限。
+实线和实心圆表示 IR，虚线和空心方框表示 CP-SAT。前两组的终点重合，实心圆位于空心方框内。}
 \end{figure}
-{\small 每组 20 例，含未证优实例。横轴采用以 10 为底的对数刻度，竖直点线标出时限。
-实线和实心圆表示 IR，虚线和空心方框表示 CP-SAT。前两组的终点重合，实心圆位于空心方框内。\par}
 
 \subsection*{两次冻结与测试解封}
 R1G3 数据集包括 50 个调参实例、80 个独立测试实例和 14 个完整的 Solomon 原题。
@@ -44,6 +30,7 @@ R1G3 数据集包括 50 个调参实例、80 个独立测试实例和 14 个完�
 \begin{table}[H]
 \centering
 \caption{数据与算法的冻结顺序及对应提交}\label{tab:exact:freeze}
+\small
 \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llp{8.6cm}@{}}
 \toprule
 阶段 & 提交 & 读者可复核的内容 \\
@@ -68,9 +55,9 @@ R1G3 数据集包括 50 个调参实例、80 个独立测试实例和 14 个完�
 由 $\ell\le O\le z$，以 $z$ 为基准，可将间隙 $G$ 分为路线可缩短的比例 $R$ 和下界可提高的比例 $G-R$。
 \begin{equation}\label{eq:exact:gaps}
 \begin{aligned}
- G &= \frac{z-\ell}{z},\\
- R &= \frac{z-O}{z},\\
- G-R &= \frac{O-\ell}{z}.
+ &G=\frac{z-\ell}{z},\\
+ &R=\frac{z-O}{z},\\
+ &G-R=\frac{O-\ell}{z}.
 \end{aligned}
 \end{equation}
 
@@ -78,9 +65,9 @@ R1G3 数据集包括 50 个调参实例、80 个独立测试实例和 14 个完�
 \centering
 \includegraphics[width=\linewidth,keepaspectratio]{exact/r1g3_gaps.pdf}
 \caption{50 与 100 客户测试实例的求解间隙和路线可缩短比例}\label{fig:exact:gaps}
+\reportnote{每组 20 例，按编号排列。方框表示 $G$，圆点表示 $R$，竖线长度为两者之差。
+外圈标出受休眠影响的计时。10、25 客户组两项均为零，见表~\ref{tab:exact:r1g3:times} 和表~\ref{tab:exact:r1g3:evidence}。}
 \end{figure}
-{\small 每组 20 例，按编号排列。方框表示 $G$，圆点表示 $R$，竖线长度为两者之差。
-外圈标出受休眠影响的计时。10、25 客户组两项均为零，见表~\ref{tab:exact:r1g3:times} 和表~\ref{tab:exact:r1g3:evidence}。\par}
 
 \subsection*{两例达到最优距离，CP-SAT 仍未独立证优}
 50 客户组的平均间隙为 9.72\%，平均可缩短比例为 2.04\%。
@@ -100,10 +87,9 @@ R1G3 数据集包括 50 个调参实例、80 个独立测试实例和 14 个完�
 \input{tables/exact/r1g3_clock}\\
 \bottomrule
 \end{tabular*}
+\reportnote{求解计时取自单调时钟，UTC 跨度包括系统暂停和调用开销。该差值不能直接换算成计算量。
+这三例的独立端都以限时可行结束。敏感性分析只替换假设情景中的可行值，全部原始记录不变。}
 \end{table}
-
-{\small 求解计时取自单调时钟，UTC 跨度包括系统暂停和调用开销。该差值不能直接换算成计算量。
-这三例的独立端都以限时可行结束。敏感性分析只替换假设情景中的可行值，全部原始记录不变。\par}
 
 \clearpage
 \section{原始百客题的逐例对照}\label{sec:study:standard}
@@ -123,10 +109,11 @@ R1G3 数据集包括 50 个调参实例、80 个独立测试实例和 14 个完�
 \input{tables/exact/r1g3_standard}\\
 \bottomrule
 \end{tabular*}
-\end{table}
-{\small 下界取结构界和两端可信下界中的最大值。
+\reportnote{下界取结构界和两端可信下界中的最大值。
 上界取两个求解器经审查的有效距离和公开复算值中的最小值。
-单证与双证分别表示一端与两端完成证明。联合区间的相对宽度为\par}
+单证与双证分别表示一端与两端完成证明。}
+\end{table}
+表~\ref{tab:study:standard} 中联合区间的相对宽度为
 \begin{equation}\label{eq:exact:width}
  W = \frac{U-L}{U}\times100\%.
 \end{equation}
@@ -147,11 +134,11 @@ IR 用 6 辆车，CP-SAT 用 5 辆车，两种方案均已证优。
 \centering
 \includegraphics[width=\linewidth,keepaspectratio]{exact/r1g3_equal_cost.pdf}
 \caption{两种最优方案的共同路线（虚线）与独有路线（实线）}\label{fig:exact:routes}
-\end{figure}
-{\small 方块表示仓库，数字为客户编号，箭头指示行驶方向。交叉点不表示停靠。
+\reportnote{方块表示仓库，数字为客户编号，箭头指示行驶方向。交叉点不表示停靠。
 共同路线的客户访问序列完全相同。实心圆和实心菱形分别标出 IR 和 CP-SAT 独有路线上的客户，详见表~\ref{tab:exact:routes}。
 横纵轴等比例，标尺长 \(10\,\mathrm{u}\)，\(1\,\mathrm{u}\) 表示一个坐标单位。
-各段欧氏距离分别四舍五入取整后相加，得到总距离。\par}
+各段欧氏距离分别四舍五入取整后相加，得到总距离。}
+\end{figure}
 
 \begin{table}[H]
 \centering
@@ -164,8 +151,8 @@ IR 车号 & CP-SAT 车号 & 访问顺序 & 载重 & 回仓时刻 & 距离（\(\m
 \input{tables/exact/r1g3_routes}\\
 \bottomrule
 \end{tabular*}
+\reportnote{车号栏的横线表示该方案未采用这条路线。以客户 15 为例，IR 的第 6 车下一站是客户 2，
+CP-SAT 的第 4 车下一站是客户 3。后者恰好满载。此例不计入独立测试。}
 \end{table}
-{\small 车号栏的横线表示该方案未采用这条路线。以客户 15 为例，IR 的第 6 车下一站是客户 2，
-CP-SAT 的第 4 车下一站是客户 3。后者恰好满载。此例不计入独立测试。\par}
 
 \end{document}

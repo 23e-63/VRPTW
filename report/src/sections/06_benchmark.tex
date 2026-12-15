@@ -19,10 +19,7 @@ IR 为自研整数路线搜索。每行 20 例，时间取中位数，间隙取�
 \input{\subfix{../tables/exact/r1g3_test}}\\
 \bottomrule
 \end{tabular*}
-\par\medskip
-\begin{minipage}{\linewidth}
-\small 终止时间含建模、初解和搜索。超时保留合法解，截断的时间无法反映完成证明所需的时间。
-\end{minipage}
+\reportnote{终止时间含建模、初解和搜索。超时保留合法解，截断的时间无法反映完成证明所需的时间。}
 \end{table}
 
 \subsection{同一张图上的两种比较}
@@ -30,8 +27,8 @@ IR 为自研整数路线搜索。每行 20 例，时间取中位数，间隙取�
 $\Delta$ 衡量 IR 相对 CP-SAT 的距离差。两端均有解时，按 $\Delta$ 为负、零、正分别给 IR 记 1、0.5、0 分。
 \begin{equation}\label{eq:exact:metrics}
 \begin{aligned}
- G &= \frac{z-\ell}{z},\\
- \Delta &= \frac{z_{\mathrm{IR}}-z_{\mathrm{CP}}}{z_{\mathrm{CP}}}.
+ &G=\frac{z-\ell}{z},\\
+ &\Delta=\frac{z_{\mathrm{IR}}-z_{\mathrm{CP}}}{z_{\mathrm{CP}}}.
 \end{aligned}
 \end{equation}
 
@@ -39,9 +36,9 @@ $\Delta$ 衡量 IR 相对 CP-SAT 的距离差。两端均有解时，按 $\Delta
 \centering
 \caption{证明的来源及 IR 相对 CP-SAT 的距离表现}\label{tab:exact:r1g3:evidence}
 \small
-\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrrrr@{}}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrrr>{$}r<{$}@{}}
 \toprule
-客户数 & 双证 & 仅 IR & 仅 CP & 未证 & 胜 & 平 & 负 & 相对差（\%）\\
+客户数 & 双证 & 仅 IR & 仅 CP & 未证 & 胜 & 平 & 负 & \multicolumn{1}{r@{}}{相对差（\%）}\\
 \midrule
 \input{\subfix{../tables/exact/r1g3_evidence}}\\
 \bottomrule

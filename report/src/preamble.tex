@@ -17,6 +17,25 @@
 \pagestyle{plain}
 \date{}
 
+% 合编稿、专项论文和章节预览共用图题、表题与公式行距。
+\captionsetup{position=auto,labelsep=quad,font=small,labelfont=bf,skip=5pt}
+\setlength{\jot}{4pt}
+% 在字号切换后设置间距，避免短行后的公式紧贴正文。
+\AddToHook{env/equation/begin}{%
+  \setlength{\abovedisplayskip}{7pt plus 2pt minus 1pt}%
+  \setlength{\belowdisplayskip}{\abovedisplayskip}%
+  \setlength{\abovedisplayshortskip}{\abovedisplayskip}%
+  \setlength{\belowdisplayshortskip}{\belowdisplayskip}%
+}
+
+% 置于图表环境内，说明与图表同页，并从版心左侧起排。
+\newcommand{\reportnote}[1]{%
+  \par\medskip
+  \begin{minipage}{\linewidth}
+    \small\noindent\ignorespaces#1\par
+  \end{minipage}%
+}
+
 % 算法环境中文标签
 \SetAlgorithmName{算法}{算法}{算法列表}
 \SetKwInput{KwIn}{输入}
@@ -25,17 +44,26 @@
 % 统一图片路径（兼容整篇编译与单模块独立预览）
 \graphicspath{{../figures/}{../../figures/}}
 
-% The standalone study can break between topics without forcing pages in the team draft.
+% 专项论文和独立章节预览采用同一版式，合编时由主文档自然分页。
 \newcommand{\studybreak}{}
+\newcommand{\reportstandalone}{%
+  \renewcommand{\studybreak}{\clearpage}%
+  \setlength{\textfloatsep}{10pt}%
+  \setlength{\intextsep}{8pt}%
+  \setlength{\tabcolsep}{4pt}%
+  \renewcommand{\arraystretch}{1.15}%
+  \ctexset{
+    section={format=\Large\bfseries,beforeskip=0pt,afterskip=10pt},
+    subsection={format=\normalsize\bfseries,beforeskip=10pt,afterskip=3pt}
+  }%
+}
 
 % 单模块独立预览顶部提示（仅在单独编译 sections/*.tex 时显示）
 \newcommand{\subfilepreviewheader}[2]{%
   \ifSubfilesClassLoaded{%
-    \begin{center}
-      {\Large\bfseries #1（单模块预览）}\\[4pt]
-      {\small 负责成员：#2}
-    \end{center}
-    \vspace{4pt}\hrule\vspace{10pt}
+    \reportstandalone
+    {\small\noindent #1（单模块预览）\hfill 负责成员\quad #2\par}
+    \medskip
   }{}%
 }
 

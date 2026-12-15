@@ -17,8 +17,8 @@ HiGHS 提供候选价格与可行组合，证明用整数重新计算。十客�
 以 $j$ 为首客的路线共用修正量 $\delta_j$。约化成本及修正量满足
 \begin{equation}\label{eq:exact:pricing}
 \begin{aligned}
- g_r &= Dc_r-\sum_{i\in V(r)}P_i-\lambda+\sum_A F_A h_{Ar},\\
- \delta_j &\le \min\bigl(\{0\}\cup\{g_r:r\in\mathcal R,\ j(r)=j\}\bigr).
+ &g_r=Dc_r-\sum_{i\in V(r)}P_i-\lambda+\sum_A F_A h_{Ar},\\
+ &\delta_j\le\min\bigl(\{0\}\cup\{g_r:r\in\mathcal R,\ j(r)=j\}\bigr).
 \end{aligned}
 \end{equation}
 
@@ -26,8 +26,8 @@ HiGHS 提供候选价格与可行组合，证明用整数重新计算。十客�
 令 $\mathcal K=\{K_{\min},\ldots,K_{\max}\}$。记车辆价的最小贡献为 $\Lambda$，缩放后的下界为 $B$。
 \begin{equation}\label{eq:exact:bound}
 \begin{aligned}
- \Lambda &= \min_{k\in\mathcal K} k\lambda,\\
- B &= \sum_{i\in V}P_i-\sum_A F_A+\Lambda+\sum_{j\in V}\delta_j.
+ &\Lambda=\min_{k\in\mathcal K} k\lambda,\\
+ &B=\sum_{i\in V}P_i-\sum_A F_A+\Lambda+\sum_{j\in V}\delta_j.
 \end{aligned}
 \end{equation}
 任取总成本为 $C$ 的可行路线集 $\mathcal S$，记其首客集合为 $J$，未触发的三元组集合为 $\mathcal U$。
@@ -61,11 +61,11 @@ HiGHS 提供候选价格与可行组合，证明用整数重新计算。十客�
 $(i,j)$。模型禁止自环，最小化所选弧的总距离。每位客户恰有一条入弧和一条出弧，
 仓库的出弧数与入弧数均等于用车数 $k$。
 \begin{equation}\label{eq:exact:arcs}
-\begin{alignedat}{2}
- \min_{x}\quad &\sum_{i\in V_0}\sum_{j\in V_0\setminus\{i\}} d_{ij}x_{ij} \\
- \text{约束}\quad &\sum_{i\in V_0\setminus\{j\}}x_{ij}=1, &\qquad& j\in V,\\
- &\sum_{j\in V_0\setminus\{i\}}x_{ij}=1, && i\in V,\\
- &\sum_{j\in V}x_{0j}=\sum_{i\in V}x_{i0}=k, && k\in\mathcal K.
+\begin{alignedat}{3}
+ &\!\min_{x} &\quad& \!\sum\nolimits_{i\in V_0}\sum\nolimits_{j\in V_0\setminus\{i\}} d_{ij}x_{ij} \\
+ &\text{约束} && \!\sum\nolimits_{i\in V_0\setminus\{j\}}x_{ij}=1, &\qquad& j\in V,\\
+ &&& \!\sum\nolimits_{j\in V_0\setminus\{i\}}x_{ij}=1, && i\in V,\\
+ &&& \!\sum\nolimits_{j\in V}x_{0j}=\sum\nolimits_{i\in V}x_{i0}=k, && k\in\mathcal K.
 \end{alignedat}
 \end{equation}
 多回路约束排除脱离仓库的子回路。对客户 $j$，服务开始时刻 $t_j$ 和服务后的累计送货量 $y_j$
@@ -73,12 +73,12 @@ $(i,j)$。模型禁止自环，最小化所选弧的总距离。每位客户恰�
 每次出发均取 $t_0=a_0$、$y_0=0$。选中的弧满足
 \begin{equation}\label{eq:exact:resources}
 \begin{alignedat}{2}
- x_{ij}=1 &\ \Longrightarrow\
+ &x_{ij}=1\ \Longrightarrow\
  \begin{cases}
   t_j\ge t_i+s_i+d_{ij},\\
   y_j=y_i+q_j,
  \end{cases} &\qquad& j\in V,\\
- x_{i0}=1 &\ \Longrightarrow\ t_i+s_i+d_{i0}\le b_0, && i\in V.
+ &x_{i0}=1\ \Longrightarrow\ t_i+s_i+d_{i0}\le b_0, && i\in V.
 \end{alignedat}
 \end{equation}
 回仓只检验时限，不把返程时刻传回出发变量。任一合法路线都可按最早排程赋值，

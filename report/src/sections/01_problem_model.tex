@@ -13,9 +13,9 @@
 路线成本 $c_r$ 为有向弧序列 $E(r)$ 的总长度，包含出仓和回仓两段。
 \begin{equation}\label{eq:model:metric}
 \begin{aligned}
- d_{ij} &= \left\lfloor \sqrt{(X_i-X_j)^2+(Y_i-Y_j)^2}+\tfrac12\right\rfloor,\\
- \tau_{ij} &= d_{ij},\\
- c_r &= \sum_{(i,j)\in E(r)} d_{ij}.
+ &d_{ij}=\left\lfloor \sqrt{(X_i-X_j)^2+(Y_i-Y_j)^2}+\tfrac12\right\rfloor,\\
+ &\tau_{ij}=d_{ij},\\
+ &c_r=\sum_{(i,j)\in E(r)} d_{ij}.
 \end{aligned}
 \end{equation}
 
@@ -38,17 +38,17 @@
 用车数受总需求和可用车辆数 $K$ 限制。由于每条路线至少服务一人，用车数也不超过 $n$。
 \begin{equation}\label{eq:model:limits}
 \begin{aligned}
- K_{\min} &= \left\lceil\frac{\sum_{i\in V} q_i}{Q}\right\rceil,\\
- K_{\max} &= \min(n,K).
+ &K_{\min}=\left\lceil\frac{\sum_{i\in V} q_i}{Q}\right\rceil,\\
+ &K_{\max}=\min(n,K).
 \end{aligned}
 \end{equation}
 在车数上下界内选取路线，使每位客户恰好由一条路线服务，得到集合划分模型。
 \begin{equation}\label{eq:model:obj}
-\begin{alignedat}{2}
- \min_{z}\quad & \sum_{r\in\mathcal R} c_r z_r \\
- \text{约束}\quad & \sum_{r:\,i\in V(r)} z_r=1, &\qquad& i\in V,\\
- & K_{\min}\le \sum_{r\in\mathcal R}z_r\le K_{\max},\\
- & z_r\in\{0,1\}, && r\in\mathcal R.
+\begin{alignedat}{3}
+ &\!\min_{z} &\quad& \!\sum\nolimits_{r\in\mathcal R} c_r z_r \\
+ &\text{约束} && \!\sum\nolimits_{r:\,i\in V(r)} z_r=1, &\qquad& i\in V,\\
+ &&& K_{\min}\le \sum\nolimits_{r\in\mathcal R}z_r\le K_{\max},\\
+ &&& z_r\in\{0,1\}, && r\in\mathcal R.
 \end{alignedat}
 \end{equation}
 
@@ -62,9 +62,9 @@
 服务与返程时间。开窗时刻从满足要求的整数中等概率抽取。
 \begin{equation}\label{eq:model:window}
 \begin{aligned}
- a_i &\sim \operatorname{Unif}\{d,d+1,\ldots,160-d\},\\
- b_i &= a_i+60,\\
- b_i+10+d &\le 230.
+ &a_i\sim\operatorname{Unif}\{d,d+1,\ldots,160-d\},\\
+ &b_i=a_i+60,\\
+ &b_i+10+d\le 230.
 \end{aligned}
 \end{equation}
 窗宽固定为 60，开窗时刻随客户变化。窗宽在单客可用服务时域中所占比例为
@@ -85,10 +85,9 @@ $60/(220-2d)$，随仓距增加。百客测试层的平均比例为 0.369，原�
 \input{\subfix{../tables/exact/r1g3_inputs}}\\
 \bottomrule
 \end{tabular*}
+\reportnote{距离逐弧取整。双客可行率指单车能按序服务并按时回仓的有序客户对占比。
+25 客户测试组共 12,000 对，其中 7,150 对可行。总需求与 $Q$ 之比按图取均值。}
 \end{table}
-
-{\small 距离逐弧取整。双客可行率指单车能按序服务并按时回仓的有序客户对占比。
-25 客户测试组共 12,000 对，其中 7,150 对可行。总需求与 $Q$ 之比按图取均值。\par}
 
 \subsection{容量选择和可行性检查}
 独立预试在每个规模生成 6 张图，将容量 200、150、100 与不限制容量的情形配对。
