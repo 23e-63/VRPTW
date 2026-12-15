@@ -4,7 +4,7 @@
     "DejaVu Sans",
     "Heiti SC"
   ],
-  "generator_sha256": "c4e0bb45c6cf91c087b23918890a1499c6e69725035578d21340739e795d997b",
+  "generator_sha256": "6a811662ff1e68c0e718d6e1f3dfca4cdae5ff9679402b395b3b5a9239752aa9",
   "inputs_sha256": {
     "paired.csv": "b428d4702cc6f5d0218448a74075cec91d3676901f73afe7cf16bec8c44753db",
     "test/checksums.json": "714db38d58e71347e499a45b2fad6575b84befb081a5506b72fda54d32d4e6c8",
@@ -16,30 +16,31 @@
       "description": "各规模随时间累计证优的实例数。横轴为以 10 为底的对数刻度。每组 20 例，未证优的实例保留在分母中。",
       "file": "r1g3_proofs.pdf",
       "height_mm": 60.0,
-      "sha256": "ab492523ba2f9651d60300d55469615b9d796df29b26834dc525c3f284579c1a",
+      "sha256": "dedbe0dbe954f4865ac10d00611f51b761b4652df0da307d8f2482a0e8a34d11",
       "width_mm": 160.0
     },
     {
       "description": "求解间隙和路线可缩短比例均以 CP-SAT 的可行距离为分母。50 和 100 位客户两组按实例编号排列，外圈标记计时受休眠影响的运行。",
       "file": "r1g3_gaps.pdf",
       "height_mm": 71.0,
-      "sha256": "d4055b9ca951c150f64683318e646368b62cc313c213f1685c20451e6335bbb9",
+      "sha256": "95b9eafb91e0b659b0ac7d397b830bb983939d759c68ca87eeea6277a4677042",
       "width_mm": 160.0
     },
     {
-      "description": "R1G3TUNE025020A01 的两组最优路线总距离均为 584 u。灰色虚线表示 3 条共同路线。蓝色实线表示 IR 的 3 条独有路线，橙色实线表示 CP-SAT 的 2 条独有路线。箭头指示行驶方向。横纵轴等比例，1 u 为一个坐标单位，标尺长 10 u。",
+      "description": "R1G3TUNE025020A01 的两组最优路线总距离均为 584 u。灰色虚线表示 3 条共同路线。实线上的实心圆表示 IR 的 3 条独有路线，实心菱形表示 CP-SAT 的 2 条独有路线。箭头指示行驶方向。横纵轴等比例，1 u 为一个坐标单位，标尺长 10 u。",
       "file": "r1g3_equal_cost.pdf",
       "height_mm": 94.0,
-      "sha256": "3ba1f5eed415197576bc0fc341b92ba3a60f6e7b7fc9afec60bc92628212083d",
+      "sha256": "09c8238438090310287645dcfd2e16d8549d2acfc828f805a9e01bac3106f696",
       "width_mm": 160.0
     }
   ],
   "palette": {
-    "cp": "#A64110",
-    "ink": "#153047",
-    "ir": "#004979",
-    "shared": "#737D86",
-    "text": "#53697B"
+    "cp": "#000000",
+    "grid": "#D9D9D9",
+    "ink": "#000000",
+    "ir": "#000000",
+    "shared": "#666666",
+    "text": "#000000"
   },
   "quality_sha256": "16abd2c44c2aced40f32af9bbd09a6d4d443b99100a47f0b8869d0393ebe5a24",
   "route_helpers_sha256": "18ccca1381d6813ca725275bae270d1dfc0522d985d7b0494b9a275d8854f0a7",

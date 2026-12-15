@@ -28,15 +28,15 @@
 
 - 证优曲线为阶梯函数。横轴按秒使用以 10 为底的对数刻度，四个面板共享轴范围。每组 20 张图，累计计入预算内返回且审核通过的最优证明。所有计时均为正数，缺失或非正时间会终止制图。IR 四层均到达 20，CP-SAT 在前两层到达 20，在后两层为 0。见 [逐次记录](../../results/published/exact/test/runs.csv) 和 [分层表](../../results/published/exact/solvers.csv)。
 - 距离图按规模内的原始编号排序。设独立端可行值和下界为 $z$ 和 $\ell$，全局最优值为 $O$。方框为 $100(z-\ell)/z$，圆点为 $100(z-O)/z$。连线仅表示二者之差。10 和 25 客户各 20 张图的两项均为零，图中仅绘制有差异的两个大规模层。50 客户组均值为 9.72% 和 2.04%，100 客户组为 19.69% 和 6.39%。缺少证明或上下界不一致时拒绝出图。详见 [逐例表](../../results/published/exact/paired.csv) 和 [计时审查](../../docs/decisions/validation.md)。
-- 路线图按完整客户访问序列识别共同路线。灰色虚线和空心点表示两种方案共有的 3 条路线，每条有一个方向箭头。彩色实线和实心点表示各自的独有路线，逐段标出方向，含出发和回仓。IR 的 6 辆车执行 3 条共同路线和 3 条蓝色独有路线，CP-SAT 的 5 辆车执行 3 条共同路线和 2 条橙色独有路线。左右图分别有 16 和 15 个实线箭头，加上 6 个灰色箭头，共 37 个。见 [调参区路线](../../results/published/exact/tune/runs.csv) 与 [独有路线逐车值](../../docs/decisions/validation.md)。
+- 路线图按完整客户访问序列识别共同路线。灰色虚线和空心圆表示两种方案共有的 3 条路线，每条有一个方向箭头。黑色实线表示各自的独有路线，逐段标出方向，含出发和回仓。左图 IR 使用 6 辆车，3 条独有路线用实心圆标注客户。右图 CP-SAT 使用 5 辆车，2 条独有路线用实心菱形标注客户。左右图分别有 16 和 15 个实线箭头，加上 6 个灰色箭头，共 37 个。见 [调参区路线](../../results/published/exact/tune/runs.csv) 与 [独有路线逐车值](../../docs/decisions/validation.md)。
 - 数字是客户编号，交叉点不表示停靠。仓库用方块表示，仓库和客户均有白色描边或白底外圈。两图固定相同坐标范围，关闭自动缩放，使用 `set_aspect("equal", adjustable="box")`，排版时保留 `keepaspectratio`。标尺和总距离采用同一单位，1 u 为一个坐标单位，标尺长 10 u。各段欧氏距离分别四舍五入取整后累加，两种方案均为 584 u。仅微调左图 8、右图 10 与 25 的文字位置，节点坐标保持原值。
 
 ### 输出与软件
 
-本组面向中文 A4 论文，图题、图例、坐标轴说明和图注统一使用中文。保留算法缩写 IR、CP-SAT，分图标记 (a) 等以及单位符号 u。图宽 160 mm，图高依次为 60、71、94 mm。采用 Matplotlib 3.11.2 的 Agg 后端、白底矢量 PDF 和嵌入的 TrueType 字体。IR 用 `#004979`，CP-SAT 用 `#A64110`，共同路线用 1.15 pt 的 `#737D86` 灰色虚线。[输出清单](exact/r1g3_manifest.json) 记录输入、绘图代码、三张图及六份表格片段的 SHA-256，以及字体、版本、尺寸和色值。
+本组面向中文 A4 论文，图题、图例、坐标轴说明和图注统一使用中文。保留算法缩写 IR、CP-SAT，分图标记 (a) 等以及单位符号 u。图宽 160 mm，图高依次为 60、71、94 mm。采用 Matplotlib 3.11.2 的 Agg 后端、白底矢量 PDF 和嵌入的 TrueType 字体。文字和主数据线均为纯黑。共同路线、时限和间隙连接线使用深灰色 `#666666`，水平参考线使用浅灰色 `#D9D9D9`。图 1 以实线和实心圆表示 IR，以虚线和空心方框表示 CP-SAT。[输出清单](exact/r1g3_manifest.json) 记录输入、绘图代码、三张图及六份表格片段的 SHA-256，以及字体、版本、尺寸和色值。
 
 执行 `make report-study` 直接使用已嵌入字形的定稿图。只有重新绘制时才需要本机中文字体。本次使用 DejaVu Sans 排印数字和拉丁字母，用 Heiti SC 排印中文。`make study-figures` 也支持 Noto Sans SC、文泉驿正黑等简体中文字体。找不到受支持的中文字体或遇到缺字会中止制图。更换字体后请复核分图标题、图例和坐标标签的留白。
 
-使用 Scientific Agent Skills 的 `scientific-visualization` 与 `matplotlib` 流程。用 `palette_audit.py` 检查白底对比度，四种主要图形色最低为 4.194∶1，常规文字色最低为 5.715∶1。主要图形色的两两灰阶亮度差最小为 10.778（CIE L*）。同时用线型、点形、分面和直接标注区分内容。通过 `image_metadata.py` 和 PDF 对象检查确认三图尺寸、字体嵌入和无位图图层，并检查成稿及灰度渲染。这些检查只辅助人工阅读，不构成期刊或无障碍认证。
+使用 Scientific Agent Skills 的 `scientific-visualization` 与 `matplotlib` 流程。用 `palette_audit.py` 检查白底对比度，黑色文字和主数据线为 21∶1，深灰色线为 5.742∶1。黑色与深灰色的亮度差为 43.192（CIE L*）。用 `image_metadata.py` 和 PDF 对象检查确认三图尺寸、字体嵌入和无位图图层，并检查整页渲染。这些检查只辅助人工阅读，不构成期刊或无障碍认证。
 
 绘图方法参考 Kassis, T., Agarwal, V., He, Y., Patel, D., & Brueckner, A. M. (2026). [Scientific Agent Skills: A Library of Procedural Knowledge for Research Agents](https://arxiv.org/abs/2609.00065). arXiv:2609.00065，核对版本为 2026-09-02 的 v2。

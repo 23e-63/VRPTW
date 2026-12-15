@@ -99,7 +99,9 @@ $y_j$ 是服务后累计送货量。每次出发均取 $t_0=a_0$、$y_0=0$。
 调参、测试、标准组种子依次为 142、42、242，排程种子为 7301。CP-SAT 绝对和相对间隙阈值均为零。
 
 {\small Apple M6（12 核，32 GiB），macOS 27，Python 3.13.18，Clang 21，
-HiGHS 1.13.1，OR-Tools 9.15.6755。时间包含建模、初解与搜索，另计离线复核。\par}
+HiGHS 1.13.1，OR-Tools 9.15.6755。时间包含建模、初解与搜索，另计离线复核。
+制图使用 Matplotlib 3.11.2，图表审查参考
+\href{https://arxiv.org/abs/2609.00065}{Kassis 等的 Scientific Agent Skills}。\par}
 
 {\small 在项目根目录运行 \texttt{make verify-data study-audit study-review} 可复核本批数据和证明。
 逐例结果见 \texttt{results/published/exact/paired.csv}，各分区另存路线和逐车回放记录。\par}

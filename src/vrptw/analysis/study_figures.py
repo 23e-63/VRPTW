@@ -18,12 +18,9 @@ from vrptw.experiment.study_review import MAIN, require
 from .exact_routes import _labels, _vehicles
 from .study_summary import SCALES, read_cases, tables
 
-INK = "#153047"
-SHADOW = "#53697B"
-GRID = "#D3DFE5"
-ROUTE = "#004979"
-CP = "#A64110"
-SHARED = "#737D86"
+INK = "#000000"
+GRID = "#D9D9D9"
+SHARED = "#666666"
 WIDTH_MM = 160
 EXAMPLE = "R1G3TUNE025020A01"
 QUALITY = Path("data/quality.csv")
@@ -106,9 +103,9 @@ def solved_by_time(plt, rows):
         ax.axvline(budget, color=SHARED, lw=0.95, ls=(0, (1.2, 1.6)))
         panel = "abcd"[SCALES.index(n)]
         ax.set_title(f"({panel}) {n} 位客户 · {budget} 秒", fontsize=8.5, pad=5)
-        for label, title, color, ls in (
-            ("routes", "IR", ROUTE, "-"),
-            ("cp", "CP-SAT", CP, (0, (3, 1.3))),
+        for label, title, ls in (
+            ("routes", "IR", "-"),
+            ("cp", "CP-SAT", (0, (3, 1.3))),
         ):
             times = sorted(
                 r[label + "_solve_time_sec"] for r in part if r[label + "_status"] == "OPTIMAL"
@@ -121,25 +118,25 @@ def solved_by_time(plt, rows):
                 lw=1.45,
                 ls=ls,
                 label=title,
-                color=color,
+                color=INK,
             )
             ax.plot(
                 budget,
                 len(times),
                 marker="o" if label == "routes" else "s",
                 ms=3.1 if label == "routes" else 5.4,
-                mec=color,
-                mfc=color if label == "routes" else "none",
+                mec=INK,
+                mfc=INK if label == "routes" else "none",
                 mew=0.85,
-                color=color,
+                color=INK,
             )
     fig.legend(
         handles=[
-            Line2D([], [], color=ROUTE, lw=1.45, marker="o", ms=3.1, label="IR"),
+            Line2D([], [], color=INK, lw=1.45, marker="o", ms=3.1, label="IR"),
             Line2D(
                 [],
                 [],
-                color=CP,
+                color=INK,
                 lw=1.45,
                 ls=(0, (3, 1.3)),
                 marker="s",
@@ -196,8 +193,8 @@ def gap_comparison(plt, rows):
         ax.spines[:].set_visible(False)
         ax.tick_params(length=0, pad=4)
         ax.vlines(x, attainable, limit, lw=1.05, color=SHARED)
-        ax.plot(x, limit, ls="none", marker="s", ms=4.5, color=CP, mfc="white", mew=1.1)
-        ax.plot(x, attainable, ls="none", marker="o", ms=3.3, color=ROUTE)
+        ax.plot(x, limit, ls="none", marker="s", ms=4.5, color=INK, mfc="white", mew=1.1)
+        ax.plot(x, attainable, ls="none", marker="o", ms=3.3, color=INK)
         ax.plot(
             marked,
             [limit[i - 1] for i in marked],
@@ -217,11 +214,11 @@ def gap_comparison(plt, rows):
                 ls="none",
                 marker="s",
                 mfc="white",
-                color=CP,
+                color=INK,
                 ms=4.5,
                 label="CP-SAT 求解间隙",
             ),
-            Line2D([], [], ls="none", marker="o", color=ROUTE, ms=3.3, label="路线可缩短比例"),
+            Line2D([], [], ls="none", marker="o", color=INK, ms=3.3, label="路线可缩短比例"),
             Line2D(
                 [], [], ls="none", marker="o", color=INK, mfc="none", ms=7, label="计时受休眠影响"
             ),
@@ -237,7 +234,7 @@ def gap_comparison(plt, rows):
     return fig
 
 
-def _route_directions(ax, coords, vehicles, common, ink):
+def _route_directions(ax, coords, vehicles, common):
     """Place arrowheads on the actual directed arcs, clear of nodes and junctions."""
     from matplotlib.markers import MarkerStyle
     from matplotlib.path import Path as MarkerPath
@@ -294,7 +291,7 @@ def _route_directions(ax, coords, vehicles, common, ink):
                 (1 - t) * coords[i][1] + t * coords[j][1],
                 marker=MarkerStyle(head, transform=rotation),
                 ms=5.9 if shared else 7.15,
-                color=SHARED if shared else ink,
+                color=SHARED if shared else INK,
                 ls="none",
                 mec="white",
                 mew=0.42,
@@ -328,10 +325,9 @@ def equal_cost(plt, root):
     require(len(common) == 3, "Shared route count changed")
     fig, axes = plt.subplots(1, 2, figsize=(WIDTH_MM / 25.4, 94 / 25.4))
     fig.subplots_adjust(left=0.012, right=0.988, bottom=0.102, top=0.898, wspace=0.036)
-    for ax, row, title, ink in zip(
-        axes, rows, ("(a)  IR", "(b)  CP-SAT"), (ROUTE, CP), strict=True
-    ):
+    for ax, row, title in zip(axes, rows, ("(a)  IR", "(b)  CP-SAT"), strict=True):
         vehicles = _vehicles(x, row)
+        marker, area = ("o", 30) if row["algorithm"] == MAIN else ("D", 24)
         ax.set_aspect("equal", adjustable="box")
         ax.set(xlim=(-3, 73), ylim=(-1, 83))
         ax.set_autoscale_on(False)
@@ -340,7 +336,7 @@ def equal_cost(plt, root):
             f"{title}   ·   {len(vehicles)} 辆车   ·   总距离 {row['objective_int']} u",
             pad=14.5,
             fontsize=9.5,
-            color=ink,
+            color=INK,
         )
         ax.text(
             0.5,
@@ -357,7 +353,7 @@ def equal_cost(plt, root):
         ax.text(67, 4.2, "10 u", fontsize=8, color=INK, ha="center", va="bottom")
         for _, route, _, _ in vehicles:
             shared = tuple(route[1:-1]) in common
-            color = SHARED if shared else ink
+            color = SHARED if shared else INK
             xs, ys = zip(*(coords[j] for j in route), strict=True)
             ax.plot(
                 xs,
@@ -375,14 +371,15 @@ def equal_cost(plt, root):
             ax.scatter(
                 xs[1:-1],
                 ys[1:-1],
-                s=17 if shared else 30,
+                marker="o" if shared else marker,
+                s=17 if shared else area,
                 color="white" if shared else color,
                 ec=color if shared else "white",
                 lw=1.0,
                 zorder=4,
                 gid="shared-customers" if shared else "changed-customers",
             )
-        _route_directions(ax, coords, vehicles, common, ink)
+        _route_directions(ax, coords, vehicles, common)
         ax.scatter(
             *coords[0], s=62, marker="s", color=INK, ec="white", lw=1.2, zorder=5, gid="depot"
         )
@@ -407,8 +404,8 @@ def equal_cost(plt, root):
                 mfc="white",
                 ms=4,
             ),
-            Line2D([], [], color=ROUTE, lw=1.65, marker="o", ms=5, mec="white", mew=0.8),
-            Line2D([], [], color=CP, lw=1.65, marker="o", ms=5, mec="white", mew=0.8),
+            Line2D([], [], color=INK, lw=1.65, marker="o", ms=5, mec="white", mew=0.8),
+            Line2D([], [], color=INK, lw=1.65, marker="D", ms=4.5, mec="white", mew=0.8),
             Line2D([], [], color=INK, lw=1.5, marker=">", ms=5),
             Line2D([], [], color=INK, ls="none", marker="s", ms=5),
         ],
@@ -613,8 +610,8 @@ def main():
         "font.size": 8,
         "text.color": INK,
         "axes.titlecolor": INK,
-        "xtick.color": SHADOW,
-        "ytick.color": SHADOW,
+        "xtick.color": INK,
+        "ytick.color": INK,
         "pdf.fonttype": 42,
         "savefig.bbox": None,
         "savefig.transparent": False,
@@ -645,7 +642,7 @@ def main():
                 "r1g3_equal_cost",
                 args.figures,
                 f"{EXAMPLE} 的两组最优路线总距离均为 584 u。灰色虚线表示 3 条共同路线。"
-                "蓝色实线表示 IR 的 3 条独有路线，橙色实线表示 CP-SAT 的 2 条独有路线。"
+                "实线上的实心圆表示 IR 的 3 条独有路线，实心菱形表示 CP-SAT 的 2 条独有路线。"
                 "箭头指示行驶方向。横纵轴等比例，1 u 为一个坐标单位，标尺长 10 u。",
             ),
         ]
@@ -667,7 +664,7 @@ def main():
             k: hashlib.sha256((args.root / k).read_bytes()).hexdigest()
             for k in ("paired.csv", "tune/checksums.json", "test/checksums.json")
         },
-        "palette": dict(ir=ROUTE, cp=CP, shared=SHARED, ink=INK, text=SHADOW),
+        "palette": dict(ir=INK, cp=INK, shared=SHARED, ink=INK, text=INK, grid=GRID),
         "outputs": outputs,
     }
     (args.figures / "r1g3_manifest.json").write_text(

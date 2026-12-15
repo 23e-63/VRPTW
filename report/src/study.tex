@@ -3,18 +3,7 @@
 \documentclass[a4paper,11pt,UTF8,fontset=fandol]{ctexart}
 \usepackage{subfiles}
 \input{preamble}
-\usepackage{fancyhdr}
-\definecolor{Ink}{HTML}{153047}
-\definecolor{Sea}{HTML}{00675E}
-\definecolor{Ochre}{HTML}{B14512}
-\definecolor{Muted}{HTML}{4C6375}
-\definecolor{Line}{HTML}{BDCFD7}
-\hypersetup{pdftitle={R1G3 带时间窗车辆路径问题精确求解与验证},pdfauthor={VRPTW},
-  urlcolor=Sea,linkcolor=Sea}
-\setlength{\headheight}{23pt}
-\addtolength{\topmargin}{-11pt}
-\setlength{\parskip}{3.5pt plus 1pt}
-\setlength{\parindent}{0pt}
+\hypersetup{pdftitle={带时间窗车辆路径问题的精确求解}}
 \setlength{\abovedisplayskip}{7pt}
 \setlength{\belowdisplayskip}{7pt}
 \setlength{\textfloatsep}{10pt}
@@ -27,38 +16,28 @@
 \captionsetup[figure]{position=bottom}
 \setlength{\jot}{4pt}
 \ctexset{
-  section={format=\Large\bfseries\color{Ink},beforeskip=0pt,afterskip=10pt},
-  subsection={format=\normalsize\bfseries\color{Sea},beforeskip=10pt,afterskip=3pt}
+  section={format=\Large\bfseries,beforeskip=0pt,afterskip=10pt},
+  subsection={format=\normalsize\bfseries,beforeskip=10pt,afterskip=3pt}
 }
-\pagestyle{fancy}
-\fancyhf{}
-\fancyhead[L]{\small\color{Ink}\textsf{\bfseries VRPTW}\hspace{6pt}\textcolor{Sea}{\textsf{R1G3}}}
-\fancyhead[R]{\small\color{Muted}精确求解与交叉验证\quad / \quad 2026.12}
-\fancyfoot[L]{\small\color{Muted}整数总距离\quad / \quad 硬时间窗\quad / \quad 单仓同质车队}
-\fancyfoot[R]{\small\color{Sea} \textsf{\thepage}}
-\renewcommand{\headrule}{\hbox to\headwidth{\color{Line}\leaders\hrule height 0.55pt\hfill}}
-\newcommand{\studytitle}[1]{{\LARGE\color{Ink}\bfseries #1\par}}
 \begin{document}
 \raggedbottom
-\color{Ink}
-{\small\color{Sea}\bfseries 实验执行报告\quad / \quad 独立测试 80 例\par}
-\vspace{5pt}
-\studytitle{带时间窗车辆路径问题的精确求解}
-{\large 自研整数路线搜索与独立 CP-SAT 模型的逐例验证\par}
-\vspace{8pt}
+\begin{center}
+\LARGE\bfseries 带时间窗车辆路径问题的精确求解
+\end{center}
+\begin{abstract}
 \input{tables/exact/r1g3_brief}
+\end{abstract}
 
 \begin{figure}[H]
 \centering
 \includegraphics[width=\linewidth,keepaspectratio]{exact/r1g3_proofs.pdf}
 \caption{各规模在预定时限内累计证优的实例数}\label{fig:exact:time}
 \end{figure}
-{\small\color{Muted}每组 20 例。横轴为求解时间（秒），采用以 10 为底的对数刻度。
-蓝色实线和圆点为自研整数路线搜索（IR），橙色虚线和方框为 CP-SAT，竖点线标出时限。
-未证优实例保留在分母内。前两组的终点重合，实心圆位于空心方框内。\par}
+{\small 每组 20 例，含未证优实例。横轴采用以 10 为底的对数刻度，竖直点线标出时限。
+实线和实心圆表示 IR，虚线和空心方框表示 CP-SAT。前两组的终点重合，实心圆位于空心方框内。\par}
 
 \subsection*{两次冻结与测试解封}
-首次制样确定 50 张调参图、80 张独立测试图及 14 个完整 Solomon 原题。
+R1G3 数据集包括 50 个调参实例、80 个独立测试实例和 14 个完整的 Solomon 原题。
 冻结清单在解封前后逐文件一致。两端在调参区开跑前锁定，不以正式表现改参、换题或重跑择优。
 调参、测试、标准题依次执行，合计 288 次计时。每次使用单线程，每图每端运行一次。
 
@@ -100,7 +79,7 @@
 \includegraphics[width=\linewidth,keepaspectratio]{exact/r1g3_gaps.pdf}
 \caption{50 与 100 客户测试实例的求解间隙和路线可缩短比例}\label{fig:exact:gaps}
 \end{figure}
-{\small\color{Muted}每组 20 例，按编号排列。方框表示 $G$，圆点表示 $R$，竖线长度为两者之差。
+{\small 每组 20 例，按编号排列。方框表示 $G$，圆点表示 $R$，竖线长度为两者之差。
 外圈标出受休眠影响的计时。10、25 客户组两项均为零，见表~\ref{tab:exact:r1g3:times} 和表~\ref{tab:exact:r1g3:evidence}。\par}
 
 \subsection*{两例达到最优距离，CP-SAT 仍未独立证优}
@@ -123,7 +102,7 @@
 \end{tabular*}
 \end{table}
 
-{\small\color{Muted}求解计时取自单调时钟，UTC 跨度包括系统暂停和调用开销。该差值不能直接换算成计算量。
+{\small 求解计时取自单调时钟，UTC 跨度包括系统暂停和调用开销。该差值不能直接换算成计算量。
 这三例的独立端都以限时可行结束。敏感性分析只替换假设情景中的可行值，全部原始记录不变。\par}
 
 \clearpage
@@ -145,7 +124,7 @@
 \bottomrule
 \end{tabular*}
 \end{table}
-{\small\color{Muted}下界取结构界和两端可信下界中的最大值。
+{\small 下界取结构界和两端可信下界中的最大值。
 上界取两个求解器经审查的有效距离和公开复算值中的最小值。
 单证与双证分别表示一端与两端完成证明。联合区间的相对宽度为\par}
 \begin{equation}\label{eq:exact:width}
@@ -167,10 +146,10 @@ IR 用 6 辆车，CP-SAT 用 5 辆车，两种方案均已证优。
 \begin{figure}[H]
 \centering
 \includegraphics[width=\linewidth,keepaspectratio]{exact/r1g3_equal_cost.pdf}
-\caption{两种最优方案的共同路线（灰色虚线）与独有路线（彩色实线）}\label{fig:exact:routes}
+\caption{两种最优方案的共同路线（虚线）与独有路线（实线）}\label{fig:exact:routes}
 \end{figure}
-{\small\color{Muted}方块为仓库，数字为客户编号，箭头指示行驶方向。交叉点不表示停靠。
-客户访问序列完全相同的路线计为共同路线，详见表~\ref{tab:exact:routes}。
+{\small 方块表示仓库，数字为客户编号，箭头指示行驶方向。交叉点不表示停靠。
+共同路线的客户访问序列完全相同。实心圆和实心菱形分别标出 IR 和 CP-SAT 独有路线上的客户，详见表~\ref{tab:exact:routes}。
 横纵轴等比例，标尺长 \(10\,\mathrm{u}\)，\(1\,\mathrm{u}\) 表示一个坐标单位。
 各段欧氏距离分别四舍五入取整后相加，得到总距离。\par}
 
@@ -189,6 +168,4 @@ IR 车号 & CP-SAT 车号 & 访问顺序 & 载重 & 回仓时刻 & 距离（\(\m
 {\small 车号栏的横线表示该方案未采用这条路线。以客户 15 为例，IR 的第 6 车下一站是客户 2，
 CP-SAT 的第 4 车下一站是客户 3。后者恰好满载。此例不计入独立测试。\par}
 
-{\small\color{Muted}制图使用 Matplotlib 3.11.2，审查参考
-\href{https://arxiv.org/abs/2609.00065}{Kassis 等（2026），Scientific Agent Skills}。\par}
 \end{document}

@@ -9,9 +9,7 @@ from pathlib import Path
 import pytest
 
 from vrptw.analysis.study_figures import (
-    CP,
     EXAMPLE,
-    ROUTE,
     SCALES,
     WIDTH_MM,
     equal_cost,
@@ -24,6 +22,22 @@ from vrptw.analysis.study_figures import (
 
 PUBLISHED = Path("results/published/exact")
 TABLES = Path("report/src/tables/exact")
+
+
+def assert_print_colors(fig):
+    from matplotlib.colors import to_rgb
+    from matplotlib.lines import Line2D
+    from matplotlib.text import Text
+
+    for label in fig.findobj(Text):
+        if label.get_text():
+            assert to_rgb(label.get_color()) == (0, 0, 0)
+    for line in fig.findobj(Line2D):
+        assert len(set(to_rgb(line.get_color()))) == 1
+    for ax in fig.axes:
+        for group in ax.collections:
+            for color in [*group.get_facecolors(), *group.get_edgecolors()]:
+                assert color[0] == color[1] == color[2]
 
 
 def observations():
@@ -50,6 +64,7 @@ def test_scales_and_proofs_at_deadline():
     plt = pytest.importorskip("matplotlib.pyplot")
     fig = solved_by_time(plt, observations())
     try:
+        assert_print_colors(fig)
         assert fig.get_figwidth() * 25.4 == pytest.approx(WIDTH_MM)
         assert len({a.get_xlim() for a in fig.axes}) == 1
         assert "累计证优" in fig.axes[0].get_ylabel()
@@ -61,6 +76,7 @@ def test_scales_and_proofs_at_deadline():
             traces = {ln.get_label(): ln for ln in ax.lines if ln.get_label() in ("IR", "CP-SAT")}
             for name in ("IR", "CP-SAT"):
                 ln = traces[name]
+                assert ln.is_dashed() == (name == "CP-SAT")
                 assert ln.get_drawstyle() == "steps-post"
                 assert ln.get_ydata()[0] == 0
                 assert ln.get_xdata()[-1] == 30
@@ -83,6 +99,7 @@ def test_gap_endpoints_use_the_same_denominator():
     rows.reverse()
     fig = gap_comparison(plt, rows)
     try:
+        assert_print_colors(fig)
         assert len({a.get_ylim() for a in fig.axes}) == 1
         assert "CP-SAT 可行距离" in fig.axes[0].get_ylabel()
         assert fig.texts[0].get_text() == "组内实例编号"
@@ -198,12 +215,15 @@ def test_printed_route_directions_geometry_and_halos():
 
 def test_route_legend_counts_units_and_customer_labels():
     plt = pytest.importorskip("matplotlib.pyplot")
+    from matplotlib.colors import to_rgb
+    from matplotlib.markers import MarkerStyle
     from matplotlib.text import Annotation
 
     with plt.rc_context({"font.family": figure_fonts()}):
         fig = equal_cost(plt, PUBLISHED)
     try:
         fig.canvas.draw()
+        assert_print_colors(fig)
         legend = fig.legends[0]
         keys = dict(zip((t.get_text() for t in legend.texts), legend.legend_handles, strict=True))
         assert list(keys) == [
@@ -214,10 +234,15 @@ def test_route_legend_counts_units_and_customer_labels():
             "仓库 (35, 35)",
         ]
         assert keys["共同路线"].is_dashed()
-        for name, color in (("IR", ROUTE), ("CP-SAT", CP)):
+        for ax, name, marker in zip(fig.axes, ("IR", "CP-SAT"), ("o", "D"), strict=True):
             sample = keys[f"{name} 独有路线"]
-            assert sample.get_color() == color and sample.get_linestyle() == "-"
-            assert sample.get_marker() == "o"
+            assert to_rgb(sample.get_color()) == (0, 0, 0) and sample.get_linestyle() == "-"
+            assert sample.get_marker() == marker
+            style = MarkerStyle(marker)
+            shape = style.get_path().transformed(style.get_transform())
+            for points in ax.collections:
+                if points.get_gid() == "changed-customers":
+                    assert points.get_paths()[0].vertices == pytest.approx(shape.vertices)
         bounds = legend.get_window_extent()
         assert 0 < bounds.x0 < bounds.x1 < fig.bbox.width
         assert 0 < bounds.y0 < bounds.y1 < min(ax.bbox.y0 for ax in fig.axes)
