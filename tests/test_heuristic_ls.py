@@ -2,11 +2,10 @@
 
 from __future__ import annotations
 
-from pathlib import Path
+from collections.abc import Callable
 
 import pytest
 
-from vrptw.core.data_loader import load_processed_instance
 from vrptw.core.distance import compute_distance_matrix_int
 from vrptw.core.schema import Customer, Instance, QuantizationSpec, StopReason, freeze_routes
 from vrptw.core.validator import validate_routes
@@ -64,8 +63,8 @@ def test_local_search_deterministic_tie_breaking() -> None:
     assert results == [([[1, 2]], 20, 1)] * 5
 
 
-def test_heuristic_records_initial_stage_snapshot(repo_root: Path) -> None:
-    instance = load_processed_instance(repo_root / "data/processed/n10/C101.json")
+def test_heuristic_records_initial_stage_snapshot(grouped: Callable[[int], Instance]) -> None:
+    instance = grouped(10)
     initial = build_cheapest_feasible_insertion(instance)
     trace = []
     solver = HeuristicSolver()

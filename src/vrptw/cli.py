@@ -18,11 +18,12 @@ def prepare_data_main(argv: Sequence[str] | None = None) -> None:
         default="data/dataset.yaml",
         help="Path to data/dataset.yaml.",
     )
+    parser.add_argument("--split", choices=["tune", "test", "standard"])
     args = parser.parse_args(argv)
 
     from vrptw.core.data_loader import prepare_dataset
 
-    created = prepare_dataset(dataset_config_path=args.dataset)
+    created = prepare_dataset(dataset_config_path=args.dataset, split=args.split)
     print(f"Prepared {len(created)} instance files.")
 
 
@@ -58,7 +59,7 @@ def verify_exact_n10_main(argv: Sequence[str] | None = None) -> None:
     )
     parser.add_argument(
         "--output",
-        default="data/reference/n10_exact_check.csv",
+        default="results/n10_exact_check.csv",
         help="Optional CSV output path for verification summary.",
     )
     parser.add_argument(
@@ -178,7 +179,7 @@ def verify_exact_main(argv: Sequence[str] | None = None) -> None:
     mode.add_argument(
         "--performance",
         action="store_true",
-        help="Run five C1 timing repetitions, summarize, and compare DP on n=11..13 prefixes.",
+        help="Summarize paired runs for the selected split.",
     )
     parser.add_argument("--batch-id")
     args = parser.parse_args(argv)
@@ -198,22 +199,18 @@ def verify_exact_main(argv: Sequence[str] | None = None) -> None:
     if not audit.passed or not all(r.passed for r in rows):
         raise SystemExit(1)
     if args.performance:
-        from vrptw.experiment.exact_performance import (
-            check_short_budget,
-            compare_prefixes,
-            summarize_performance,
-        )
+        from vrptw.experiment.exact_performance import summarize_performance
 
         summarize_performance(batch)
-        compare_prefixes(batch)
-        check_short_budget(batch)
-        print(f"Timing summaries: {batch}/scale_summary.csv, {batch}/prefix_summary.csv")
+        print(f"Timing summaries: {batch}/scale_summary.csv")
 
 
 def plot_exact_main(argv: Sequence[str] | None = None) -> None:
     from pathlib import Path
 
-    parser = argparse.ArgumentParser(description="Export figures and tables from C1 timing runs.")
+    parser = argparse.ArgumentParser(
+        description="Export figures and tables from audited test runs."
+    )
     parser.add_argument("--batch-dir", type=Path, required=True)
     parser.add_argument("--publish", action="store_true", help="Copy PDF and TeX to report/.")
     args = parser.parse_args(argv)

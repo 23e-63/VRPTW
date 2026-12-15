@@ -3,6 +3,7 @@
 
 experiment_name: main_benchmark
 dataset_config: data/dataset.yaml
+split: test
 output_root: results
 
 execution:
@@ -10,7 +11,7 @@ execution:
   deterministic_seeds: [42]      # 确定性算法（DP / Heuristic）
   stochastic_seeds: [42, 43, 44] # 随机算法（ACO / LNS）重复种子列表
 
-# 按规模统一预设墙钟时间预算（秒，TODO: 预实验后锁定最终秒数）
+# 按规模统一预设墙钟时间预算（秒）
 time_budget_sec_by_scale:
   10: 30.0
   25: 60.0
@@ -18,19 +19,18 @@ time_budget_sec_by_scale:
   100: 300.0
 
 scales: [10, 25, 50, 100]
-instances: [] # 留空表示运行 data/dataset.yaml 中登记的全部算例
+instances: [] # 留空表示仅使用该分区与规模
 
 solvers:
   - algorithm: exact_dp
-    variant: optimized
-    params:
-      max_iterations: 150
+    variant: baseline
+    params: {}
 
   - algorithm: heuristic
     variant: insertion_plus_ls
     params:
       record_initial_snapshot: true  # 纯插入 vs +LS 对照直接从此主日志取数
-      local_search_ops: [two_opt, relocate, swap]
+      local_search_ops: [relocate, two_opt, swap]  # R1G3 正式调参锁定顺序
 
   - algorithm: aco
     variant: standard

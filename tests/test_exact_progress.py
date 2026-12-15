@@ -2,8 +2,10 @@
 
 import pytest
 
-from vrptw.analysis.exact_figures import NAMES, SCALES, _convergence, _gap_matrix
+from vrptw.analysis.exact_figures import SCALES, _convergence, _gap_matrix
 from vrptw.analysis.exact_progress import ALGORITHMS, relative_gap
+
+NAMES = [f"example{i}" for i in range(1, 10)]
 
 
 def test_stress_gap_uses_proven_reference_and_preserves_unknown():
@@ -25,14 +27,14 @@ def test_no_trace_extrapolation_and_no_missing_as_zero():
     curves = {}
     gaps = {}
     for n in SCALES:
-        curves[n, "C104", 0, "exact_dp"] = [(0.002, 61), (0.004, 59)]
-        curves[n, "C104", 0, "exact_cpsat"] = [(0.003, 59)]
+        curves[n, "example1", 0, "exact_dp"] = [(0.002, 61), (0.004, 59)]
+        curves[n, "example1", 0, "exact_cpsat"] = [(0.003, 59)]
         for name in NAMES:
             for alg in ALGORITHMS:
                 gaps[n, name, alg] = (None, "UNKNOWN")
-    gaps[10, "C101", "exact_cpsat"] = (0.0, "OPTIMAL")
-    gaps[10, "C102", "exact_cpsat"] = (0.0, "FEASIBLE")
-    gaps[25, "C104", "exact_dp"] = (400 / 187, "FEASIBLE")
+    gaps[10, "example2", "exact_cpsat"] = (0.0, "OPTIMAL")
+    gaps[10, "example3", "exact_cpsat"] = (0.0, "FEASIBLE")
+    gaps[25, "example1", "exact_dp"] = (400 / 187, "FEASIBLE")
     progress = _convergence(plt, curves)
     matrix = _gap_matrix(plt, gaps)
     try:

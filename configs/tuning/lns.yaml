@@ -1,0 +1,22 @@
+# 配置模板，求解器实现后可用。
+experiment_name: tune_lns
+dataset_config: data/dataset.yaml
+split: tune
+output_root: results/tuning
+execution:
+  num_threads: 1
+  stochastic_seeds: [142, 143, 144]
+scales: [25]
+instances: []
+time_budget_sec_by_scale: {25: 60.0}
+shared_params: {destroy_mode: alternating, repair_mode: most_constrained_first}
+solvers:
+- algorithm: lns
+  variant: remove_05
+  params: {remove_ratio: 0.05}
+- algorithm: lns
+  variant: remove_10
+  params: {remove_ratio: 0.1}
+- algorithm: lns
+  variant: remove_20
+  params: {remove_ratio: 0.2}

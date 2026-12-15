@@ -1,17 +1,18 @@
-# 单独运行 vrptw-verify-exact。固定同一种子重复计时，repeat_idx 区分五轮。
+# 独立测试每图单次，确定性算法固定种子 42。
 experiment_name: exact_performance
 dataset_config: data/dataset.yaml
+split: test
 output_root: results
 execution:
   num_threads: 1
-  deterministic_seeds: [42, 42, 42, 42, 42]
+  deterministic_seeds: [42]
 scales: [10, 25, 50, 100]
 instances: []
 time_budget_sec_by_scale: {10: 30.0, 25: 60.0, 50: 120.0, 100: 300.0}
 solvers:
   - algorithm: exact_dp
-    variant: optimized
-    params: {max_iterations: 150}
+    variant: baseline
+    params: {}
 exact_verifier:
   algorithm: exact_cpsat
   variant: independent

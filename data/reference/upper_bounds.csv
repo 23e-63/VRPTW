@@ -1,0 +1,15 @@
+instance_id,integer_upper_bound,original_distance,proof,vehicles
+R101,1638,1650.80,False,19
+R102,1472,1486.12,False,17
+R103,1280,1292.68,False,13
+R104,995,1007.31,False,9
+R105,1366,1377.11,False,14
+R109,1185,1194.73,False,11
+R112,971,982.14,False,9
+R201,1251,1252.37,False,4
+R202,1185,1191.70,False,3
+R203,935,939.50,False,3
+R204,817,825.52,False,2
+R205,987,994.43,False,3
+R209,900,909.16,False,3
+R211,879,885.71,False,2

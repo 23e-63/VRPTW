@@ -50,20 +50,22 @@ def test_duplicate_outcomes_share_a_representative() -> None:
 
 
 def test_holdout_can_read_a_saved_selection(
-    repo_root: Path,
+    regression_data: Path,
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    path = repo_root / "data/processed/n10/C101.json"
-    case = tuning.Case(load_processed_instance(path), sha256(path))
+    path = regression_data.parent / "processed/test/n10/SYNTH10.json"
+    case = tuning.Case(load_processed_instance(path), path, sha256(path))
     monkeypatch.setattr(tuning, "load_cases", lambda dataset, split, seed: [case])
     locked = json.loads(
         json.dumps(
             dict(
+                study="official",
                 dataset_sha256=sha256(path),
                 baseline={},
                 selected={"max_moves": 0},
-                experiment_config={"seed": 142, "budget_sec_by_scale": {10: 30}},
+                solver_sha256=tuning.solver_fingerprints(),
+                test_execution={"seed": 42, "budget_sec_by_scale": {10: 30}},
             )
         )
     )
@@ -71,3 +73,4 @@ def test_holdout_can_read_a_saved_selection(
     tuning.evaluate_holdout(path, locked, output)
     assert "ITER_LIMIT" in (output / "runs.csv").read_text(encoding="utf-8-sig")
     assert (output / "paired_comparison.png").is_file()
+    assert tuning.validate_batch_dir(output).passed

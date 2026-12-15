@@ -4,10 +4,10 @@ from __future__ import annotations
 
 import argparse
 import csv
+import hashlib
 import json
 import platform
 import random
-import re
 import sys
 from collections.abc import Callable
 from dataclasses import asdict, dataclass
@@ -18,15 +18,35 @@ from typing import Any
 import numpy as np
 import yaml
 
-from vrptw.core.data_loader import load_processed_instance, sha256
-from vrptw.core.schema import Instance, QuantizationSpec
-from vrptw.core.validator import validate_routes
-from vrptw.solvers.heuristic.greedy_ls import HeuristicSolver
+from vrptw.core.data_loader import load_dataset_config, sha256
+from vrptw.core.schema import Instance
+from vrptw.experiment.audit import validate_batch_dir
+from vrptw.experiment.logger import BatchLogger
+from vrptw.experiment.runner import _git, execute, inputs
+
+SOURCE_ROOT = Path(__file__).resolve().parents[1]
+SOLVER_SOURCES = (
+    "core/schema.py",
+    "core/distance.py",
+    "core/validator.py",
+    "solvers/heuristic/greedy_ls.py",
+    "solvers/heuristic/local_search.py",
+    "solvers/initial_solution.py",
+    "solvers/route_metrics.py",
+)
+
+
+def solver_fingerprints() -> dict[str, str]:
+    return {
+        name: hashlib.sha256((SOURCE_ROOT / name).read_bytes().replace(b"\r\n", b"\n")).hexdigest()
+        for name in SOLVER_SOURCES
+    }
 
 
 @dataclass(frozen=True)
 class Case:
     instance: Instance
+    path: Path
     sha256: str
 
 
@@ -42,8 +62,8 @@ class Evaluation:
 
 
 def load_cases(dataset: Path, split: str, seed: int) -> list[Case]:
-    index = yaml.safe_load(dataset.read_text(encoding="utf-8"))
-    if index.get("version") != "R1G3" or index["quantization"] != asdict(QuantizationSpec()):
+    index = load_dataset_config(dataset)
+    if index.get("version") != "R1G3":
         raise ValueError("Expected the frozen R1G3 dataset and its integer distance policy")
     expected = {25: 50} if split == "tune" else dict.fromkeys((10, 25, 50, 100), 20)
     partitions = [part for part in index["partitions"] if part["split"] == split]
@@ -52,47 +72,59 @@ def load_cases(dataset: Path, split: str, seed: int) -> list[Case]:
         or {part["scale"]: part["count"] for part in partitions} != expected
     ):
         raise ValueError(f"Unexpected R1G3 {split} partitions")
-    root = dataset.parent
-    cases = []
-    seen = set()
-    for part in partitions:
-        scale = part["scale"]
-        manifest = root / "manifests" / f"{split}-{scale:03}.yaml"
-        if sha256(manifest) != part["sha256"]:
-            raise ValueError(f"Manifest checksum mismatch: {manifest}")
-        items = yaml.safe_load(manifest.read_text(encoding="utf-8"))
-        if len(items) != part["count"]:
-            raise ValueError(f"Unexpected manifest size: {manifest}")
-        for item in items:
-            name = item["instance_id"]
-            if not re.fullmatch(r"[A-Z0-9]+", name) or name in seen:
-                raise ValueError(f"Invalid or duplicate instance ID: {name}")
-            seen.add(name)
-            path = root / "processed" / split / f"n{scale}" / f"{name}.json"
-            if not path.is_file():
-                raise FileNotFoundError(f"Processed {split} instance unavailable: {path}")
-            digest = sha256(path)
-            if digest != item["json_sha256"]:
-                raise ValueError(f"Instance checksum mismatch: {path}")
-            instance = load_processed_instance(path)
-            if (
-                instance.instance_id != name
-                or instance.scale != scale
-                or instance.num_customers != scale
-                or instance.source_sha256 != item["xml_sha256"]
-                or instance.quantization != QuantizationSpec()
-            ):
-                raise ValueError(f"Instance identity mismatch: {path}")
-            cases.append(Case(instance, digest))
+    cases = [
+        Case(instance, path, sha256(path))
+        for path, instance in inputs(dataset, list(expected), [], split=split)
+    ]
     cases.sort(key=lambda case: (case.instance.scale, case.instance.instance_id))
     random.Random(seed).shuffle(cases)
     return cases
 
 
+def csv_row(
+    record: dict[str, Any],
+    case: Case,
+    order: int,
+    split: str,
+    params: dict[str, Any],
+) -> dict[str, Any]:
+    check = record["validation"]
+    initial = record["stage_snapshots"].get("initial", {})
+    return dict(
+        run_id=record["run_id"],
+        split=split,
+        scale=record["scale"],
+        instance_id=record["instance_id"],
+        order=order,
+        input_sha256=case.sha256,
+        config_id=record["variant"],
+        params=json.dumps(params, sort_keys=True),
+        seed=record["seed"],
+        budget_sec=record["budget_sec"],
+        status=record["status"],
+        stop_reason=record["stop_reason"],
+        valid=check["is_feasible"] and check["objective_matches_reported"] is True,
+        violations=json.dumps(check["violations"]),
+        objective_int=record["objective_int"],
+        recomputed_objective_int=check["recomputed_objective_int"] if record["routes"] else None,
+        num_vehicles=record["num_vehicles"],
+        time_sec=record["solve_time_sec"],
+        iterations=record["iterations"],
+        initial_objective_int=initial.get("objective_int"),
+        initial_time_sec=initial.get("elapsed_sec"),
+        initial_routes=json.dumps(initial.get("routes")),
+        routes=json.dumps(record["routes"]),
+    )
+
+
 def evaluate(
-    config_id: str, params: dict[str, Any], cases: list[Case], split: str, config: dict[str, Any]
+    config_id: str,
+    params: dict[str, Any],
+    cases: list[Case],
+    split: str,
+    config: dict[str, Any],
+    log: BatchLogger,
 ) -> Evaluation:
-    solver = HeuristicSolver()
     rows = []
     for order, case in enumerate(cases, 1):
         instance = case.instance
@@ -100,36 +132,78 @@ def evaluate(
         budget = (
             budgets[instance.scale] if instance.scale in budgets else budgets[str(instance.scale)]
         )
-        result = solver.solve(instance, budget, config["seed"], params)
-        check = validate_routes(instance, result.routes, result.objective_int)
-        initial = result.stage_snapshots.get("initial")
-        rows.append(
-            dict(
-                split=split,
-                scale=instance.scale,
-                instance_id=instance.instance_id,
-                order=order,
-                input_sha256=case.sha256,
-                config_id=config_id,
-                params=json.dumps(params, sort_keys=True),
-                seed=config["seed"],
-                budget_sec=budget,
-                status=result.status,
-                stop_reason=result.stop_reason,
-                valid=check.is_feasible and check.objective_matches_reported is True,
-                violations=json.dumps(check.violations),
-                objective_int=result.objective_int,
-                recomputed_objective_int=check.recomputed_objective_int if result.routes else None,
-                num_vehicles=result.num_vehicles,
-                time_sec=result.solve_time_sec,
-                iterations=result.iterations,
-                initial_objective_int=initial.objective_int if initial else None,
-                initial_time_sec=initial.elapsed_sec if initial else None,
-                initial_routes=json.dumps(initial.routes if initial else None),
-                routes=json.dumps(result.routes),
-            )
+        seed = config["seed"]
+        record, events = execute(
+            instance,
+            dict(algorithm="heuristic", variant=config_id, params=params),
+            seed,
+            budget,
         )
+        run_id = (
+            f"{log.batch_dir.name}__n{instance.scale}__{instance.instance_id}__{config_id}__s{seed}"
+        )
+        record.update(
+            run_id=run_id,
+            scale=instance.scale,
+            instance_id=instance.instance_id,
+            seed=seed,
+            repeat_idx=0,
+            budget_sec=budget,
+        )
+        log.append_run(record)
+        for event in events:
+            log.append_trace(dict(asdict(event), run_id=run_id))
+        rows.append(csv_row(record, case, order, split, params))
     return Evaluation(config_id, params, rows)
+
+
+def log_metadata(
+    log: BatchLogger,
+    dataset: Path,
+    split: str,
+    config: dict[str, Any],
+    cases: list[Case],
+    evaluations: list[Evaluation],
+) -> None:
+    log.write_run_meta(
+        dict(
+            batch_id=log.batch_dir.name,
+            experiment_name=f"heuristic_{split}",
+            config=dict(
+                split=split,
+                dataset_config=str(dataset),
+                study=config,
+                solvers=[
+                    dict(
+                        algorithm="heuristic",
+                        variant=item.config_id,
+                        params=item.params,
+                        seeds=[config["seed"]],
+                    )
+                    for item in evaluations
+                ],
+            ),
+            git_commit=_git("rev-parse", "HEAD"),
+            git_dirty=bool(_git("status", "--porcelain")),
+            python=sys.version,
+            numpy=np.__version__,
+            cpu=platform.processor() or platform.machine(),
+            num_threads=1,
+            dataset_sha256=sha256(dataset),
+            source_sha256={name: sha256(SOURCE_ROOT / name) for name in SOLVER_SOURCES},
+            inputs=[
+                dict(
+                    path=str(
+                        case.path.relative_to(Path.cwd())
+                        if case.path.is_relative_to(Path.cwd())
+                        else case.path
+                    ),
+                    sha256=case.sha256,
+                )
+                for case in cases
+            ],
+        )
+    )
 
 
 def outcomes(evaluation: Evaluation) -> list[float]:
@@ -356,7 +430,7 @@ def tune(dataset: Path, config: dict[str, Any], output: Path) -> dict[str, Any]:
     if not 0 <= config["minimum_selection_frequency"] <= 1:
         raise ValueError("minimum_selection_frequency must be between 0 and 1")
     cases = load_cases(dataset, "tune", config["seed"])
-    output.mkdir(parents=True, exist_ok=False)
+    log = BatchLogger(output)
     cache: dict[str, Evaluation] = {}
     requests = []
     steps: list[dict[str, Any]] = []
@@ -367,7 +441,7 @@ def tune(dataset: Path, config: dict[str, Any], output: Path) -> dict[str, Any]:
         reused = key in cache
         if not reused:
             config_id = f"cfg-{len(cache) + 1:03}"
-            cache[key] = evaluate(config_id, params, cases, "tune", config)
+            cache[key] = evaluate(config_id, params, cases, "tune", config, log)
             print(f"{config_id}: {parameter} / {role}, 50 maps", flush=True)
         item = cache[key]
         requests.append(
@@ -442,6 +516,7 @@ def tune(dataset: Path, config: dict[str, Any], output: Path) -> dict[str, Any]:
         current = tune_coordinate(specification, current)
 
     evaluations = list(cache.values())
+    log_metadata(log, dataset, "tune", config, cases, evaluations)
     write_csv(output / "runs.csv", [row for item in evaluations for row in item.rows])
     write_csv(output / "candidate_summary.csv", summaries(evaluations))
     write_csv(output / "evaluations.csv", requests)
@@ -449,6 +524,7 @@ def tune(dataset: Path, config: dict[str, Any], output: Path) -> dict[str, Any]:
     write_csv(output / "coordinate_scores.csv", coordinate_scores)
     selected, nominal, frequency = select(evaluations, config, output)
     record = dict(
+        study="exploratory",
         dataset_version="R1G3",
         dataset_sha256=sha256(dataset),
         experiment_config=config,
@@ -481,11 +557,17 @@ def tune(dataset: Path, config: dict[str, Any], output: Path) -> dict[str, Any]:
 
 
 def evaluate_holdout(dataset: Path, selection: dict[str, Any], output: Path) -> None:
+    if selection.get("study") != "official":
+        raise ValueError("Independent testing requires a locked official tuning selection")
     if sha256(dataset) != selection["dataset_sha256"]:
         raise ValueError("Selection was frozen against a different dataset index")
-    config = selection["experiment_config"]
+    if selection["solver_sha256"] != solver_fingerprints():
+        raise ValueError("Current heuristic source differs from the locked official source")
+    config = selection["test_execution"]
     cases = load_cases(dataset, "test", config["seed"])
-    default = evaluate("default", selection["baseline"], cases, "test", config)
+    log = BatchLogger(output)
+    default = evaluate("default", selection["baseline"], cases, "test", config, log)
+    evaluated = [default]
     if selection["selected"] == selection["baseline"]:
         chosen = Evaluation(
             "selected",
@@ -493,8 +575,9 @@ def evaluate_holdout(dataset: Path, selection: dict[str, Any], output: Path) -> 
             [dict(row, config_id="selected", reused=True) for row in default.rows],
         )
     else:
-        chosen = evaluate("selected", selection["selected"], cases, "test", config)
-    output.mkdir(parents=True, exist_ok=False)
+        chosen = evaluate("selected", selection["selected"], cases, "test", config, log)
+        evaluated.append(chosen)
+    log_metadata(log, dataset, "test", config, cases, evaluated)
     write_csv(output / "runs.csv", default.rows + chosen.rows)
     write_csv(
         output / "summary.csv",
@@ -516,6 +599,122 @@ def evaluate_holdout(dataset: Path, selection: dict[str, Any], output: Path) -> 
     plot_pairs(output, default.rows, chosen.rows, "R1G3 independent test")
 
 
+def summarize_official(batch: Path, dataset: Path, output: Path) -> None:
+    meta = json.loads((batch / "run_meta.json").read_text(encoding="utf-8"))
+    cfg = meta["config"]
+    expected = yaml.safe_load(Path("configs/tuning/heuristic.yaml").read_text(encoding="utf-8"))
+    keys = (
+        "experiment_name",
+        "split",
+        "scales",
+        "instances",
+        "time_budget_sec_by_scale",
+        "execution",
+    )
+    registered = json.loads(json.dumps(expected))
+    if (
+        meta["dataset_sha256"] != sha256(dataset)
+        or any(cfg[key] != registered[key] for key in keys)
+        or [
+            dict(
+                algorithm=s["algorithm"],
+                variant=s["variant"],
+                params={**expected.get("shared_params", {}), **s["params"]},
+                seeds=expected["execution"]["deterministic_seeds"],
+            )
+            for s in expected["solvers"]
+        ]
+        != cfg["solvers"]
+    ):
+        raise ValueError("Batch differs from the registered heuristic tuning protocol")
+    audit = validate_batch_dir(batch)
+    if not audit.passed:
+        raise ValueError("Official batch failed independent route or trace validation")
+    logged_sources = {
+        name.replace("\\", "/"): digest for name, digest in meta["source_sha256"].items()
+    }
+    if any(logged_sources.get(name) != sha256(SOURCE_ROOT / name) for name in SOLVER_SOURCES):
+        raise ValueError("Current heuristic source differs from the registered batch")
+
+    (seed,) = cfg["execution"]["deterministic_seeds"]
+    cases = load_cases(dataset, "tune", seed)
+    records = {}
+    with (batch / "runs.jsonl").open(encoding="utf-8") as source:
+        for line in source:
+            row = json.loads(line)
+            key = (row["variant"], row["instance_id"])
+            if key in records or (
+                row["algorithm"],
+                row["scale"],
+                row["seed"],
+                row["repeat_idx"],
+                row["budget_sec"],
+            ) != ("heuristic", 25, seed, 0, cfg["time_budget_sec_by_scale"]["25"]):
+                raise ValueError(f"Unexpected official tuning record: {key}")
+            if row["routes"] is not None and "initial" not in row["stage_snapshots"]:
+                raise ValueError(f"Missing insertion snapshot: {row['run_id']}")
+            records[key] = row
+    expected_pairs = {
+        (s["variant"], case.instance.instance_id) for s in cfg["solvers"] for case in cases
+    }
+    if records.keys() != expected_pairs:
+        raise ValueError("Incomplete official tuning pairs")
+
+    evaluations = [
+        Evaluation(
+            s["variant"],
+            s["params"],
+            [
+                csv_row(
+                    records[s["variant"], case.instance.instance_id],
+                    case,
+                    index,
+                    "tune",
+                    s["params"],
+                )
+                for index, case in enumerate(cases, 1)
+            ],
+        )
+        for s in cfg["solvers"]
+    ]
+    config = dict(
+        seed=seed,
+        budget_sec_by_scale=cfg["time_budget_sec_by_scale"],
+        bootstrap_replicates=10000,
+        minimum_selection_frequency=0.70,
+    )
+    benchmark = yaml.safe_load(Path("configs/main_benchmark.yaml").read_text(encoding="utf-8"))
+    (test_seed,) = benchmark["execution"]["deterministic_seeds"]
+    output.mkdir(parents=True, exist_ok=False)
+    write_csv(output / "candidate_summary.csv", summaries(evaluations))
+    chosen, nominal, frequency = select(evaluations, config, output)
+    default = evaluations[0]
+    selection = dict(
+        study="official",
+        source_batch=meta["batch_id"],
+        dataset_sha256=meta["dataset_sha256"],
+        tuning_runs=audit.total_runs,
+        audited_trace_points=audit.trace_points_checked,
+        runs_sha256=sha256(batch / "runs.jsonl"),
+        experiment_config=config,
+        test_execution=dict(
+            seed=test_seed, budget_sec_by_scale=benchmark["time_budget_sec_by_scale"]
+        ),
+        solver_sha256=solver_fingerprints(),
+        baseline_config_id=default.config_id,
+        baseline=default.params,
+        selected_config_id=chosen.config_id,
+        selected=chosen.params,
+        nominal_config_id=nominal.config_id,
+        nominal_bootstrap_frequency=frequency,
+        selected_vs_default=comparison(chosen, default),
+    )
+    (output / "selected.json").write_text(json.dumps(selection, indent=2) + "\n", encoding="utf-8")
+    from vrptw.analysis.heuristic_tuning_plots import plot_pairs
+
+    plot_pairs(output, default.rows, chosen.rows, "R1G3 registered tuning · default vs. selected")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -526,8 +725,10 @@ def main() -> None:
     )
     parser.add_argument("--config", type=Path, default=Path("configs/heuristic_tuning_r1g3.yaml"))
     parser.add_argument("--output", required=True, type=Path, help="New result directory")
-    parser.add_argument(
-        "--test-selection", type=Path, help="Evaluate a previously locked selection"
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--test-selection", type=Path, help="Evaluate a previously locked selection")
+    mode.add_argument(
+        "--official-batch", type=Path, help="Score the registered shared-runner batch"
     )
     args = parser.parse_args()
     if args.output.exists():
@@ -535,20 +736,14 @@ def main() -> None:
     if args.test_selection:
         selection = json.loads(args.test_selection.read_text(encoding="utf-8"))
         evaluate_holdout(args.dataset, selection, args.output)
+    elif args.official_batch:
+        summarize_official(args.official_batch, args.dataset, args.output)
     else:
         config = yaml.safe_load(args.config.read_text(encoding="utf-8"))
         selection = tune(args.dataset, config, args.output)
         from vrptw.analysis.heuristic_tuning_plots import plot_tuning
 
         plot_tuning(args.output, selection)
-        try:
-            evaluate_holdout(args.dataset, selection, args.output / "independent_test")
-        except FileNotFoundError as error:
-            (args.output / "test_status.json").write_text(
-                json.dumps(dict(status="data_unavailable", reason=str(error)), indent=2) + "\n",
-                encoding="utf-8",
-            )
-            print(f"Independent test pending: {error}")
     print(f"Results: {args.output}")
 
 

@@ -89,3 +89,17 @@
 /report/src/sections/05_lns.tex             @Tr1kz7 @23e-63
 /report/figures/lns/                        @Tr1kz7 @23e-63
 /report/src/tables/lns/                     @Tr1kz7 @23e-63
+
+# 调参配置与正式结果
+/configs/tuning/                           @23e-63 @yummyGiveEnergy @Hub-LTXdev @Tr1kz7
+/configs/protocol.json                     @23e-63
+/src/vrptw/datasets/                       @yummyGiveEnergy @23e-63
+/data/manifests/                           @yummyGiveEnergy @23e-63
+/configs/tuning/heuristic.yaml             @yummyGiveEnergy @23e-63
+/configs/tuning/aco.yaml                   @Hub-LTXdev @23e-63
+/configs/tuning/lns.yaml                   @Tr1kz7 @23e-63
+/results/published/                        @23e-63 @yummyGiveEnergy @Hub-LTXdev @Tr1kz7
+/results/published/exact/                  @23e-63
+/results/published/heuristic/              @yummyGiveEnergy @23e-63
+/results/published/aco/                    @Hub-LTXdev @23e-63
+/results/published/lns/                    @Tr1kz7 @23e-63

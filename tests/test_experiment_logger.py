@@ -36,7 +36,7 @@ def test_stage_snapshot_and_trace_point_freeze_routes_deeply() -> None:
     assert trace.routes == ((1, 3), (2, 4))
 
 
-def test_batch_logger_writes_run_meta_and_links_run_id(tmp_path):
+def test_batch_logger_writes_run_meta_and_links_run_id(tmp_path, regression_data):
     import json
     from pathlib import Path
 
@@ -46,7 +46,12 @@ def test_batch_logger_writes_run_meta_and_links_run_id(tmp_path):
     from vrptw.experiment.exact_verification import verify_exact
 
     cfg = yaml.safe_load(Path("configs/main_benchmark.yaml").read_text())
-    cfg.update(output_root=str(tmp_path), scales=[10], instances=["C101"])
+    cfg.update(
+        output_root=str(tmp_path),
+        scales=[10],
+        instances=["SYNTH10"],
+        dataset_config=str(regression_data),
+    )
     path = tmp_path / "test.yaml"
     path.write_text(yaml.safe_dump(cfg))
     batch, rows = verify_exact(path, "smoke")

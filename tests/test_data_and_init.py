@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import replace
 from pathlib import Path
 
-from vrptw.core.data_loader import load_processed_instance, prepare_dataset
+from vrptw.core.data_loader import prepare_dataset
 from vrptw.core.distance import compute_distance_matrix_int, quantize_value
-from vrptw.core.schema import Customer, QuantizationSpec
+from vrptw.core.schema import Customer, Instance, QuantizationSpec
 from vrptw.core.validator import validate_routes
 from vrptw.solvers.initial_solution import build_cheapest_feasible_insertion
 
@@ -21,8 +22,8 @@ def test_distance_quantization_hand_checked() -> None:
     assert quantize_value(2.5, spec) == 3
 
 
-def test_initial_solution_feasible_and_deterministic(repo_root: Path) -> None:
-    instance = load_processed_instance(repo_root / "data/processed/n10/C101.json")
+def test_initial_solution_feasible_and_deterministic(grouped: Callable[[int], Instance]) -> None:
+    instance = grouped(10)
     result = build_cheapest_feasible_insertion(instance)
     assert result == build_cheapest_feasible_insertion(instance)
     assert result.is_complete and not result.unrouted_customers
@@ -37,12 +38,12 @@ def test_initial_solution_feasible_and_deterministic(repo_root: Path) -> None:
 
 
 def test_processed_data_matches_dataset_config_no_drift(
-    dataset_config_path: Path,
+    regression_data: Path,
     tmp_path: Path,
 ) -> None:
     """防漂移门禁：重跑预处理必须生成非空文件，且与入库的 data/processed 逐字节/哈希一致。"""
-    paths = prepare_dataset(dataset_config_path, tmp_path)
-    assert len(paths) == 36
+    paths = prepare_dataset(regression_data, tmp_path / "out")
+    assert len(paths) == 4
     for p in paths:
-        stored = dataset_config_path.parent / "processed" / p.relative_to(tmp_path)
+        stored = regression_data.parent / "processed" / p.relative_to(tmp_path / "out")
         assert p.read_bytes() == stored.read_bytes()
