@@ -2,22 +2,43 @@
 
 完整研究使用 [aco_search.json](aco_search.json)。旧版 [aco.yaml](aco.yaml) 仍可单独比较三种蒸发率。主实验仅读取冻结配置。启发式与 LNS 各自使用原 YAML 模板。
 
-## 运行
+## 正式归档
+
+独立验证和主实验共用 `configs/aco_lock.json`，对应 `results/tuning/aco_r1g3_final/`。
+决赛选中 `mmas_a10_b20_g00_r01`，平均距离 502.06，按实例重抽样 10,000 次的当选频率为 99.14%。
+这些数值来自调参集。
+
+在保留原始 V1、补测 V2 和原冻结文件的实验机器上，从仓库根目录运行以下命令可重新归档。
+
+```powershell
+python -m scripts.archive_aco_study --activate
+```
+
+脚本逐一校验完成标记、批次哈希、替换前后的配置和配对关系，按原编号收录 137 个沿用批次和 13 个补测批次。
+它只重放已有结果，缺失批次时会报错。三阶段排名、晋级名单、决赛 Bootstrap、汇总及六张图的数据均与 V2 一致后，
+`--activate` 才会切换默认冻结文件。省略此选项只生成并校验归档。请勿并发执行。
+
+- `summary/all_runs.csv` 共 9,150 行数据。按 `stage, instance_id, variant, seed` 唯一定位一次求解。
+  `action` 为 `import` 或 `rerun`，`source_study` 标识实际求解来源，`original_batch_id` 可追溯 V1。
+- `provenance/replacement_manifest.json` 保存每个批次的原始、补测版和归档版凭据、异常计时记录及统计文件哈希。
+  归档仅调整输出路径，原始求解和轨迹文件逐字节保留。V1 冻结文件备份在 `provenance/aco_lock_v1.json`。
+- `results/tuning/` 按仓库规则仅保存在本地。备份时请一并保留 V1、V2 和正式目录。
+
+## 从头调参（仅用于新研究）
 
 在仓库根目录、已安装 `python -m pip install -e ".[analysis,dev,freeze]"` 的环境下运行。Windows PowerShell 建议先设置 `$env:PYTHONUTF8="1"` 和 `$env:OPENBLAS_NUM_THREADS="1"`。独立测试解封前可以完成整个调参过程。
 
 ```powershell
 vrptw-tune-aco --dry-run
-vrptw-tune-aco --study-dir results/tuning/aco_r1g3_v1 --finalize
+vrptw-tune-aco --study-dir results/tuning/aco_new_study
 ```
 
-第二条指令依次运行三个阶段、审计并写出 `configs/aco_lock.json`、生成图表。在同一个目录重复运行会复核完成标记和批次指纹，跳过已完成的地图。一次只运行一个写入进程。进程中断留下的不完整批次保留在原地，重跑这一张地图时创建新批次。保持工作目录、源码、输入和配置不变。改动后另开研究目录。
+第二条指令依次运行三个阶段。在同一个目录重复运行会复核完成标记和批次指纹，跳过已完成的地图。一次只运行一个写入进程。进程中断留下的不完整批次保留在原地，重跑这一张地图时创建新批次。保持工作目录、源码、输入和配置不变。改动后另开研究目录。
 
-若只需要完成前两轮，使用 `--through 2` 并省略 `--finalize`。继续运行时使用原目录。以下命令也可独立执行。
+若只需要完成前两轮，使用 `--through 2`。继续运行时使用原目录。完整研究可以单独生成图表。
 
 ```powershell
-vrptw-analyze-aco --study-dir results/tuning/aco_r1g3_v1
-vrptw-freeze-aco --study-dir results/tuning/aco_r1g3_v1
+vrptw-analyze-aco --study-dir results/tuning/aco_new_study
 ```
 
 试跑时复制 JSON，添加 `"instances": ["R1G3TUNE025001A01"]` 并缩短各阶段 `budget_sec`，通过 `--config` 指定副本。不能冻结试跑结果。已存在的不同冻结文件不会被自动覆盖。
