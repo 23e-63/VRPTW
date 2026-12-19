@@ -20,7 +20,14 @@ from vrptw.experiment import aco_tuning as aco
 
 SOURCE = Path("results/tuning/aco_r1g3_v1")
 TARGET = Path("results/tuning/aco_r1g3_v2")
+FINAL = Path("results/tuning/aco_r1g3_final")
+BACKUP = FINAL / "provenance/aco_lock_v1.json"
 FILES = ("run_meta.json", "runs.jsonl", "traces.jsonl")
+
+
+def original_lock():
+    # After publication the project default points to the consolidated study.
+    return BACKUP if BACKUP.exists() else aco.LOCK
 
 
 def log(message):
@@ -136,7 +143,7 @@ def repair(source, target, spec, findings):
             "source": str(source),
             "threshold_multiple": 2,
             "timing_outliers": findings,
-            "original_lock_sha256": aco.sha256(aco.LOCK),
+            "original_lock_sha256": aco.sha256(original_lock()),
         },
     )
     rng = Random(spec["execution"]["order_seed"])
@@ -239,7 +246,7 @@ def main():
     parser.add_argument("--check", action="store_true", help="Audit only, without writing")
     args = parser.parse_args()
     spec = aco.read(SOURCE / "study_config.json")
-    if aco.locked(aco.LOCK)["decision"] != aco.read(SOURCE / "summary/selection.json"):
+    if aco.locked(original_lock())["decision"] != aco.read(SOURCE / "summary/selection.json"):
         raise ValueError("Original decision changed")
     findings = inspect_source(SOURCE, spec)
     if not args.check:
