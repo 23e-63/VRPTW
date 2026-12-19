@@ -1,7 +1,7 @@
 # Preserve the original bytes for the published experiment checksums.
 results/published/**/*.csv -text whitespace=cr-at-eol
-results/published/**/*.json -text
-results/published/**/*.jsonl -text
+results/published/**/*.json -text whitespace=cr-at-eol
+results/published/**/*.jsonl -text whitespace=cr-at-eol
 
 # Keep byte-identical upstream text, including CRLF and alignment spaces.
 /data/raw/solomon/*.txt -text -diff
@@ -21,3 +21,11 @@ results/published/**/*.jsonl -text
 /src/**/*.py text eol=lf
 /src/**/*.cpp text eol=lf
 /pyproject.toml text eol=lf
+
+# Preserve checksummed LNS archive text and configuration bytes.
+results/published/tuning/lns/**/*.md -text
+results/published/tuning/lns/**/*.yaml -text whitespace=cr-at-eol
+results/published/lns/**/*.md -text
+results/published/lns/**/*.yaml -text
+results/published/ablations/lns/**/*.md -text
+results/published/ablations/lns/**/*.yaml -text

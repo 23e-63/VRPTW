@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from pathlib import Path
-
-import pytest
 
 from vrptw.core.data_loader import prepare_dataset
 from vrptw.core.distance import compute_distance_matrix_int, quantize_value
-from vrptw.core.schema import Customer, QuantizationSpec
+from vrptw.core.schema import Customer, Instance, QuantizationSpec
+from vrptw.core.validator import validate_routes
+from vrptw.solvers.initial_solution import build_cheapest_feasible_insertion
 
 
 def test_distance_quantization_hand_checked() -> None:
@@ -20,8 +21,31 @@ def test_distance_quantization_hand_checked() -> None:
     assert quantize_value(2.5, spec) == 3
 
 
-def test_initial_solution_feasible_and_deterministic() -> None:
-    pytest.skip("TODO: 验证最便宜可行插入的确定性、完整覆盖性与无法插完时的显式返回。")
+def test_initial_solution_feasible_and_deterministic(grouped) -> None:
+    instance = grouped(10)
+    initial = build_cheapest_feasible_insertion(instance)
+    assert initial == build_cheapest_feasible_insertion(instance)
+    assert initial.is_complete and not initial.unrouted_customers
+    assert validate_routes(instance, initial.routes, initial.objective_int).is_feasible
+
+    failed = build_cheapest_feasible_insertion(replace(instance, max_vehicles=1))
+    assert not failed.is_complete and failed.objective_int is None
+    assert sorted(failed.routes[0] + failed.unrouted_customers) == list(range(1, 11))
+
+
+def test_initial_solution_uses_existing_route_before_opening_another() -> None:
+    spec = QuantizationSpec()
+    nodes = (
+        Customer(0, 0, 0, 0, 0, 0, 100, 0),
+        Customer(1, 1, 1, 1, 1, 0, 100, 0),
+        Customer(2, 2, -1, -1, 1, 0, 100, 0),
+    )
+    distances = compute_distance_matrix_int(nodes, spec)
+    instance = Instance("existing_first", 2, 2, 2, spec, nodes, distances)
+
+    # Rounded arc costs make two single-customer routes cheaper on this fixture.
+    initial = build_cheapest_feasible_insertion(instance)
+    assert initial.is_complete and initial.routes == [[2, 1]] and initial.objective_int == 5
 
 
 def test_processed_data_matches_dataset_config_no_drift(
