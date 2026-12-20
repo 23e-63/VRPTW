@@ -42,3 +42,23 @@
 使用 Scientific Agent Skills 的 `scientific-visualization` 与 `matplotlib` 流程。用 `palette_audit.py` 检查白底对比度，黑色文字和主数据线为 21∶1，深灰色线为 5.742∶1。黑色与深灰色的亮度差为 43.192（CIE L*）。用 `image_metadata.py` 和 PDF 对象检查确认三图尺寸、字体嵌入和无位图图层，并检查整页渲染。这些检查只辅助人工阅读，不构成期刊或无障碍认证。
 
 绘图方法参考 Kassis, T., Agarwal, V., He, Y., Patel, D., & Brueckner, A. M. (2026). [Scientific Agent Skills: A Library of Procedural Knowledge for Research Agents](https://arxiv.org/abs/2609.00065). arXiv:2609.00065，核对版本为 2026-09-02 的 v2。
+
+## R1G3 LNS
+
+| 表格 | 批次及归档 |
+| --- | --- |
+| `r1g3_tuning_candidates.tex`、`r1g3_tuning_bootstrap.tex` | `lns-r1g3-tune-1w-shared-init-20261217-131954`，[调参](../../results/published/tuning/lns/r1g3-shared-init/) |
+| `r1g3_independent_test.tex` | `lns-r1g3-test-1w-shared-init-20261217-131954`，[独立测试](../../results/published/lns/test-shared-init/) |
+| `r1g3_destroy_ablation.tex` | `lns-r1g3-ablation-1w-shared-init-20261217-131954`，[移除策略消融](../../results/published/ablations/lns/destroy-shared-init/) |
+
+批次以 `fdd01f1` 为工作区基准，各归档的 `run_meta.json` 记录实际运行源码指纹。定稿表格位于 [LNS 表格目录](../src/tables/lns/)。从仓库根目录复核并生成表格。
+
+```bash
+python -m vrptw.analysis.lns_report \
+  --batch-dir results/published/tuning/lns/r1g3-shared-init \
+  --test-dir results/published/lns/test-shared-init \
+  --ablation-dir results/published/ablations/lns/destroy-shared-init \
+  --sensitivity-csv report/build/lns/lns-bootstrap-sensitivity.csv
+```
+
+图表须列出对应数据版本、批次编号、源码提交和重现命令。不得使用其他数据版本的示例图作为正式实验结果。

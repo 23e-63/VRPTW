@@ -58,6 +58,8 @@ make check
 
 ### 复核已公布的结果
 
+在 [R1G3 精确结果发布版本](https://github.com/23e-63/VRPTW/tree/ab71afcc16ca35ae88740c7f69077c6ac6efe3d6) 的仓库根目录运行以下命令。该版本包含历史锁所登记的源码和已发布数据。
+
 ```sh
 make study-audit
 make study-review

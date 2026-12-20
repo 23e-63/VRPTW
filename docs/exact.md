@@ -149,7 +149,7 @@ $$
 
 ### 复核与另批重现
 
-请从完整仓库根目录进入 [README](../README.md) 规定的环境。若只审核已公布结果，执行 `make verify-data`、`make check` 和 `make study-audit`，无需再次计时求解。若重现整个批次，使用全新本地输出目录，按实填写 CPU、物理内存 GiB 及物理核数。示例使用首批机器参数。
+在 [R1G3 精确结果发布提交 `ab71afc`](https://github.com/23e-63/VRPTW/tree/ab71afcc16ca35ae88740c7f69077c6ac6efe3d6) 的独立检出中复核历史锁及已发布结果。该提交包含已解封输入、冻结源码和正式归档。按 [README](../README.md) 安装依赖后，执行 `make verify-data`、`make check` 和 `make study-audit`，无需再次计时求解。开发分支的 CI 检查当前排程和预算，并在独立的冻结检出中比较锁和排程的原始字节，再复核全部锁定的源码指纹。若重现整个批次，使用全新本地输出目录，按实填写 CPU、物理内存 GiB 及物理核数。示例使用首批机器参数。
 
 ```sh
 export CPU='Apple M6' RAM_GIB=32 CORES=12

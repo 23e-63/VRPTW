@@ -1,0 +1,20 @@
+{
+  "batch_id": "lns-r1g3-tune-1w-shared-init-20261217-131954",
+  "selected_variant": "alternating_10",
+  "selected_params": {
+    "repair_mode": "most_constrained_first",
+    "rollback_on_repair_failure": true,
+    "destroy_mode": "alternating",
+    "remove_ratio": 0.1
+  },
+  "highest_scoring_variants": [
+    "related_30"
+  ],
+  "reason": "highest_score_below_bootstrap_threshold",
+  "default_variant": "alternating_10",
+  "bootstrap_repetitions": 10000,
+  "bootstrap_seed": 50401,
+  "stability_threshold": 0.7,
+  "maps": 50,
+  "runs": 1800
+}
