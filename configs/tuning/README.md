@@ -61,7 +61,31 @@ vrptw-analyze-aco --study-dir results/tuning/aco_new_study
 
 ## 独立验证和消融
 
-测试集正式解封后运行。验证指令输出批次路径。把示例中的路径换成真实路径。若有同数据集的精确批次，可额外传入 `--exact-batch`，仅对已证最优的地图计算 gap。
+本分支已引入发布提交 `a3a66d8` 的测试分区和 `d029432` 的精确算法测试批次。正式实验从仓库根目录运行。先执行检查，再用一条命令按顺序完成独立验证、三组消融、审计与统计绘图。
+
+```powershell
+$env:PYTHONUTF8="1"
+python -m scripts.run_aco_evaluation --check
+python -m scripts.run_aco_evaluation --experiment all
+```
+
+管理脚本使用 [aco_evaluation.json](../aco_evaluation.json)，并核对协议、冻结参数、原消融预算、144 个数据文件对应的实例和精确解证明。单独运行时选择 `--experiment validation` 或 `--experiment ablation`。Windows 上固定一个可用的性能核，阻止空闲自动休眠。接通电源并保持开盖，主动休眠、重启和关机仍会中断实验。
+
+| 命令参数 | 作用 |
+|---|---|
+| `--status` | 查看当前实例、已接受记录、批内待核验记录和剩余求解预算上限。消融经常提前结束，预算不等于预计完成时间。 |
+| `--resume` | 继续最近选择的实验，校验已完成凭据并跳过有效批次。连续三次异常暂停时，先检查系统状态再恢复。 |
+| `--analyze` | 仅从已完成的实验复核并重新生成统计表与图，不调用求解器。 |
+
+本地目录为 `results/evaluation/aco_r1g3/`。每个实例对应一个独立批次。验证有 80 × 6 条，消融有 80 × 15 条。固定信息素、原始 IB、冻结 MMAS 三组共用种子 42 至 46。消融只覆盖迭代上限，MMAS 其余参数沿用冻结文件。两项实验均串行执行，禁止并发写入。配置、求解器或输入指纹变化后不得混用旧批次。
+
+- `validation/summary/` 和 `ablation/summary/` 含逐次记录、实例与规模统计、配对明细和 Bootstrap 区间。每次正常限时无解保留为 UNKNOWN。改善率只计双方有解的配对。
+- `full_budget_sensitivity.csv` 仅计三组均完成 200 轮的配对。图 11 只统计截至对应完整轮次已有可行解的记录，配套 CSV 提供覆盖数。
+- 各实验 `figures/` 下提供 PDF、PNG、绘图数据和来源。两项实验全部复核通过后生成 `evaluation.tex`，报告编译时自动引用。在 `provenance/` 下核对环境、补测关系、批次与文件哈希。原始记录和本地归档沿用现有 Git 忽略规则。
+
+### 旧版单批接口
+
+仅用于复现旧的两组消融或独立验证。以下命令没有逐实例恢复功能，不要重复计入上述正式实验。若有同数据集的精确批次，可额外传入 `--exact-batch`，仅对已证最优的地图计算 gap。
 
 ```powershell
 vrptw-verify-aco --lock configs/aco_lock.json
