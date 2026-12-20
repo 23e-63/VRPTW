@@ -1,0 +1,15 @@
+{
+  "order_seed": 7301,
+  "threads": 1,
+  "bootstrap_seed": 80401,
+  "bootstrap_reps": 10000,
+  "validation": {
+    "seeds": [42, 43, 44],
+    "budget_sec": {"10": 30, "25": 60, "50": 120, "100": 300}
+  },
+  "ablation": {
+    "seeds": [42, 43, 44, 45, 46],
+    "budget_sec": {"10": 15, "25": 30, "50": 60, "100": 120},
+    "iterations": 200
+  }
+}
