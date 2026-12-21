@@ -1,15 +1,16 @@
 {
   "study": "official",
-  "source_batch": "r1g3_heuristic_operator_order",
+  "source_batch": "r1g3_heuristic_protocol_tune",
   "dataset_sha256": "9a26319bc78bad90e3a96b9bf6eb00d1e0f8a9084920f858be6e0d4fce0f61c1",
   "tuning_runs": 100,
   "audited_trace_points": 1620,
-  "runs_sha256": "fd9cbd78492190120087d6e23d7a4adcd6151688bdfd81534116fcb1df32472d",
+  "runs_sha256": "66256c80eb2977e0079ed51b1eef7885a7b835663ffc44c092a6dafab354e31d",
   "experiment_config": {
     "seed": 142,
     "budget_sec_by_scale": {
       "25": 60.0
     },
+    "bootstrap_seed": 50401,
     "bootstrap_replicates": 10000,
     "minimum_selection_frequency": 0.7
   },
@@ -23,7 +24,7 @@
     }
   },
   "solver_sha256": {
-    "core/schema.py": "eaa21fcae850d48f5ab8185b44dbd0645a287d3d27556d7a790682197878eb34",
+    "core/schema.py": "5422626ed8cc829de50ecd85df88cec6c6a7057d7f8f77eca939692dd9593a47",
     "core/distance.py": "38463ee38f3433336302e680cce9fb4422602b79b28994bd6291c647bbed2edb",
     "core/validator.py": "08cd604bfead0cde766f3c00d6ef3716491b875b4ef1093095c0948c8b1a9a8b",
     "solvers/heuristic/greedy_ls.py": "72f2c4892c0afe292cf499fa8717edea964832fbf019d402e7a4b1e0c0bb5009",
@@ -50,7 +51,7 @@
     ]
   },
   "nominal_config_id": "relocate_first",
-  "nominal_bootstrap_frequency": 0.7423,
+  "nominal_bootstrap_frequency": 0.7315,
   "selected_vs_default": {
     "left_wins": 17,
     "ties": 20,
