@@ -607,8 +607,8 @@ def run_locked_test(dataset: Path, selection: dict[str, Any], output: Path) -> N
         solvers=entries,
     )
     with TemporaryDirectory() as directory:
-        path = Path(directory) / "benchmark.json"
-        path.write_text(json.dumps(config), encoding="utf-8")
+        path = Path(directory) / "benchmark.yaml"
+        path.write_text(yaml.safe_dump(config, sort_keys=False), encoding="utf-8")
         run_experiment_batch(path, output.name)
 
 
