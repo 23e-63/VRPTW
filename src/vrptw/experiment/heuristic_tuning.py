@@ -217,7 +217,7 @@ def points(evaluations: list[Evaluation]) -> np.ndarray:
     values = np.asarray([outcomes(evaluation) for evaluation in evaluations])
     beats = values[:, None, :] < values[None, :, :]
     ties = values[:, None, :] == values[None, :, :]
-    return np.sum(2 * beats + ties, axis=1) - 1
+    return np.asarray(np.sum(2 * beats + ties, axis=1) - 1, dtype=np.int64)
 
 
 def comparison(left: Evaluation, right: Evaluation) -> dict[str, Any]:
@@ -369,7 +369,7 @@ def select(
     default = evaluations[0]
     registered = "bootstrap_seed" in config
     if registered:
-        eligible = [item for item in evaluations if item.feasible_count >= default.feasible_count]
+        eligible = evaluations
         representative = {item.config_id: item.config_id for item in eligible}
     else:
         eligible, representative = distinct_profiles(evaluations, default.feasible_count)
@@ -394,7 +394,10 @@ def select(
     frequencies = np.bincount(winners[winners >= 0], minlength=len(eligible)) / len(winners)
     frequency = float(frequencies[nominal_index])
     unique_leader = np.count_nonzero(totals == totals[nominal_index]) == 1
-    stable = frequency >= config["minimum_selection_frequency"]
+    stable = (
+        frequency >= config["minimum_selection_frequency"]
+        and nominal.feasible_count >= default.feasible_count
+    )
     selected = nominal if stable and (unique_leader or not registered) else default
     ranks = []
     for item in evaluations:
@@ -404,7 +407,7 @@ def select(
             dict(
                 config_id=item.config_id,
                 feasible=item.feasible_count,
-                eligible=index is not None,
+                eligible=item.feasible_count >= default.feasible_count,
                 profile_representative=represented_by,
                 points=int(totals[index]) if index is not None else None,
                 profile_bootstrap_frequency=float(frequencies[index])
