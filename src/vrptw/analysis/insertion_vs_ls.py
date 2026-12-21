@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import argparse
 import csv
 import json
 from pathlib import Path
+from statistics import mean, median
 from typing import Any
 
 
@@ -78,3 +80,94 @@ def extract_insertion_vs_ls(
                 writer.writeheader()
                 writer.writerows(rows)
     return rows
+
+
+def summarize_pairs(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    summaries = []
+    for scale in sorted({row["scale"] for row in rows}):
+        group = [row for row in rows if row["scale"] == scale]
+        pairs = [row for row in group if row["valid_pair"]]
+        reductions = [
+            row["distance_reduction_pct"]
+            for row in pairs
+            if row["distance_reduction_pct"] is not None
+        ]
+        summary = dict(
+            scale=scale,
+            runs=len(group),
+            valid_pairs=len(pairs),
+            improved=sum(row["distance_reduction"] > 0 for row in pairs),
+            tied=sum(row["distance_reduction"] == 0 for row in pairs),
+            worsened=sum(row["distance_reduction"] < 0 for row in pairs),
+            timeouts=sum(row["stop_reason"] == "TIME_LIMIT" for row in group),
+            mean_reduction_pct=mean(reductions) if reductions else None,
+        )
+        for stage in ("init", "final"):
+            for measure in ("distance", "vehicles"):
+                field = f"{stage}_{measure}"
+                summary[f"mean_{field}"] = mean(row[field] for row in pairs) if pairs else None
+            summary[f"median_{stage}_ms"] = (
+                1000 * median(row[f"{stage}_time_sec"] for row in pairs) if pairs else None
+            )
+        summaries.append(summary)
+    return summaries
+
+
+def plot_summary(rows: list[dict[str, Any]], summary: list[dict[str, Any]], output: Path) -> None:
+    from matplotlib import pyplot as plt
+
+    sizes = [row["scale"] for row in summary]
+    figure, axes = plt.subplots(1, 2, figsize=(9, 4), layout="constrained")
+    distance, timing = axes
+    distance.boxplot(
+        [
+            [
+                row["distance_reduction_pct"]
+                for row in rows
+                if row["scale"] == size and row["distance_reduction_pct"] is not None
+            ]
+            for size in sizes
+        ],
+        patch_artist=True,
+        boxprops={"facecolor": "#a2d0d3"},
+        medianprops={"color": "#153248"},
+    )
+    distance.set_xticks(range(1, len(sizes) + 1), sizes)
+    distance.set(xlabel="Customers", ylabel="Distance reduction (%)")
+    distance.axhline(0, linewidth=0.8, color="#758390", linestyle="--")
+    for stage, label, color in (
+        ("init", "Insertion", "#287b86"),
+        ("final", "Insertion + local search", "#bd5526"),
+    ):
+        times = [row[f"median_{stage}_ms"] for row in summary]
+        timing.plot(range(len(sizes)), times, "o-", color=color, label=label)
+    timing.set_xticks(range(len(sizes)), sizes)
+    timing.set(xlabel="Customers", ylabel="Median cumulative time (ms)", yscale="log")
+    timing.legend(frameon=False)
+    for axis in axes:
+        axis.grid(axis="y", alpha=0.2)
+        axis.spines[["top", "right"]].set_visible(False)
+    figure.suptitle("R1G3 · Insertion and local search on the test partition")
+    figure.savefig(output, dpi=220)
+    plt.close(figure)
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--batch-dir", required=True, type=Path)
+    parser.add_argument("--output-dir", required=True, type=Path)
+    args = parser.parse_args()
+    output = args.output_dir
+    output.mkdir(parents=True, exist_ok=True)
+    rows = extract_insertion_vs_ls(args.batch_dir, output / "insertion_vs_ls.csv")
+    summary = summarize_pairs(rows)
+    with (output / "scale_summary.csv").open("w", encoding="utf-8", newline="") as file:
+        writer = csv.DictWriter(file, fieldnames=list(summary[0]))
+        writer.writeheader()
+        writer.writerows(summary)
+    plot_summary(rows, summary, output / "insertion_vs_ls.png")
+    print(f"Summarized {len(rows)} heuristic runs in {output}")
+
+
+if __name__ == "__main__":
+    main()

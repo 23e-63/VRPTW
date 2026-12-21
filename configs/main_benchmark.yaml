@@ -23,7 +23,7 @@ instances: [] # 留空表示仅使用该分区与规模
 
 solvers:
   - algorithm: exact_dp
-    variant: baseline
+    variant: integer_routes
     params: {}
 
   - algorithm: heuristic

@@ -13,6 +13,7 @@ from collections.abc import Callable
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from statistics import mean, median
+from tempfile import TemporaryDirectory
 from typing import Any
 
 import numpy as np
@@ -22,7 +23,7 @@ from vrptw.core.data_loader import load_dataset_config, sha256
 from vrptw.core.schema import Instance
 from vrptw.experiment.audit import validate_batch_dir
 from vrptw.experiment.logger import BatchLogger
-from vrptw.experiment.runner import _git, execute, inputs
+from vrptw.experiment.runner import _git, execute, inputs, run_experiment_batch
 
 SOURCE_ROOT = Path(__file__).resolve().parents[1]
 SOLVER_SOURCES = (
@@ -61,7 +62,7 @@ class Evaluation:
         return sum(row["valid"] for row in self.rows)
 
 
-def load_cases(dataset: Path, split: str, seed: int) -> list[Case]:
+def load_cases(dataset: Path, split: str, seed: int | None) -> list[Case]:
     index = load_dataset_config(dataset)
     if index.get("version") != "R1G3":
         raise ValueError("Expected the frozen R1G3 dataset and its integer distance policy")
@@ -76,8 +77,9 @@ def load_cases(dataset: Path, split: str, seed: int) -> list[Case]:
         Case(instance, path, sha256(path))
         for path, instance in inputs(dataset, list(expected), [], split=split)
     ]
-    cases.sort(key=lambda case: (case.instance.scale, case.instance.instance_id))
-    random.Random(seed).shuffle(cases)
+    if seed is not None:
+        cases.sort(key=lambda case: (case.instance.scale, case.instance.instance_id))
+        random.Random(seed).shuffle(cases)
     return cases
 
 
@@ -365,20 +367,35 @@ def select(
     output: Path,
 ) -> tuple[Evaluation, Evaluation, float]:
     default = evaluations[0]
-    eligible, representative = distinct_profiles(evaluations, default.feasible_count)
+    registered = "bootstrap_seed" in config
+    if registered:
+        eligible = [item for item in evaluations if item.feasible_count >= default.feasible_count]
+        representative = {item.config_id: item.config_id for item in eligible}
+    else:
+        eligible, representative = distinct_profiles(evaluations, default.feasible_count)
     profile_index = {item.config_id: index for index, item in enumerate(eligible)}
     map_points = points(eligible)
     totals = map_points.sum(axis=1)
     nominal_index = int(np.argmax(totals))
     nominal = eligible[nominal_index]
     maps = len(default.rows)
-    draws = np.random.default_rng(config["seed"]).multinomial(
-        maps, np.full(maps, 1 / maps), size=config["bootstrap_replicates"]
-    )
-    winners = np.argmax(draws @ map_points.T, axis=1)
-    frequencies = np.bincount(winners, minlength=len(eligible)) / len(winners)
+    repetitions = config["bootstrap_replicates"]
+    rng = np.random.default_rng(config.get("bootstrap_seed", config["seed"]))
+    if registered:
+        samples = rng.integers(maps, size=(repetitions, maps))
+        draws = np.stack([np.bincount(sample, minlength=maps) for sample in samples])
+    else:
+        draws = rng.multinomial(maps, np.full(maps, 1 / maps), size=repetitions)
+    scores = draws @ map_points.T
+    winners = np.argmax(scores, axis=1)
+    if registered:
+        tied = (scores == scores.max(axis=1, keepdims=True)).sum(axis=1) > 1
+        winners[tied] = -1
+    frequencies = np.bincount(winners[winners >= 0], minlength=len(eligible)) / len(winners)
     frequency = float(frequencies[nominal_index])
-    selected = nominal if frequency >= config["minimum_selection_frequency"] else default
+    unique_leader = np.count_nonzero(totals == totals[nominal_index]) == 1
+    stable = frequency >= config["minimum_selection_frequency"]
+    selected = nominal if stable and (unique_leader or not registered) else default
     ranks = []
     for item in evaluations:
         represented_by = representative.get(item.config_id)
@@ -415,7 +432,7 @@ def select(
         [
             dict(
                 replicate=i,
-                winner=eligible[int(winner)].config_id,
+                winner=eligible[int(winner)].config_id if winner >= 0 else None,
                 resample_multiplicities=json.dumps(draw.tolist()),
             )
             for i, (winner, draw) in enumerate(zip(winners, draws, strict=True), 1)
@@ -556,13 +573,47 @@ def tune(dataset: Path, config: dict[str, Any], output: Path) -> dict[str, Any]:
     return record
 
 
-def evaluate_holdout(dataset: Path, selection: dict[str, Any], output: Path) -> None:
+def validate_lock(dataset: Path, selection: dict[str, Any]) -> None:
     if selection.get("study") != "official":
         raise ValueError("Independent testing requires a locked official tuning selection")
     if sha256(dataset) != selection["dataset_sha256"]:
         raise ValueError("Selection was frozen against a different dataset index")
     if selection["solver_sha256"] != solver_fingerprints():
         raise ValueError("Current heuristic source differs from the locked official source")
+
+
+def run_locked_test(dataset: Path, selection: dict[str, Any], output: Path) -> None:
+    validate_lock(dataset, selection)
+    config = yaml.safe_load(Path("configs/main_benchmark.yaml").read_text(encoding="utf-8"))
+    entries = [s for s in config["solvers"] if s["algorithm"] == "heuristic"]
+    execution = selection["test_execution"]
+    budgets = {int(scale): value for scale, value in execution["budget_sec_by_scale"].items()}
+    if (
+        config["split"] != "test"
+        or sorted(config["scales"]) != [10, 25, 50, 100]
+        or config["instances"]
+        or config["execution"]["num_threads"] != 1
+        or config["execution"]["deterministic_seeds"] != [execution["seed"]]
+        or config["time_budget_sec_by_scale"] != budgets
+        or len(entries) != 1
+        or {**config.get("shared_params", {}), **entries[0]["params"]} != selection["selected"]
+    ):
+        raise ValueError("Main benchmark differs from the locked heuristic configuration")
+    load_cases(dataset, "test", seed=None)
+    config.update(
+        experiment_name="heuristic_r1g3_test",
+        dataset_config=dataset.as_posix(),
+        output_root=output.parent.as_posix(),
+        solvers=entries,
+    )
+    with TemporaryDirectory() as directory:
+        path = Path(directory) / "benchmark.json"
+        path.write_text(json.dumps(config), encoding="utf-8")
+        run_experiment_batch(path, output.name)
+
+
+def evaluate_holdout(dataset: Path, selection: dict[str, Any], output: Path) -> None:
+    validate_lock(dataset, selection)
     config = selection["test_execution"]
     cases = load_cases(dataset, "test", config["seed"])
     log = BatchLogger(output)
@@ -637,7 +688,7 @@ def summarize_official(batch: Path, dataset: Path, output: Path) -> None:
         raise ValueError("Current heuristic source differs from the registered batch")
 
     (seed,) = cfg["execution"]["deterministic_seeds"]
-    cases = load_cases(dataset, "tune", seed)
+    cases = load_cases(dataset, "tune", seed=None)
     records = {}
     with (batch / "runs.jsonl").open(encoding="utf-8") as source:
         for line in source:
@@ -677,11 +728,13 @@ def summarize_official(batch: Path, dataset: Path, output: Path) -> None:
         )
         for s in cfg["solvers"]
     ]
+    protocol = json.loads(Path("configs/protocol.json").read_text(encoding="utf-8"))
     config = dict(
         seed=seed,
         budget_sec_by_scale=cfg["time_budget_sec_by_scale"],
-        bootstrap_replicates=10000,
-        minimum_selection_frequency=0.70,
+        bootstrap_seed=protocol["seeds"]["bootstrap_tune"],
+        bootstrap_replicates=protocol["bootstrap_reps"],
+        minimum_selection_frequency=protocol["stable_fraction"],
     )
     benchmark = yaml.safe_load(Path("configs/main_benchmark.yaml").read_text(encoding="utf-8"))
     (test_seed,) = benchmark["execution"]["deterministic_seeds"]
@@ -727,6 +780,7 @@ def main() -> None:
     parser.add_argument("--output", required=True, type=Path, help="New result directory")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--test-selection", type=Path, help="Evaluate a previously locked selection")
+    mode.add_argument("--locked-test", type=Path, help="Run only the locked heuristic on test")
     mode.add_argument(
         "--official-batch", type=Path, help="Score the registered shared-runner batch"
     )
@@ -736,6 +790,9 @@ def main() -> None:
     if args.test_selection:
         selection = json.loads(args.test_selection.read_text(encoding="utf-8"))
         evaluate_holdout(args.dataset, selection, args.output)
+    elif args.locked_test:
+        selection = json.loads(args.locked_test.read_text(encoding="utf-8"))
+        run_locked_test(args.dataset, selection, args.output)
     elif args.official_batch:
         summarize_official(args.official_batch, args.dataset, args.output)
     else:

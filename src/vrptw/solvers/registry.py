@@ -16,7 +16,7 @@ SolverFactoryT = TypeVar("SolverFactoryT", bound=SolverFactory)
 
 _SOLVER_REGISTRY: dict[str, SolverFactory] = {}
 _BUILTIN_MODULES = (
-    "vrptw.solvers.exact.optimized_dp",
+    "vrptw.solvers.exact.integer_routes",
     "vrptw.solvers.exact.cp_sat",
     "vrptw.solvers.heuristic.greedy_ls",
     "vrptw.solvers.aco.aco_solver",

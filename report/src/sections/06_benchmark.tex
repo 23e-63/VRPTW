@@ -1,15 +1,52 @@
 % !TEX program = xelatex
 % !TEX encoding = UTF-8 Unicode
-% 公共模块：主基准横向实验对比（@23e-63 统筹整合）
-
 \documentclass[../main.tex]{subfiles}
-
 \begin{document}
+\subfilepreviewheader{独立测试结果}{@23e-63}
+\section{独立测试结果}\label{sec:benchmark}
 
-\subfilepreviewheader{主基准横向实验对比}{@23e-63}
+\subsection{首解速度、质量与终止状态}
+两端均在 80 例上找到可行解。表~\ref{tab:exact:r1g3:times} 对照首解和终止时的表现。
+记首个可行距离为 $z_1$，已证最优值为 $O$。首解超额按 $(z_1-O)/O$ 逐例计算，反映首解比最优值长多少。
 
-\section{实验对比与分析}\label{sec:benchmark}
-% TODO: 汇总四算法四档规模主基准对比表与收敛曲线（公共图表放 report/figures/common/）
+\begin{table}[H]
+\centering
+\caption{独立测试的首解与终止情况}\label{tab:exact:r1g3:times}
+\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}rlrrrrrr@{}}
+\toprule
+客户数 & 方法 & 首解（ms） & 首解超额（\%） & 终止（s） & 平均车数 & 证优 & 限时 \\
+\midrule
+\input{\subfix{../tables/exact/r1g3_test}}\\
+\bottomrule
+\end{tabular*}
+\reportnote{用时和首解超额取中位数，车数取最终方案的均值。限时表示因时限停止且未证优。
+首解超额为事后统计。终止用时含限时记录，不能估计完成证明还需多久。}
+\end{table}
+25 客户组的 IR 用每车一客构造首解，中位用时仅 0.13 毫秒，首解超额中位数达 170.89\%。
+100 客户组的独立端较早得到首解，首解超额中位数也高于 IR。
 
-% 正文添加 \cite{...} 后取消注释：\subfilebib
+\subsection{最终距离的来源与配对差异}
+独立端 80 例首解均来自 Routing，55 例在该阶段已达到最终距离，另 25 例由 CP-SAT
+继续改进。表~\ref{tab:exact:r1g3:evidence} 比较 IR 与独立端的最终可行距离 $z_{\mathrm{IR}}$ 和 $z$。
+\begin{equation}\label{eq:exact:metrics}
+\begin{aligned}
+ &D_z=z_{\mathrm{IR}}-z,\\
+ &\Delta=\frac{D_z}{z}.
+\end{aligned}
+\end{equation}
+\begin{table}[H]
+\centering
+\caption{独立端首次达到最终距离的阶段及两端距离比较}\label{tab:exact:r1g3:evidence}
+\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}rrrrr>{$}r<{$}r>{$}r<{$}@{}}
+\toprule
+客户数 & Routing & CP-SAT & IR 较短 & 同距 & \multicolumn{1}{r}{$D_z$ 均值} & $D_z$ 标准差 & \multicolumn{1}{r@{}}{$\Delta$ 均值（\%）}\\
+\midrule
+\input{\subfix{../tables/exact/r1g3_evidence}}\\
+\bottomrule
+\end{tabular*}
+\reportnote{同值沿用首次记录。标准差按层内 20 对样本计算。相对差先逐例求比值再取平均。}
+\end{table}
+\input{\subfix{../tables/exact/r1g3_contrast}}
 \end{document}

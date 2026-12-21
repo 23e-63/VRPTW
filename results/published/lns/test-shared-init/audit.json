@@ -1,0 +1,19 @@
+{
+  "total_runs": 240,
+  "feasible_runs": 240,
+  "unsolved_or_infeasible_runs": 0,
+  "invalid_runs": 0,
+  "trace_points_checked": 7133,
+  "invalid_trace_points": 0,
+  "maps": 80,
+  "initial_snapshots": 240,
+  "individual_final_routes": 1973,
+  "maps_with_consistent_initial": 80,
+  "status_counts": {
+    "FEASIBLE": 240
+  },
+  "stop_reasons": {
+    "TIME_LIMIT": 240
+  },
+  "archive_revalidated": true
+}

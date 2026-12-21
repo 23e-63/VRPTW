@@ -36,6 +36,25 @@ def test_initial_solution_feasible_and_deterministic(grouped: Callable[[int], In
     served = set().union(*limited.routes)
     assert limited.unrouted_customers == sorted(set(range(1, 11)) - served)
 
+    failed = build_cheapest_feasible_insertion(replace(instance, max_vehicles=1))
+    assert not failed.is_complete and failed.objective_int is None
+    assert sorted(failed.routes[0] + failed.unrouted_customers) == list(range(1, 11))
+
+
+def test_initial_solution_uses_existing_route_before_opening_another() -> None:
+    spec = QuantizationSpec()
+    nodes = (
+        Customer(0, 0, 0, 0, 0, 0, 100, 0),
+        Customer(1, 1, 1, 1, 1, 0, 100, 0),
+        Customer(2, 2, -1, -1, 1, 0, 100, 0),
+    )
+    distances = compute_distance_matrix_int(nodes, spec)
+    instance = Instance("existing_first", 2, 2, 2, spec, nodes, distances)
+
+    # Rounded arc costs make two single-customer routes cheaper on this fixture.
+    initial = build_cheapest_feasible_insertion(instance)
+    assert initial.is_complete and initial.routes == [[2, 1]] and initial.objective_int == 5
+
 
 def test_processed_data_matches_dataset_config_no_drift(
     regression_data: Path,

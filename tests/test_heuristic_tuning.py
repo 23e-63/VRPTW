@@ -1,5 +1,6 @@
 """Regression tests for tuning decisions and frozen-selection replay."""
 
+import csv
 import json
 from pathlib import Path
 from typing import Any
@@ -47,6 +48,26 @@ def test_duplicate_outcomes_share_a_representative() -> None:
     assert distinct == [baseline, first]
     assert representatives == {"default": "default", "first": "first", "twin": "first"}
     assert tuning.points(distinct).tolist() == [[0, 1], [2, 1]]
+
+
+def test_registered_bootstrap_counts_only_unique_winners(tmp_path: Path) -> None:
+    rows = [{"instance_id": "example", "valid": True, "objective_int": 10}]
+    baseline = tuning.Evaluation("default", {}, rows)
+    tied = tuning.Evaluation("candidate", {}, rows)
+    selected, _, frequency = tuning.select(
+        [baseline, tied],
+        {
+            "seed": 142,
+            "bootstrap_seed": 50401,
+            "bootstrap_replicates": 10,
+            "minimum_selection_frequency": 0.7,
+        },
+        tmp_path,
+    )
+    assert selected is baseline and frequency == 0
+    with (tmp_path / "bootstrap_draws.csv").open(encoding="utf-8-sig", newline="") as source:
+        draws = list(csv.DictReader(source))
+    assert len(draws) == 10 and all(row["winner"] == "" for row in draws)
 
 
 def test_holdout_can_read_a_saved_selection(

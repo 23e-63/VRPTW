@@ -1,4 +1,4 @@
-# 配置模板，求解器实现后可用。
+# R1G3：4 种移除策略 × 3 档移除比例。
 experiment_name: tune_lns
 dataset_config: data/dataset.yaml
 split: tune
@@ -9,14 +9,41 @@ execution:
 scales: [25]
 instances: []
 time_budget_sec_by_scale: {25: 60.0}
-shared_params: {destroy_mode: alternating, repair_mode: most_constrained_first}
+shared_params: {repair_mode: most_constrained_first, rollback_on_repair_failure: true}
 solvers:
 - algorithm: lns
-  variant: remove_05
-  params: {remove_ratio: 0.05}
+  variant: alternating_10
+  params: {destroy_mode: alternating, remove_ratio: 0.10}
 - algorithm: lns
-  variant: remove_10
-  params: {remove_ratio: 0.1}
+  variant: alternating_20
+  params: {destroy_mode: alternating, remove_ratio: 0.20}
 - algorithm: lns
-  variant: remove_20
-  params: {remove_ratio: 0.2}
+  variant: alternating_30
+  params: {destroy_mode: alternating, remove_ratio: 0.30}
+- algorithm: lns
+  variant: random_10
+  params: {destroy_mode: random, remove_ratio: 0.10}
+- algorithm: lns
+  variant: random_20
+  params: {destroy_mode: random, remove_ratio: 0.20}
+- algorithm: lns
+  variant: random_30
+  params: {destroy_mode: random, remove_ratio: 0.30}
+- algorithm: lns
+  variant: high_distance_10
+  params: {destroy_mode: high_distance, remove_ratio: 0.10}
+- algorithm: lns
+  variant: high_distance_20
+  params: {destroy_mode: high_distance, remove_ratio: 0.20}
+- algorithm: lns
+  variant: high_distance_30
+  params: {destroy_mode: high_distance, remove_ratio: 0.30}
+- algorithm: lns
+  variant: related_10
+  params: {destroy_mode: related, remove_ratio: 0.10}
+- algorithm: lns
+  variant: related_20
+  params: {destroy_mode: related, remove_ratio: 0.20}
+- algorithm: lns
+  variant: related_30
+  params: {destroy_mode: related, remove_ratio: 0.30}

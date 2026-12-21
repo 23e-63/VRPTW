@@ -2,7 +2,7 @@ PYTHON ?= python3
 LATEXMK ?= latexmk
 TEX_PATH := /Library/TeX/texbin:$(PATH)
 
-.PHONY: install prepare-data verify-data verify-sealed tune run-exact verify-exact exact-performance exact-figures verify-n10 run-main run-ablations validate analyze extract-insertion-vs-ls test lint typecheck check report report-module report-clean
+.PHONY: install prepare-data verify-data verify-sealed study-run study-audit tune run-exact verify-exact exact-performance exact-figures verify-n10 run-main run-ablations validate analyze extract-insertion-vs-ls test lint typecheck check report report-module report-clean
 
 define REQUIRE_BATCH_DIR
 	@test -n "$(BATCH_DIR)" || { \
@@ -12,7 +12,7 @@ define REQUIRE_BATCH_DIR
 endef
 
 install:
-	$(PYTHON) -m pip install -e ".[analysis,dev]"
+	$(PYTHON) -m pip install -e ".[analysis,dev,freeze]"
 
 prepare-data:
 	vrptw-prepare-data --dataset data/dataset.yaml --split tune
@@ -26,6 +26,35 @@ verify-data:
 
 verify-sealed:
 	$(PYTHON) -m vrptw.datasets verify-sealed
+
+STUDY_ENV := OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 MKL_NUM_THREADS=1 PYTHONHASHSEED=0
+STUDY_ROOT ?= results/r1g3-exact
+PUBLISHED ?= results/published/exact
+
+study-run:
+	$(STUDY_ENV) $(PYTHON) -m vrptw.experiment.study run "$(SPLIT)" --root "$(STUDY_ROOT)" \
+		--cpu "$(CPU)" --ram-gib "$(RAM_GIB)" --physical-cores "$(CORES)"
+
+study-audit:
+	$(STUDY_ENV) $(PYTHON) -m vrptw.experiment.study audit --root "$(PUBLISHED)"
+
+.PHONY: study-tables study-review study-figures report-study
+
+study-tables:
+	$(STUDY_ENV) $(PYTHON) -m vrptw.analysis.study_summary --root "$(PUBLISHED)"
+	$(STUDY_ENV) $(PYTHON) -m vrptw.analysis.reverse_proof --root "$(PUBLISHED)"
+
+study-review:
+	$(STUDY_ENV) $(PYTHON) -m vrptw.analysis.study_summary --root "$(PUBLISHED)" --check
+	$(STUDY_ENV) $(PYTHON) -m vrptw.analysis.reverse_proof --root "$(PUBLISHED)" --check
+
+study-figures:
+	$(STUDY_ENV) $(PYTHON) -m vrptw.analysis.study_figures --root "$(PUBLISHED)"
+
+report-study:
+	@mkdir -p report/build/study output/pdf
+	cd report/src && PATH="$(TEX_PATH)" $(LATEXMK) -lualatex -interaction=nonstopmode -halt-on-error -outdir=../build/study study.tex
+	cp report/build/study/study.pdf output/pdf/R1G3-exact.pdf
 
 run-exact: prepare-data
 	vrptw-run-batch --config configs/main_benchmark.yaml --exact-only

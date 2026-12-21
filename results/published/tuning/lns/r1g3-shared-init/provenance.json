@@ -1,0 +1,24 @@
+{
+  "campaign": "shared-init-20261217-131954",
+  "started_at": "2026-12-17T13:19:54+08:00",
+  "initializer_commit": "f8dd9a7ed6b878db59cd7c12cb76e23c0bc6fe4e",
+  "main_config_commit": "65cfa9cd4e284cc16c171577a7b193a0978da9e1",
+  "data_release_commit": "a3a66d81bd1bbf346cdce4e887a272db42cd334f",
+  "protocol_sha256": "1c427e43fa5343e38e26c956de57ad2b4d798631c8e1aa152fc743aad1d17f1b",
+  "frozen_data_sha256": "c14155cdfb0676255a12940497bb3820200cc1e8bf1dfbfb018d8c5876e25569",
+  "versions": {
+    "python": "3.13.18",
+    "ortools": "9.15.6755",
+    "numpy": "2.5.5",
+    "pyyaml": "6.0.4"
+  },
+  "worker_processes": 1,
+  "wake_lock": true,
+  "batch_id": "lns-r1g3-tune-1w-shared-init-20261217-131954",
+  "original_file_sha256": {
+    "run_meta.json": "60d0b58070cf9d350a8b78e613b2566cca7777cc62fe9b5c6d8f2764d5c37d5f",
+    "runs.jsonl": "3a1c0497e995e82e24cc2139a1149907a66892de7f17a889cbf40dfef5e14763",
+    "traces.jsonl": "7f57d27e19528e4abeab6ac08b0590615c283b6bc0110f88ccb826a85883191a"
+  },
+  "config_sha256": "409f5f1d17c8d49f91f17efc20c8ff25eb54391ab1f8c3bf87a9bd182ee01ff6"
+}

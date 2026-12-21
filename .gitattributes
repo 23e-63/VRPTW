@@ -15,3 +15,17 @@ results/published/**/*.jsonl -text whitespace=cr-at-eol
 /data/*.csv text eol=lf
 /data/*.json text eol=lf
 /configs/*.json text eol=lf
+# Hashed solver and experiment sources use canonical LF.
+/configs/*.csv text eol=lf
+/configs/*.yaml text eol=lf
+/src/**/*.py text eol=lf
+/src/**/*.cpp text eol=lf
+/pyproject.toml text eol=lf
+
+# Preserve checksummed LNS archive text and configuration bytes.
+results/published/tuning/lns/**/*.md -text
+results/published/tuning/lns/**/*.yaml -text whitespace=cr-at-eol
+results/published/lns/**/*.md -text
+results/published/lns/**/*.yaml -text
+results/published/ablations/lns/**/*.md -text
+results/published/ablations/lns/**/*.yaml -text

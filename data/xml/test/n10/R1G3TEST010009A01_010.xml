@@ -1,0 +1,147 @@
+<?xml version='1.0' encoding='utf-8'?>
+<instance>
+    <info>
+        <dataset>R1G3</dataset>
+        <name>R1G3TEST010009A01_010</name>
+    </info>
+    <network>
+        <nodes>
+            <node id="0" type="0">
+                <cx>35</cx>
+                <cy>35</cy>
+            </node>
+            <node id="1" type="1">
+                <cx>12</cx>
+                <cy>53</cy>
+            </node>
+            <node id="2" type="1">
+                <cx>22</cx>
+                <cy>38</cy>
+            </node>
+            <node id="3" type="1">
+                <cx>63</cx>
+                <cy>29</cy>
+            </node>
+            <node id="4" type="1">
+                <cx>13</cx>
+                <cy>21</cy>
+            </node>
+            <node id="5" type="1">
+                <cx>8</cx>
+                <cy>56</cy>
+            </node>
+            <node id="6" type="1">
+                <cx>16</cx>
+                <cy>59</cy>
+            </node>
+            <node id="7" type="1">
+                <cx>57</cx>
+                <cy>16</cy>
+            </node>
+            <node id="8" type="1">
+                <cx>26</cx>
+                <cy>13</cy>
+            </node>
+            <node id="9" type="1">
+                <cx>56</cx>
+                <cy>58</cy>
+            </node>
+            <node id="10" type="1">
+                <cx>60</cx>
+                <cy>50</cy>
+            </node>
+        </nodes>
+        <euclidean />
+        <decimals>0</decimals>
+    </network>
+    <fleet>
+        <vehicle_profile type="0" number="25">
+            <departure_node>0</departure_node>
+            <arrival_node>0</arrival_node>
+            <capacity>100</capacity>
+            <max_travel_time>230</max_travel_time>
+        </vehicle_profile>
+    </fleet>
+    <requests>
+        <request id="1" node="1">
+            <tw>
+                <start>30</start>
+                <end>90</end>
+            </tw>
+            <quantity>25</quantity>
+            <service_time>10</service_time>
+        </request>
+        <request id="2" node="2">
+            <tw>
+                <start>89</start>
+                <end>149</end>
+            </tw>
+            <quantity>17</quantity>
+            <service_time>10</service_time>
+        </request>
+        <request id="3" node="3">
+            <tw>
+                <start>68</start>
+                <end>128</end>
+            </tw>
+            <quantity>11</quantity>
+            <service_time>10</service_time>
+        </request>
+        <request id="4" node="4">
+            <tw>
+                <start>68</start>
+                <end>128</end>
+            </tw>
+            <quantity>3</quantity>
+            <service_time>10</service_time>
+        </request>
+        <request id="5" node="5">
+            <tw>
+                <start>73</start>
+                <end>133</end>
+            </tw>
+            <quantity>8</quantity>
+            <service_time>10</service_time>
+        </request>
+        <request id="6" node="6">
+            <tw>
+                <start>63</start>
+                <end>123</end>
+            </tw>
+            <quantity>19</quantity>
+            <service_time>10</service_time>
+        </request>
+        <request id="7" node="7">
+            <tw>
+                <start>84</start>
+                <end>144</end>
+            </tw>
+            <quantity>12</quantity>
+            <service_time>10</service_time>
+        </request>
+        <request id="8" node="8">
+            <tw>
+                <start>87</start>
+                <end>147</end>
+            </tw>
+            <quantity>6</quantity>
+            <service_time>10</service_time>
+        </request>
+        <request id="9" node="9">
+            <tw>
+                <start>50</start>
+                <end>110</end>
+            </tw>
+            <quantity>2</quantity>
+            <service_time>10</service_time>
+        </request>
+        <request id="10" node="10">
+            <tw>
+                <start>106</start>
+                <end>166</end>
+            </tw>
+            <quantity>23</quantity>
+            <service_time>10</service_time>
+        </request>
+    </requests>
+</instance>

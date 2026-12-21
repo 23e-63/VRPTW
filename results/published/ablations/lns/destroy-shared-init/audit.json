@@ -1,0 +1,35 @@
+{
+  "total_runs": 800,
+  "feasible_runs": 800,
+  "unsolved_or_infeasible_runs": 0,
+  "invalid_runs": 0,
+  "trace_points_checked": 17734,
+  "invalid_trace_points": 0,
+  "maps": 80,
+  "maps_by_scale": {
+    "10": 20,
+    "25": 20,
+    "50": 20,
+    "100": 20
+  },
+  "seeds": [
+    42,
+    43,
+    44,
+    45,
+    46
+  ],
+  "initial_snapshots": 800,
+  "maps_with_verified_shared_initial": 80,
+  "individual_final_routes": 6818,
+  "total_pairs": 400,
+  "matched_initial_pairs": 400,
+  "status_counts": {
+    "FEASIBLE": 800
+  },
+  "stop_reasons": {
+    "ITER_LIMIT": 800
+  },
+  "total_solve_time_sec": 136.4544928993564,
+  "archive_revalidated": true
+}

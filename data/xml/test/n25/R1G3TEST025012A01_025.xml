@@ -1,0 +1,327 @@
+<?xml version='1.0' encoding='utf-8'?>
+<instance>
+    <info>
+        <dataset>R1G3</dataset>
+        <name>R1G3TEST025012A01_025</name>
+    </info>
+    <network>
+        <nodes>
+            <node id="0" type="0">
+                <cx>35</cx>
+                <cy>35</cy>
+            </node>
+            <node id="1" type="1">
+                <cx>3</cx>
+                <cy>48</cy>
+            </node>
+            <node id="2" type="1">
+                <cx>32</cx>
+                <cy>39</cy>
+            </node>
+            <node id="3" type="1">
+                <cx>43</cx>
+                <cy>25</cy>
+            </node>
+            <node id="4" type="1">
+                <cx>40</cx>
+                <cy>44</cy>
+            </node>
+            <node id="5" type="1">
+                <cx>49</cx>
+                <cy>55</cy>
+            </node>
+            <node id="6" type="1">
+                <cx>10</cx>
+                <cy>39</cy>
+            </node>
+            <node id="7" type="1">
+                <cx>12</cx>
+                <cy>58</cy>
+            </node>
+            <node id="8" type="1">
+                <cx>65</cx>
+                <cy>3</cy>
+            </node>
+            <node id="9" type="1">
+                <cx>18</cx>
+                <cy>69</cy>
+            </node>
+            <node id="10" type="1">
+                <cx>28</cx>
+                <cy>11</cy>
+            </node>
+            <node id="11" type="1">
+                <cx>60</cx>
+                <cy>57</cy>
+            </node>
+            <node id="12" type="1">
+                <cx>44</cx>
+                <cy>39</cy>
+            </node>
+            <node id="13" type="1">
+                <cx>35</cx>
+                <cy>62</cy>
+            </node>
+            <node id="14" type="1">
+                <cx>12</cx>
+                <cy>26</cy>
+            </node>
+            <node id="15" type="1">
+                <cx>56</cx>
+                <cy>20</cy>
+            </node>
+            <node id="16" type="1">
+                <cx>48</cx>
+                <cy>42</cy>
+            </node>
+            <node id="17" type="1">
+                <cx>31</cx>
+                <cy>24</cy>
+            </node>
+            <node id="18" type="1">
+                <cx>24</cx>
+                <cy>38</cy>
+            </node>
+            <node id="19" type="1">
+                <cx>38</cx>
+                <cy>38</cy>
+            </node>
+            <node id="20" type="1">
+                <cx>46</cx>
+                <cy>48</cy>
+            </node>
+            <node id="21" type="1">
+                <cx>35</cx>
+                <cy>31</cy>
+            </node>
+            <node id="22" type="1">
+                <cx>49</cx>
+                <cy>35</cy>
+            </node>
+            <node id="23" type="1">
+                <cx>33</cx>
+                <cy>62</cy>
+            </node>
+            <node id="24" type="1">
+                <cx>16</cx>
+                <cy>20</cy>
+            </node>
+            <node id="25" type="1">
+                <cx>61</cx>
+                <cy>12</cy>
+            </node>
+        </nodes>
+        <euclidean />
+        <decimals>0</decimals>
+    </network>
+    <fleet>
+        <vehicle_profile type="0" number="25">
+            <departure_node>0</departure_node>
+            <arrival_node>0</arrival_node>
+            <capacity>100</capacity>
+            <max_travel_time>230</max_travel_time>
+        </vehicle_profile>
+    </fleet>
+    <requests>
+        <request id="1" node="1">
+            <tw>
+                <start>61</start>
+                <end>121</end>
+            </tw>
+            <quantity>30</quantity>
+            <service_time>10</service_time>
+        </request>
+        <request id="2" node="2">
+            <tw>
+                <start>144</start>
+                <end>204</end>
+            </tw>
+            <quantity>16</quantity>
+            <service_time>10</service_time>
+        </request>
+        <request id="3" node="3">
+            <tw>
+                <start>24</start>
+                <end>84</end>
+            </tw>
+            <quantity>27</quantity>
+            <service_time>10</service_time>
+        </request>
+        <request id="4" node="4">
+            <tw>
+                <start>133</start>
+                <end>193</end>
+            </tw>
+            <quantity>16</quantity>
+            <service_time>10</service_time>
+        </request>
+        <request id="5" node="5">
+            <tw>
+                <start>98</start>
+                <end>158</end>
+            </tw>
+            <quantity>17</quantity>
+            <service_time>10</service_time>
+        </request>
+        <request id="6" node="6">
+            <tw>
+                <start>85</start>
+                <end>145</end>
+            </tw>
+            <quantity>5</quantity>
+            <service_time>10</service_time>
+        </request>
+        <request id="7" node="7">
+            <tw>
+                <start>88</start>
+                <end>148</end>
+            </tw>
+            <quantity>10</quantity>
+            <service_time>10</service_time>
+        </request>
+        <request id="8" node="8">
+            <tw>
+                <start>80</start>
+                <end>140</end>
+            </tw>
+            <quantity>14</quantity>
+            <service_time>10</service_time>
+        </request>
+        <request id="9" node="9">
+            <tw>
+                <start>99</start>
+                <end>159</end>
+            </tw>
+            <quantity>3</quantity>
+            <service_time>10</service_time>
+        </request>
+        <request id="10" node="10">
+            <tw>
+                <start>36</start>
+                <end>96</end>
+            </tw>
+            <quantity>9</quantity>
+            <service_time>10</service_time>
+        </request>
+        <request id="11" node="11">
+            <tw>
+                <start>61</start>
+                <end>121</end>
+            </tw>
+            <quantity>20</quantity>
+            <service_time>10</service_time>
+        </request>
+        <request id="12" node="12">
+            <tw>
+                <start>85</start>
+                <end>145</end>
+            </tw>
+            <quantity>8</quantity>
+            <service_time>10</service_time>
+        </request>
+        <request id="13" node="13">
+            <tw>
+                <start>71</start>
+                <end>131</end>
+            </tw>
+            <quantity>26</quantity>
+            <service_time>10</service_time>
+        </request>
+        <request id="14" node="14">
+            <tw>
+                <start>116</start>
+                <end>176</end>
+            </tw>
+            <quantity>17</quantity>
+            <service_time>10</service_time>
+        </request>
+        <request id="15" node="15">
+            <tw>
+                <start>82</start>
+                <end>142</end>
+            </tw>
+            <quantity>2</quantity>
+            <service_time>10</service_time>
+        </request>
+        <request id="16" node="16">
+            <tw>
+                <start>99</start>
+                <end>159</end>
+            </tw>
+            <quantity>19</quantity>
+            <service_time>10</service_time>
+        </request>
+        <request id="17" node="17">
+            <tw>
+                <start>92</start>
+                <end>152</end>
+            </tw>
+            <quantity>19</quantity>
+            <service_time>10</service_time>
+        </request>
+        <request id="18" node="18">
+            <tw>
+                <start>117</start>
+                <end>177</end>
+            </tw>
+            <quantity>16</quantity>
+            <service_time>10</service_time>
+        </request>
+        <request id="19" node="19">
+            <tw>
+                <start>137</start>
+                <end>197</end>
+            </tw>
+            <quantity>5</quantity>
+            <service_time>10</service_time>
+        </request>
+        <request id="20" node="20">
+            <tw>
+                <start>19</start>
+                <end>79</end>
+            </tw>
+            <quantity>16</quantity>
+            <service_time>10</service_time>
+        </request>
+        <request id="21" node="21">
+            <tw>
+                <start>141</start>
+                <end>201</end>
+            </tw>
+            <quantity>16</quantity>
+            <service_time>10</service_time>
+        </request>
+        <request id="22" node="22">
+            <tw>
+                <start>145</start>
+                <end>205</end>
+            </tw>
+            <quantity>3</quantity>
+            <service_time>10</service_time>
+        </request>
+        <request id="23" node="23">
+            <tw>
+                <start>79</start>
+                <end>139</end>
+            </tw>
+            <quantity>12</quantity>
+            <service_time>10</service_time>
+        </request>
+        <request id="24" node="24">
+            <tw>
+                <start>80</start>
+                <end>140</end>
+            </tw>
+            <quantity>13</quantity>
+            <service_time>10</service_time>
+        </request>
+        <request id="25" node="25">
+            <tw>
+                <start>122</start>
+                <end>182</end>
+            </tw>
+            <quantity>16</quantity>
+            <service_time>10</service_time>
+        </request>
+    </requests>
+</instance>

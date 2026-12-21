@@ -1,57 +1,28 @@
-"""Independent CP-SAT arc verifier. No DP results, bounds or hints are consumed."""
+"""Independent integer arc verifier. No main-solver solutions or bounds are used."""
 
 from __future__ import annotations
 
-from math import ceil
+from math import floor, isfinite
 from time import perf_counter
 from typing import Any
 
-from vrptw.core.schema import Instance, SolveResult, SolveStatus, StopReason
+from vrptw.core.schema import Instance, SolveResult, SolveStatus, StopReason, TracePoint
 from vrptw.solvers.base import TraceCallback
 from vrptw.solvers.registry import register_solver
 
-from .common import Incumbent, clusters
+from .cp_arc import build_arcs, strengthen, verified_instance
+from .cp_routing import apply_hint, routing_hint
 
 
 def model_for(inst, customers, vehicles):
-    from ortools.sat.python import cp_model
+    """Build a full model on any subset, preserving the original node IDs."""
 
-    m = cp_model.CpModel()
-    d = inst.distance_matrix_int
-    nodes = inst.nodes
-    Q = inst.vehicle_capacity
-    a, b, s, q = zip(
-        *[(c.ready_time_int, c.due_date_int, c.service_time_int, c.demand) for c in nodes],
-        strict=True,
-    )
-    t = {j: m.new_int_var(a[j], b[j], f"t{j}") for j in customers}
-    load = {j: m.new_int_var(q[j], Q, f"q{j}") for j in customers}
-    t[0] = a[0]
-    load[0] = 0
-    x = {}
-    # Remap subset indices to a dense graph for the single-route warm starts.
-    ids = [0, *customers]
-    index = {i: k for k, i in enumerate(ids)}
-    for i in ids:
-        for j in ids:
-            service = s[i] if i else 0
-            if i == j or a[i] + service + d[i][j] > b[j] or q[i] + q[j] > Q:
-                continue
-            arc = m.new_bool_var(f"x{i}_{j}")
-            x[i, j] = arc
-            if j:
-                m.add(t[j] >= t[i] + service + d[i][j]).only_enforce_if(arc)
-                m.add(load[j] == load[i] + q[j]).only_enforce_if(arc)
-            else:
-                m.add(t[i] + service + d[i][0] <= b[0]).only_enforce_if(arc)
-    if {i for i, j in x} != set(ids) or {j for i, j in x} != set(ids):
+    def unrestricted():
         return None
-    m.add_multiple_circuit([(index[i], index[j], v) for (i, j), v in x.items()])
-    count = sum(v for (i, j), v in x.items() if not i)
-    m.add(count >= ceil(sum(q[i] for i in customers) / Q))
-    m.add(count <= vehicles)
-    m.minimize(sum(d[i][j] * v for (i, j), v in x.items()))
-    return m, x, t, load
+
+    verified = verified_instance(inst, unrestricted)
+    arc = build_arcs(verified, customers, vehicles, unrestricted)
+    return None if arc is None else (arc.model, arc.x, arc.time, arc.load)
 
 
 def extract(x, solution):
@@ -71,156 +42,251 @@ def extract(x, solution):
     return routes
 
 
-def warm_start(inst, groups, deadline, seed):
+def _configuration(config, budget, n):
+    for name in ("num_search_workers", "num_workers", "num_threads"):
+        workers = config.get(name, 1)
+        if type(workers) is not int or workers != 1:
+            raise ValueError("Exact verification requires exactly one worker")
+    if config.get("relative_gap_limit", 0) != 0 or config.get("absolute_gap_limit", 0) != 0:
+        raise ValueError("Exact verification requires zero gap")
+    enhanced = config.get("enhanced", True)
+    if type(enhanced) is not bool:
+        raise ValueError("enhanced must be a boolean")
+    hint = config.get("routing_hint_seconds", min(0.05 * budget, max(0.02, 0.0005 * n * n)))
+    # Native LP and presolve passes only check the clock periodically.
+    margin = config.get("deadline_margin_sec", min(0.1 * budget, max(0.01, 0.000075 * n * n)))
+    if any(not isfinite(v) or v < 0 for v in (budget, hint, margin)):
+        raise ValueError("Time limits must be finite and nonnegative")
+    return {
+        "num_search_workers": 1,
+        "relative_gap_limit": 0.0,
+        "absolute_gap_limit": 0.0,
+        "enhanced": enhanced,
+        "linearization_level": 2 if enhanced else 1,
+        "routing_hint_seconds": hint if enhanced else 0.0,
+        "deadline_margin_sec": margin,
+    }
+
+
+class _Deadline(Exception):
+    """Only the verifier clock can signal an expired budget."""
+
+
+class _Run:
+    """One monotonic time origin for construction, both searches and callbacks."""
+
+    def __init__(self, inst, start, budget, config, callback):
+        self.inst = inst
+        self.start = start
+        self.budget = budget
+        self.config = config
+        self.search_until = budget - config["deadline_margin_sec"]
+        self.callback = callback
+        self.value = self.routes = self.bound = None
+        self.last_mark = 0.0
+        self.meta = {
+            "config": config,
+            "timings": {},
+            "routing_status": "NOT_RUN",
+            "hint_distance": None,
+            "capacity_cuts": 0,
+            "assignment_bound": None,
+            "native_status": "NOT_RUN",
+            "native_in_time": False,
+            "native_response_stats": None,
+            "native_parameters": None,
+            "bound_source": None,
+            "bound_elapsed_sec": None,
+            "first_feasible_sec": None,
+            "improvements": 0,
+        }
+
+    def elapsed(self):
+        return perf_counter() - self.start
+
+    def mark(self, name):
+        now = self.elapsed()
+        self.meta["timings"][name] = now - self.last_mark
+        self.last_mark = now
+
+    def check(self, *, reserve=True):
+        if self.elapsed() >= (self.search_until if reserve else self.budget):
+            raise _Deadline
+
+    def record_bound(self, bound, source):
+        when = self.elapsed()
+        if when >= self.budget:
+            return
+        if not isfinite(bound):
+            raise ArithmeticError("Nonfinite CP lower bound")
+        # A nonintegral bound on an integer minimization objective is rounded
+        # conservatively. Never promote a floating bound to a proof by rounding.
+        lower = floor(bound)
+        if self.value is not None and lower > self.value:
+            raise RuntimeError("Verifier lower bound exceeds a replayed solution")
+        if (
+            self.bound is None
+            or lower > self.bound
+            or (lower == self.bound and source == "cp_sat_optimal")
+        ):
+            self.bound = lower
+            self.meta["bound_source"] = source
+            self.meta["bound_elapsed_sec"] = when
+
+    def offer(self, routes, reported, source):
+        """Replay routes before accepting a solution, including heuristic callbacks."""
+        if self.elapsed() >= self.budget or (self.value is not None and reported >= self.value):
+            return
+        inst = self.inst
+        visited = set()
+        cost = 0
+        if not routes or len(routes) > inst.max_vehicles:
+            raise RuntimeError("Invalid verifier fleet")
+        for route in routes:
+            if not route:
+                raise RuntimeError("Empty route")
+            previous = load = 0
+            t = inst.depot.ready_time_int
+            for i in route:
+                if not 1 <= i <= inst.num_customers or i in visited:
+                    raise RuntimeError("Invalid or repeated customer")
+                visited.add(i)
+                node = inst.nodes[i]
+                load += node.demand
+                d = inst.distance_matrix_int[previous][i]
+                t = max(t + d, node.ready_time_int)
+                if t > node.due_date_int or load > inst.vehicle_capacity:
+                    raise RuntimeError("Infeasible verifier visit")
+                cost += d
+                t += node.service_time_int
+                previous = i
+            back = inst.distance_matrix_int[previous][0]
+            if t + back > inst.depot.due_date_int:
+                raise RuntimeError("Late depot return")
+            cost += back
+        if len(visited) != inst.num_customers or cost != reported:
+            raise RuntimeError("Inconsistent verifier coverage or objective")
+        if self.bound is not None and cost < self.bound:
+            raise RuntimeError("Replayed solution beats a recorded lower bound")
+        when = self.elapsed()
+        if when >= self.budget:
+            return
+        if self.value is None:
+            self.meta["first_feasible_sec"] = when
+            self.meta["first_source"] = source
+            event = "first_feasible"
+        else:
+            self.meta["improvements"] += 1
+            event = "improvement"
+        self.meta["best_source"] = source
+        self.routes, self.value = routes, cost
+        if self.callback:
+            self.callback(
+                TracePoint(
+                    when,
+                    self.meta["improvements"] + 1,
+                    cost,
+                    cost / inst.quantization.scale_factor,
+                    len(routes),
+                    tuple(map(tuple, routes)),
+                    event,
+                )
+            )
+
+    def finish(self, proof=None) -> SolveResult:
+        elapsed = self.elapsed()
+        self.meta["overrun_sec"] = max(0.0, elapsed - self.budget)
+        if elapsed >= self.budget:
+            proof = None
+        if proof == SolveStatus.INFEASIBLE:
+            if self.routes:
+                raise RuntimeError("Infeasibility contradicts a replayed solution")
+            self.bound = None
+            self.meta["bound_source"] = None
+            self.meta["bound_elapsed_sec"] = None
+            reason = StopReason.PROVEN_INFEASIBLE
+        elif proof == SolveStatus.OPTIMAL:
+            if self.value is None or self.bound != self.value:
+                raise RuntimeError("Inconsistent optimality certificate")
+            reason = StopReason.PROVEN_OPTIMAL
+        else:
+            reason = StopReason.TIME_LIMIT
+        factor = self.inst.quantization.scale_factor
+        return SolveResult(
+            "exact_cpsat",
+            "verification",
+            proof or (SolveStatus.FEASIBLE if self.routes else SolveStatus.UNKNOWN),
+            reason,
+            self.routes,
+            self.value,
+            self.value / factor if self.value is not None else None,
+            len(self.routes) if self.routes else None,
+            elapsed,
+            self.bound,
+            self.bound / factor if self.bound is not None else None,
+            metadata=self.meta,
+        )
+
+
+def _solve_native(run: _Run, arc, seed) -> SolveResult:
     from ortools.sat.python import cp_model
 
-    if len(groups) > inst.max_vehicles:
-        return None
-    routes = []
-    for group in groups:
-        if sum(inst.nodes[i].demand for i in group) > inst.vehicle_capacity:
-            return None
-        built = model_for(inst, group, 1)
-        if built is None or perf_counter() >= deadline:
-            return None
-        m, x, _, _ = built
-        solver = cp_model.CpSolver()
-        solver.parameters.num_search_workers = 1
-        solver.parameters.random_seed = seed
-        solver.parameters.max_time_in_seconds = min(0.5, max(0, deadline - perf_counter()))
-        if solver.solve(m) not in (cp_model.FEASIBLE, cp_model.OPTIMAL):
-            return None
-        routes.extend(extract(x, solver))
-    return improve(inst, routes, deadline)
+    solver = cp_model.CpSolver()
+    solver.parameters.num_workers = 1
+    solver.parameters.random_seed = seed
+    solver.parameters.linearization_level = run.config["linearization_level"]
+    solver.parameters.relative_gap_limit = 0.0
+    solver.parameters.absolute_gap_limit = 0.0
 
+    class Solutions(cp_model.CpSolverSolutionCallback):
+        def on_solution_callback(self):
+            if run.elapsed() >= run.budget:
+                self.stop_search()
+                return
+            if run.value is None or self.objective_value < run.value:
+                run.offer(extract(arc.x, self), self.objective_value, "cp_sat_callback")
+            if run.elapsed() >= run.budget:
+                self.stop_search()
 
-def improve(inst, routes, deadline):
-    d = inst.distance_matrix_int
-    Q = inst.vehicle_capacity
-    H = inst.depot.due_date_int
-    req = [(c.ready_time_int, c.due_date_int, c.service_time_int, c.demand) for c in inst.nodes]
+    def on_bound(value):
+        run.record_bound(value, "cp_sat_callback")
 
-    def cost(route):
-        if not route:
-            return float("inf")
-        last = dist = q = 0
-        t = inst.depot.ready_time_int
-        for i in route:
-            a, b, s, w = req[i]
-            q += w
-            dist += d[last][i]
-            t = max(t + d[last][i], a)
-            if t > b or q > Q:
-                return float("inf")
-            t += s
-            last = i
-        if t + d[last][0] > H:
-            return float("inf")
-        return dist + d[last][0]
-
-    costs = list(map(cost, routes))
-
-    while perf_counter() < deadline:
-        best = 0
-        change = None
-        for i, route in enumerate(routes):
-            for u, node in enumerate(route):
-                shorter = route[:u] + route[u + 1 :]
-                for v in range(len(route)):
-                    r = shorter[:v] + [node] + shorter[v:]
-                    delta = cost(r) - costs[i]
-                    if delta < best:
-                        best, change = delta, {i: r}
-                # Moving one customer can make a shorter 2-opt ordering feasible.
-                if perf_counter() >= deadline:
-                    return sum(costs), routes
-                c = cost(shorter)
-                if shorter:
-                    for left in range(len(shorter)):
-                        for right in range(left + 2, len(shorter) + 1):
-                            alt = shorter[:left] + shorter[left:right][::-1] + shorter[right:]
-                            score = cost(alt)
-                            if score < c:
-                                c, shorter = score, alt
-                if c == float("inf"):
-                    continue
-                for j, other in enumerate(routes):
-                    if i == j:
-                        continue
-                    for v in range(len(other) + 1):
-                        r = other[:v] + [node] + other[v:]
-                        delta = c + cost(r) - costs[i] - costs[j]
-                        if delta < best:
-                            best, change = delta, {i: shorter, j: r}
-        if not change:
-            break
-        for j, r in change.items():
-            routes[j] = r
-            costs[j] = cost(r)
-    return sum(costs), routes
-
-
-def hint(inst, m, x, t, load, solution):
-    seed, routes = solution
-    d = inst.distance_matrix_int
-    req = [(c.ready_time_int, c.due_date_int, c.service_time_int, c.demand) for c in inst.nodes]
-    selected = set()
-    for route in routes:
-        prev = load_now = 0
-        tm = inst.depot.ready_time_int
-        for i in route:
-            a, b, s, w = req[i]
-            tm = max(tm + d[prev][i], a)
-            load_now += w
-            m.add_hint(t[i], tm)
-            m.add_hint(load[i], load_now)
-            selected.add((prev, i))
-            tm += s
-            prev = i
-        selected.add((prev, 0))
-    if not selected.issubset(x):
-        raise ValueError("Warm start uses a forbidden arc")
-    for edge, v in x.items():
-        m.add_hint(v, int(edge in selected))
-    m.add(sum(d[i][j] * v for (i, j), v in x.items()) <= seed)
-    return seed
-
-
-def capacity_cuts(inst, m, x, groups):
-    n = inst.num_customers
-    d = inst.distance_matrix_int
-    Q = inst.vehicle_capacity
-    subsets = set()
-    for k in range(1, 1 << len(groups)) if len(groups) <= 10 else ():
-        if k.bit_count() <= 3 or k.bit_count() >= 8:
-            subsets.add(frozenset(i for j, g in enumerate(groups) if k >> j & 1 for i in g))
-    customers = range(1, n + 1)
-    for i in customers:
-        near = sorted(customers, key=lambda j: d[i][j])
-        weight = 0
-        for length, node in enumerate(near, 1):
-            w = inst.nodes[node].demand
-            weight += w
-            if length in (3, 5, 7, 9, 11, 13) or (
-                length <= 48 and (weight - 1) // Q > (weight - w - 1) // Q and length > 1
-            ):
-                subsets.add(frozenset(near[:length]))
-    for g in groups:
-        for i in g:
-            subsets.add(frozenset(g) - {i})
-        for i in customers:
-            if i not in g and min(d[i][j] for j in g) <= 15:
-                subsets.add(frozenset(g) | {i})
-    subsets.discard(frozenset())
-    outgoing = [[] for _ in range(n + 1)]
-    for (i, j), v in x.items():
-        outgoing[i].append((j, v))
-    for sub in sorted(subsets, key=lambda g: (len(g), sorted(g))):
-        m.add(
-            sum(v for i in sub for j, v in outgoing[i] if j not in sub)
-            >= ceil(sum(inst.nodes[i].demand for i in sub) / Q)
-        )
-    return len(subsets)
+    solver.best_bound_callback = on_bound
+    remaining = run.search_until - run.elapsed()
+    if remaining <= 0:
+        raise _Deadline
+    solver.parameters.max_time_in_seconds = remaining
+    status = solver.solve(arc.model, Solutions())
+    returned = run.elapsed()
+    run.meta.update(
+        native_status=status.name,
+        native_in_time=returned < run.budget,
+        native_return_sec=returned,
+        native_response_stats=solver.response_stats(),
+        native_parameters=str(solver.parameters),
+    )
+    run.mark("cp_sat")
+    if status == cp_model.MODEL_INVALID:
+        raise ValueError(f"Invalid CP model: {solver.solution_info()}")
+    # Keep a late response for diagnostics only. Do not extract a late route,
+    # use its final bound, or turn a timed-out run into an optimality proof.
+    if run.elapsed() >= run.budget:
+        return run.finish()
+    if status == cp_model.INFEASIBLE:
+        run.meta["infeasibility_source"] = "cp_sat_response"
+        return run.finish(SolveStatus.INFEASIBLE)
+    if status in (cp_model.FEASIBLE, cp_model.OPTIMAL):
+        run.offer(extract(arc.x, solver), solver.objective_value, "cp_sat_response")
+    if run.elapsed() >= run.budget:
+        return run.finish()
+    bound = solver.best_objective_bound
+    if status == cp_model.OPTIMAL:
+        if run.value is None or bound != solver.objective_value or bound != run.value:
+            raise RuntimeError("CP-SAT optimal status without matching exact primal and dual")
+        run.record_bound(bound, "cp_sat_optimal")
+        return run.finish(SolveStatus.OPTIMAL)
+    run.record_bound(bound, "cp_sat_response")
+    return run.finish()
 
 
 @register_solver("exact_cpsat")
@@ -228,9 +294,12 @@ class CPSATSolver:
     algorithm_name = "exact_cpsat"
 
     def prepare(self, inst: Instance) -> None:
+        # Imports only. All instance-specific work belongs to solve().
+        from ortools.constraint_solver import pywrapcp  # type: ignore[import-untyped]
+        from ortools.graph.python import linear_sum_assignment  # type: ignore[import-untyped]
         from ortools.sat.python import cp_model
 
-        _ = cp_model.CpSolver
+        _ = cp_model, pywrapcp, linear_sum_assignment
 
     def solve(
         self,
@@ -241,93 +310,50 @@ class CPSATSolver:
         trace_callback: TraceCallback | None = None,
         start_time: float | None = None,
     ) -> SolveResult:
-        from ortools.sat.python import cp_model
-
         start = perf_counter() if start_time is None else start_time
-        deadline = start + budget_sec
-        inc = Incumbent(instance, start, trace_callback)
-        meta: dict[str, Any] = {}
         n = instance.num_customers
-        if config.get("num_search_workers", 1) < 1:
-            raise ValueError("Expected a positive worker count")
-        if not n:
+        if n <= 0:
             raise ValueError("Empty instance")
-        if config.get("relative_gap_limit", 0) or config.get("absolute_gap_limit", 0):
-            raise ValueError("Exact verification requires zero gap")
-
-        def result(
-            status: SolveStatus, reason: StopReason, bound: int | None = None
-        ) -> SolveResult:
-            return SolveResult(
-                self.algorithm_name,
-                "verification",
-                status,
-                reason,
-                inc.routes,
-                inc.value,
-                inc.value / inc.factor if inc.value is not None else None,
-                len(inc.routes) if inc.routes else None,
-                perf_counter() - start,
-                bound,
-                bound / inc.factor if bound is not None else None,
-                metadata=meta,
-            )
-
-        if perf_counter() >= deadline:
-            return result(SolveStatus.UNKNOWN, StopReason.TIME_LIMIT)
-        if instance.max_vehicles <= 0 or any(
-            c.demand > instance.vehicle_capacity for c in instance.nodes
-        ):
-            return result(SolveStatus.INFEASIBLE, StopReason.PROVEN_INFEASIBLE)
-        built = model_for(instance, list(range(1, n + 1)), instance.max_vehicles)
-        if built is None:
-            return result(SolveStatus.INFEASIBLE, StopReason.PROVEN_INFEASIBLE)
-        m, x, t, load = built
-        enhanced = config.get("enhanced", True) and n >= 50
-        if enhanced:
-            groups = clusters(instance)
-            warm = warm_start(instance, groups, deadline, seed)
-            if warm:
-                # A relocation changes the customer sets. Re-optimize their order
-                # once before giving the full, unrestricted model its hint.
-                if {frozenset(g) for g in warm[1]} != {frozenset(g) for g in groups}:
-                    refined = warm_start(instance, warm[1], deadline, seed)
-                    if refined and refined[0] < warm[0]:
-                        warm = refined
-                meta["hint_distance"] = hint(instance, m, x, t, load, warm)
-                inc.update(*warm)
-            if perf_counter() < deadline:
-                meta["capacity_cuts"] = capacity_cuts(instance, m, x, groups)
-        err = m.validate()
-        if err:
-            raise ValueError(err)
-        solver = cp_model.CpSolver()
-        solver.parameters.num_search_workers = int(config.get("num_search_workers", 1))
-        solver.parameters.random_seed = seed
-        if enhanced:
-            solver.parameters.linearization_level = 2
-        solver.parameters.relative_gap_limit = 0
-        solver.parameters.absolute_gap_limit = 0
-
-        class Events(cp_model.CpSolverSolutionCallback):
-            def on_solution_callback(self):
-                inc.update(round(self.objective_value), extract(x, self))
-
-        solver.parameters.max_time_in_seconds = max(0, deadline - perf_counter())
-        status = solver.solve(m, Events())
-        if status == cp_model.INFEASIBLE:
-            if inc.routes:
-                raise RuntimeError("Inconsistent CP-SAT infeasibility")
-            return result(SolveStatus.INFEASIBLE, StopReason.PROVEN_INFEASIBLE)
-        if status == cp_model.MODEL_INVALID:
-            raise ValueError("Invalid CP model")
-        if status in (cp_model.FEASIBLE, cp_model.OPTIMAL):
-            inc.update(round(solver.objective_value), extract(x, solver))
-        bound = round(solver.best_objective_bound)
-        if status == cp_model.OPTIMAL and inc.value == bound:
-            return result(SolveStatus.OPTIMAL, StopReason.PROVEN_OPTIMAL, bound)
-        return result(
-            SolveStatus.FEASIBLE if inc.routes else SolveStatus.UNKNOWN,
-            StopReason.TIME_LIMIT,
-            bound,
-        )
+        settings = _configuration(config, budget_sec, n)
+        run = _Run(instance, start, budget_sec, settings, trace_callback)
+        run.meta["seed"] = seed
+        try:
+            run.check()
+            inst = verified_instance(instance, run.check)
+            run.inst = inst
+            run.mark("distance_check")
+            run.check()
+            run.record_bound(0, "nonnegative_distance")
+            if (
+                inst.max_vehicles <= 0
+                or inst.depot.ready_time_int > inst.depot.due_date_int
+                or any(c.demand > inst.vehicle_capacity for c in inst.nodes)
+                or sum(c.demand for c in inst.nodes) > inst.vehicle_capacity * inst.max_vehicles
+            ):
+                run.meta["infeasibility_source"] = "input"
+                return run.finish(SolveStatus.INFEASIBLE)
+            if settings["routing_hint_seconds"]:
+                routing_hint(inst, seed, run)
+                run.meta["hint_distance"] = run.value
+            run.mark("routing")
+            run.check()
+            arc = build_arcs(inst, range(1, n + 1), inst.max_vehicles, run.check)
+            run.mark("arc_model")
+            if arc is None:
+                run.meta["infeasibility_source"] = "arc_model"
+                return run.finish(SolveStatus.INFEASIBLE)
+            run.meta["arc_count"] = len(arc.x)
+            if settings["enhanced"] and not strengthen(inst, arc, run):
+                run.meta["infeasibility_source"] = "assignment_or_fleet"
+                return run.finish(SolveStatus.INFEASIBLE)
+            if run.routes:
+                apply_hint(inst, arc, run.routes)
+            run.check()
+            error = arc.model.validate()
+            if error:
+                raise ValueError(error)
+            run.mark("strengthen_and_validate")
+            return _solve_native(run, arc, seed)
+        except _Deadline:
+            run.mark("interrupted_stage")
+            return run.finish()

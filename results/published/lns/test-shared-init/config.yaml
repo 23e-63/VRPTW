@@ -1,0 +1,31 @@
+experiment_name: lns_r1g3_test
+dataset_config: data/dataset.yaml
+split: test
+output_root: results
+execution:
+  num_threads: 1
+  deterministic_seeds:
+  - 42
+  stochastic_seeds:
+  - 42
+  - 43
+  - 44
+time_budget_sec_by_scale:
+  10: 30.0
+  25: 60.0
+  50: 120.0
+  100: 300.0
+scales:
+- 10
+- 25
+- 50
+- 100
+instances: []
+solvers:
+- algorithm: lns
+  variant: alternating
+  params:
+    repair_mode: most_constrained_first
+    rollback_on_repair_failure: true
+    destroy_mode: alternating
+    remove_ratio: 0.1

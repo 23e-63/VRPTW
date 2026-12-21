@@ -1,0 +1,3 @@
+scenario,maps,cp_clock_alerts,routes_score,distance_delta,relative_delta
+observed,80,3,0.7375,-26.5625,-0.021070213149305704
+ideal_cp_on_flagged,80,3,0.71875,-24.7125,-0.019464530170567155
