@@ -81,7 +81,7 @@ python -m scripts.run_aco_evaluation --experiment all
 
 - `validation/summary/` 和 `ablation/summary/` 含逐次记录、实例与规模统计、配对明细和 Bootstrap 区间。每次正常限时无解保留为 UNKNOWN。改善率只计双方有解的配对。
 - `full_budget_sensitivity.csv` 仅计三组均完成 200 轮的配对。图 11 只统计截至对应完整轮次已有可行解的记录，配套 CSV 提供覆盖数。
-- 各实验 `figures/` 下提供 PDF、PNG、绘图数据和来源。两项实验全部复核通过后生成 `evaluation.tex`，报告编译时自动引用。在 `provenance/` 下核对环境、补测关系、批次与文件哈希。原始记录和本地归档沿用现有 Git 忽略规则。
+- 各实验 `figures/` 下提供 PDF、PNG、绘图数据和来源。两项实验全部复核通过后生成 `evaluation.tex` 统计摘要。定稿章节依据同批归档独立排版，图表复现说明见[图表来源](../../report/figures/README.md)。在 `provenance/` 下核对环境、补测关系、批次与文件哈希。原始记录和本地归档沿用现有 Git 忽略规则。
 
 ### 旧版单批接口
 

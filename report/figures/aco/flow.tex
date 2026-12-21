@@ -1,0 +1,35 @@
+% Build from this directory with xelatex flow.tex
+\documentclass[tikz,border=3pt]{standalone}
+\usepackage[UTF8]{ctex}
+\usetikzlibrary{arrows.meta,shapes.geometric}
+\begin{document}
+\begin{tikzpicture}[
+ font=\small, >=Stealth,
+ box/.style={draw,minimum height=8mm,minimum width=51mm,align=center},
+ decide/.style={draw,diamond,aspect=3.7,inner xsep=0pt,inner ysep=1pt,align=center,fill=black!4},
+ endpt/.style={box,rounded corners=4mm,fill=black!7},
+ edge/.style={->,semithick}, note/.style={font=\footnotesize,inner sep=2pt,fill=white}]
+\node[endpt] (start) at (0,0) {读取实例、参数与求解种子};
+\node[box] (init) at (0,-1.23) {初始化有向弧信息素与最优记录};
+\node[decide] (stop) at (0,-2.72) {达到停止条件？};
+\node[endpt] (res) at (7.65,-2.72) {返回历史最优解或报告未找到解};
+\node[box] (ants) at (0,-4.25) {清空本轮记录，构造首个方案};
+\node[box] (update) at (0,-5.69) {保留可行解，更新本轮与历史最优};
+\node[decide] (full) at (0,-7.25) {完成本轮 10 次尝试？};
+\node[box] (refresh) at (0,-8.85) {按策略更新信息素，累计轮数};
+\draw[edge] (start)--(init);
+\draw[edge] (init)--(stop);
+\draw[edge] (stop)--node[note]{是}(res);
+\draw[edge] (stop)--node[note]{否}(ants);
+\draw[edge] (ants)--(update);
+\draw[edge] (update)--(full);
+\draw[edge] (full)--node[note]{是}(refresh);
+\node[box] (next) at (7.65,-7.25) {下一只蚂蚁从仓库重新构造};
+\draw[edge] (full.east)--node[note]{否}(next.west);
+\draw[edge] (next.north) |- (update.east);
+\draw[edge,dashed] (ants.east) -| node[note,pos=.38]{构造中超时，舍弃未完成解}(res.south);
+\draw[edge,dashed] (next.east) -- (10.8,-7.25) |- (res.east);
+\node[note,rotate=90] at (10.8,-5) {构造中超时};
+\draw[edge] (refresh.west)--(-3.22,-8.85)|-(stop.west);
+\end{tikzpicture}
+\end{document}
