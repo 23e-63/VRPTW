@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import replace
 from pathlib import Path
 
@@ -21,12 +22,19 @@ def test_distance_quantization_hand_checked() -> None:
     assert quantize_value(2.5, spec) == 3
 
 
-def test_initial_solution_feasible_and_deterministic(grouped) -> None:
+def test_initial_solution_feasible_and_deterministic(grouped: Callable[[int], Instance]) -> None:
     instance = grouped(10)
-    initial = build_cheapest_feasible_insertion(instance)
-    assert initial == build_cheapest_feasible_insertion(instance)
-    assert initial.is_complete and not initial.unrouted_customers
-    assert validate_routes(instance, initial.routes, initial.objective_int).is_feasible
+    result = build_cheapest_feasible_insertion(instance)
+    assert result == build_cheapest_feasible_insertion(instance)
+    assert result.is_complete and not result.unrouted_customers
+    assert validate_routes(instance, result.routes, result.objective_int).is_feasible
+
+    limited = build_cheapest_feasible_insertion(
+        replace(instance, max_vehicles=1, vehicle_capacity=10)
+    )
+    assert not limited.is_complete and limited.objective_int is None
+    served = set().union(*limited.routes)
+    assert limited.unrouted_customers == sorted(set(range(1, 11)) - served)
 
     failed = build_cheapest_feasible_insertion(replace(instance, max_vehicles=1))
     assert not failed.is_complete and failed.objective_int is None

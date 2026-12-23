@@ -38,7 +38,15 @@ class ExactVerificationRow:
             and self.cpsat_valid
             and self.dp_valid
             and self.objectives_match
-            and self.dp_objective_int is not None
+            and all(
+                type(value) is int
+                for value in (
+                    self.dp_objective_int,
+                    self.cpsat_objective_int,
+                    self.dp_bound,
+                    self.cpsat_bound,
+                )
+            )
             and self.dp_bound
             == self.dp_objective_int
             == self.cpsat_bound
@@ -46,17 +54,18 @@ class ExactVerificationRow:
         )
 
 
+def valid_exact_route_record(row: dict[str, Any]) -> bool:
+    check = row.get("validation", {})
+    return (
+        check.get("is_feasible") is True
+        and check.get("objective_matches_reported") is True
+        and row["num_vehicles"] == check.get("num_vehicles")
+    )
+
+
 def compare(
     name: str, n: int, dp: dict[str, Any], cp: dict[str, Any], seed: int, idx: int
 ) -> ExactVerificationRow:
-    def valid(row: dict[str, Any]) -> bool:
-        check = row["validation"]
-        return bool(
-            check["is_feasible"]
-            and check["objective_matches_reported"]
-            and row["num_vehicles"] == check["num_vehicles"]
-        )
-
     a, b = dp["objective_int"], cp["objective_int"]
     return ExactVerificationRow(
         name,
@@ -64,14 +73,14 @@ def compare(
         a,
         SolveStatus(cp["status"]),
         SolveStatus(dp["status"]),
-        valid(cp),
-        valid(dp),
+        valid_exact_route_record(cp),
+        valid_exact_route_record(dp),
         a is not None and a == b,
         n,
         dp["solve_time_sec"],
         cp["solve_time_sec"],
-        dp["best_bound_int"],
-        cp["best_bound_int"],
+        dp.get("best_bound_int"),
+        cp.get("best_bound_int"),
         dp["num_vehicles"],
         cp["num_vehicles"],
         seed,

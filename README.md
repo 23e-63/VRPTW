@@ -54,7 +54,34 @@ make check
 
 安装依赖可能需要联网。复核会检查 SHA-256、原始文件与参考路线、重建后的 XML 和 JSON、分区及见证。预处理只补齐缺失且与登记指纹一致的 JSON，发生内容漂移时停止。`pytest` 中的跳过项对应团队预留的近似算法与联调，不能据此认定这些算法已经实现。批量实验、调参和绘图不会在数据校验中启动。
 
-初始数据提交仅开放调参和标准输入。测试分区连同派生种子和分布报告在同一个认证加密包中。只有保管环境能执行 `make verify-sealed`。精确算法与配置单独提交后才发布测试原文。解封后 `make verify-data` 会自动检查全部 144 例，此时从公开子流即可字节级复现样本。
+R1G3 的 80 张独立测试图已公开。`make verify-data` 核验调参、测试和标准分区的全部 144 例，并从公开子流复核样本。
+
+## 确定性启发式实验
+
+正式调参遵循 [团队模板](configs/tuning/heuristic.yaml)。两种算子顺序在同一批 50 张 25 客户地图上各运行一次，种子为 142，每例墙钟预算为 60 秒。选优基于地图配对胜分、10,000 次重抽的当选比例和相对默认配置的可行率。正式结果与锁定参数见 [R1G3 算子顺序对照](results/published/tuning/heuristic/r1g3_operator_order/)。
+
+```sh
+vrptw-run-batch --config configs/tuning/heuristic.yaml --batch-id heuristic_tune_replay
+vrptw-validate --batch-dir results/tuning/heuristic_tune_replay
+python -m vrptw.experiment.heuristic_tuning --official-batch results/tuning/heuristic_tune_replay --output results/tuning/heuristic_tune_replay/analysis
+```
+
+探索性调参扩展到算子顺序、移动选择策略和接受移动数上限。数值参数对暂时舍弃区间的中点补测，完整配置去重。此前的 17 套配置、850 次求解保存在本地。复现时用以下命令生成新批次，包括统一日志、逐次 CSV、区间与补测记录、重抽记录及两张 PNG。
+
+```sh
+python -m vrptw.experiment.heuristic_tuning --output results/tuning/heuristic_exploratory_replay
+python -m vrptw.analysis.heuristic_tuning_plots --batch-dir results/tuning/heuristic_exploratory_replay --output-dir results/tuning/heuristic_exploratory_replay/figures
+```
+
+独立测试使用冻结的正式参数。80 张测试图的初解、终解及配对统计见 [独立测试归档](results/published/heuristic/r1g3_independent_test/)。纯插入与局部搜索的对照从同一条 `runs.jsonl` 记录提取初解快照和最终解。
+
+当前源码重跑时，使用上一步生成的新锁。历史锁的重跑方式见独立测试归档。
+
+```sh
+python -m vrptw.experiment.heuristic_tuning --locked-test results/tuning/heuristic_tune_replay/analysis/selected.json --output results/heuristic_test_replay
+vrptw-validate --batch-dir results/heuristic_test_replay
+python -m vrptw.analysis.insertion_vs_ls --batch-dir results/heuristic_test_replay --output-dir results/heuristic_test_replay/analysis
+```
 
 ### 复核已公布的结果
 
