@@ -9,6 +9,10 @@ from pathlib import Path
 from statistics import mean, median
 from typing import Any
 
+from vrptw.experiment.exact_verification import compare, valid_exact_route_record
+
+EXACT_PEERS = {"exact_dp": "exact_cpsat", "exact_cpsat": "exact_dp"}
+
 
 def _feasible(run: dict[str, Any]) -> bool:
     return (
@@ -22,13 +26,14 @@ def summarize_batch_tables(
     batch_dir: str | Path,
     output_dir: str | Path | None = None,
 ) -> list[dict[str, Any]]:
-    """按规模、算法和变体汇总，配对使用同一实例、种子和重复序号。"""
+    """按规模、算法和变体汇总，同图、同种子和同重复序号的两端精确结果可配对。"""
     groups: dict[tuple[int, str, str], list[dict[str, Any]]] = defaultdict(list)
     variants: dict[tuple[int, str], set[str]] = defaultdict(set)
-    feasible_variants: dict[tuple[int, str, str, int, int], set[str]] = defaultdict(set)
+    feasible_variants: dict[tuple[int, str, int, int, str], set[str]] = defaultdict(set)
+    exact_routes: dict[tuple[int, str, int, int, str], list[dict[str, Any]]] = defaultdict(list)
 
-    def pair_key(run: dict[str, Any]) -> tuple[int, str, str, int, int]:
-        return run["scale"], run["algorithm"], run["instance_id"], run["seed"], run["repeat_idx"]
+    def pair_key(run: dict[str, Any]) -> tuple[int, str, int, int]:
+        return run["scale"], run["instance_id"], run["seed"], run["repeat_idx"]
 
     with (Path(batch_dir) / "runs.jsonl").open(encoding="utf-8") as log:
         for line in log:
@@ -37,25 +42,38 @@ def summarize_batch_tables(
             groups[scale, algorithm, variant].append(run)
             variants[scale, algorithm].add(variant)
             if _feasible(run):
-                feasible_variants[pair_key(run)].add(variant)
+                key = (*pair_key(run), algorithm)
+                feasible_variants[key].add(variant)
+                if algorithm in EXACT_PEERS and valid_exact_route_record(run):
+                    exact_routes[key].append(run)
 
     rows = []
     for (scale, algorithm, variant), runs in sorted(groups.items()):
         feasible = [run for run in runs if _feasible(run)]
-        paired = sum(
-            (
-                run.get("stage_snapshots", {})
-                .get("initial", {})
-                .get("validation", {})
-                .get("is_feasible")
-                is True
-                if len(variants[scale, algorithm]) == 1
-                else feasible_variants[pair_key(run)] == variants[scale, algorithm]
-            )
-            for run in feasible
-        )
+        peer = EXACT_PEERS.get(algorithm)
+        paired = proven = 0
         gaps = []
         for run in feasible:
+            paired_exact = False
+            if peer is not None and valid_exact_route_record(run):
+                n, name, seed, idx = pair_key(run)
+                peers = exact_routes.get((n, name, seed, idx, peer), [])
+                paired_exact = bool(peers)
+                for other in peers:
+                    dp, cp = (run, other) if algorithm == "exact_dp" else (other, run)
+                    if compare(name, n, dp, cp, seed, idx).passed:
+                        proven += 1
+                        break
+            if len(variants[scale, algorithm]) > 1:
+                paired += paired_exact or (
+                    feasible_variants[(*pair_key(run), algorithm)] == variants[scale, algorithm]
+                )
+            elif peer is not None and (scale, peer) in variants:
+                paired += paired_exact
+            else:
+                initial = run.get("stage_snapshots", {}).get("initial", {})
+                paired += initial.get("validation", {}).get("is_feasible") is True
+
             bound = run.get("best_bound_int")
             objective = run["objective_int"]
             if bound is not None and bound <= objective:
@@ -70,6 +88,7 @@ def summarize_batch_tables(
                 runs=len(runs),
                 feasible_runs=len(feasible),
                 paired_runs=paired,
+                paired_proven_optimal_runs=proven,
                 feasible_rate=len(feasible) / len(runs),
                 mean_time_sec=mean(times),
                 median_time_sec=median(times),

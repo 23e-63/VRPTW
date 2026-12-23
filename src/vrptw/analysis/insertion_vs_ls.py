@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import csv
 import json
+from collections import defaultdict
 from pathlib import Path
 from statistics import mean, median
 from typing import Any
@@ -83,9 +84,11 @@ def extract_insertion_vs_ls(
 
 
 def summarize_pairs(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    groups: dict[tuple[int, str], list[dict[str, Any]]] = defaultdict(list)
+    for row in rows:
+        groups[row["scale"], row["variant"]].append(row)
     summaries = []
-    for scale in sorted({row["scale"] for row in rows}):
-        group = [row for row in rows if row["scale"] == scale]
+    for (scale, variant), group in sorted(groups.items()):
         pairs = [row for row in group if row["valid_pair"]]
         reductions = [
             row["distance_reduction_pct"]
@@ -94,6 +97,7 @@ def summarize_pairs(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
         ]
         summary = dict(
             scale=scale,
+            variant=variant,
             runs=len(group),
             valid_pairs=len(pairs),
             improved=sum(row["distance_reduction"] > 0 for row in pairs),
@@ -113,41 +117,55 @@ def summarize_pairs(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return summaries
 
 
-def plot_summary(rows: list[dict[str, Any]], summary: list[dict[str, Any]], output: Path) -> None:
+def plot_summary(
+    rows: list[dict[str, Any]],
+    summary: list[dict[str, Any]],
+    output: Path,
+    split: str | None = None,
+) -> None:
     from matplotlib import pyplot as plt
 
-    sizes = [row["scale"] for row in summary]
-    figure, axes = plt.subplots(1, 2, figsize=(9, 4), layout="constrained")
-    distance, timing = axes
-    distance.boxplot(
-        [
-            [
-                row["distance_reduction_pct"]
-                for row in rows
-                if row["scale"] == size and row["distance_reduction_pct"] is not None
-            ]
-            for size in sizes
-        ],
-        patch_artist=True,
-        boxprops={"facecolor": "#a2d0d3"},
-        medianprops={"color": "#153248"},
+    variants = sorted({row["variant"] for row in summary})
+    figure, axes = plt.subplots(
+        len(variants), 2, figsize=(9, 4 * len(variants)), layout="constrained", squeeze=False
     )
-    distance.set_xticks(range(1, len(sizes) + 1), sizes)
-    distance.set(xlabel="Customers", ylabel="Distance reduction (%)")
-    distance.axhline(0, linewidth=0.8, color="#758390", linestyle="--")
-    for stage, label, color in (
-        ("init", "Insertion", "#287b86"),
-        ("final", "Insertion + local search", "#bd5526"),
-    ):
-        times = [row[f"median_{stage}_ms"] for row in summary]
-        timing.plot(range(len(sizes)), times, "o-", color=color, label=label)
-    timing.set_xticks(range(len(sizes)), sizes)
-    timing.set(xlabel="Customers", ylabel="Median cumulative time (ms)", yscale="log")
-    timing.legend(frameon=False)
-    for axis in axes:
-        axis.grid(axis="y", alpha=0.2)
-        axis.spines[["top", "right"]].set_visible(False)
-    figure.suptitle("R1G3 · Insertion and local search on the test partition")
+    for variant, (distance, timing) in zip(variants, axes, strict=True):
+        group = [row for row in summary if row["variant"] == variant]
+        sizes = [row["scale"] for row in group]
+        distance.boxplot(
+            [
+                [
+                    row["distance_reduction_pct"]
+                    for row in rows
+                    if row["variant"] == variant
+                    and row["scale"] == size
+                    and row["distance_reduction_pct"] is not None
+                ]
+                for size in sizes
+            ],
+            patch_artist=True,
+            boxprops={"facecolor": "#a2d0d3"},
+            medianprops={"color": "#153248"},
+        )
+        distance.set_xticks(range(1, len(sizes) + 1), sizes)
+        distance.set(title=variant, xlabel="Customers", ylabel="Distance reduction (%)")
+        distance.axhline(0, linewidth=0.8, color="#758390", linestyle="--")
+        for stage, label, color in (
+            ("init", "Insertion", "#287b86"),
+            ("final", "Insertion + local search", "#bd5526"),
+        ):
+            times = [row[f"median_{stage}_ms"] for row in group]
+            timing.plot(range(len(sizes)), times, "o-", color=color, label=label)
+        timing.set_xticks(range(len(sizes)), sizes)
+        timing.set(
+            title=variant, xlabel="Customers", ylabel="Median cumulative time (ms)", yscale="log"
+        )
+        timing.legend(frameon=False)
+        for axis in (distance, timing):
+            axis.grid(axis="y", alpha=0.2)
+            axis.spines[["top", "right"]].set_visible(False)
+    partition = f" · {split} partition" if split else ""
+    figure.suptitle(f"Insertion and local search{partition}")
     figure.savefig(output, dpi=220)
     plt.close(figure)
 
@@ -165,7 +183,12 @@ def main() -> None:
         writer = csv.DictWriter(file, fieldnames=list(summary[0]))
         writer.writeheader()
         writer.writerows(summary)
-    plot_summary(rows, summary, output / "insertion_vs_ls.png")
+    meta_path = args.batch_dir / "run_meta.json"
+    split = None
+    if meta_path.is_file():
+        meta = json.loads(meta_path.read_text(encoding="utf-8"))
+        split = meta.get("config", {}).get("split")
+    plot_summary(rows, summary, output / "insertion_vs_ls.png", split)
     print(f"Summarized {len(rows)} heuristic runs in {output}")
 
 

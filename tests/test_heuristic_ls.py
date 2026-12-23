@@ -3,12 +3,23 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from pathlib import Path
+from time import perf_counter
 
 import pytest
 
+from vrptw.core.data_loader import load_processed_instance
 from vrptw.core.distance import compute_distance_matrix_int
-from vrptw.core.schema import Customer, Instance, QuantizationSpec, StopReason, freeze_routes
+from vrptw.core.schema import (
+    Customer,
+    Instance,
+    QuantizationSpec,
+    StopReason,
+    TracePoint,
+    freeze_routes,
+)
 from vrptw.core.validator import validate_routes
+from vrptw.solvers.heuristic import greedy_ls, local_search
 from vrptw.solvers.heuristic.greedy_ls import HeuristicSolver
 from vrptw.solvers.heuristic.local_search import improve_with_local_search
 from vrptw.solvers.initial_solution import build_cheapest_feasible_insertion
@@ -85,3 +96,53 @@ def test_heuristic_records_initial_stage_snapshot(grouped: Callable[[int], Insta
     assert snapshot.routes == freeze_routes(initial.routes)
     timed_out = solver.solve(instance, 0, 42, {})
     assert timed_out.stop_reason == StopReason.TIME_LIMIT and timed_out.routes is None
+
+
+@pytest.fixture
+def improving_instance(repo_root: Path) -> Instance:
+    path = repo_root / "data/processed/test/n10/R1G3TEST010002A01.json"
+    return load_processed_instance(path)
+
+
+@pytest.mark.parametrize(
+    ("limits", "expected"),
+    [
+        ({"max_iterations": 0}, 0),
+        ({"max_iterations": 1}, 1),
+        ({"max_iterations": 0, "max_moves": 1}, 0),
+        ({"max_iterations": 2, "max_moves": 1}, 1),
+        ({"max_iterations": None, "max_moves": 0}, 0),
+    ],
+)
+def test_heuristic_iteration_budget(
+    improving_instance: Instance, limits: dict[str, int | None], expected: int
+) -> None:
+    trace = []
+    result = HeuristicSolver().solve(improving_instance, 60, 42, limits, trace.append)
+    assert result.stop_reason == StopReason.ITER_LIMIT
+    assert result.iterations == expected
+    assert [point.iteration for point in trace] == list(range(expected + 1))
+
+
+def test_heuristic_deadline_takes_precedence(
+    improving_instance: Instance, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    start = now = perf_counter()
+    monkeypatch.setattr(greedy_ls, "perf_counter", lambda: now)
+    monkeypatch.setattr(local_search, "perf_counter", lambda: now)
+
+    def on_trace(point: TracePoint) -> None:
+        nonlocal now
+        assert point.iteration == 0
+        now = start + 60
+
+    result = HeuristicSolver().solve(
+        improving_instance, 60, 42, {"max_iterations": 0}, on_trace, start
+    )
+    assert result.stop_reason == StopReason.TIME_LIMIT
+    assert result.iterations == 0 and result.routes
+
+
+def test_heuristic_rejects_empty_instance() -> None:
+    with pytest.raises(ValueError, match="at least one customer"):
+        HeuristicSolver().solve(_instance([], 1), 1, 42, {})

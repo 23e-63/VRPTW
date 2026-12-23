@@ -8,10 +8,17 @@
 - `candidate_summary.csv` 与 `paired_comparison.csv` 记录两种顺序的汇总和逐图比较。`selection.csv`、`selection_map_points.csv` 和 `bootstrap_draws.csv` 记录选优分数和每轮整图重抽。重抽向量的列次序与 `selection_map_points.csv` 中默认配置的逐图次序一致。
 - `selected.json` 锁定正式配置、求解源码摘要和独立测试预算。该锁在 [独立测试](../../../heuristic/r1g3_independent_test/) 前提交。
 
-从仓库根目录复核和重现：
+在仓库根目录用现有归档复算选优。当前源码的指纹发生变化时，分析程序会读取 `run_meta.json` 记录的 [求解提交](https://github.com/23e-63/VRPTW/tree/51f196453afaba7764b6fb6b53315426ea2e168d)，逐文件校验原始源码摘要，并生成与归档相同的锁。若是浅克隆，可用 `git fetch --unshallow origin` 获取完整提交历史。
 
 ```sh
 vrptw-validate --batch-dir results/published/tuning/heuristic/r1g3_operator_order
+python -m vrptw.experiment.heuristic_tuning --official-batch results/published/tuning/heuristic/r1g3_operator_order --output results/tuning/heuristic_archive_recheck
+python -m vrptw.analysis.insertion_vs_ls --batch-dir results/published/tuning/heuristic/r1g3_operator_order --output-dir results/tuning/heuristic_archive_plots
+```
+
+使用当前源码重新求解并生成对应的新锁。
+
+```sh
 vrptw-run-batch --config configs/tuning/heuristic.yaml --batch-id heuristic_tune_replay
 python -m vrptw.experiment.heuristic_tuning --official-batch results/tuning/heuristic_tune_replay --output results/tuning/heuristic_tune_replay/analysis
 ```

@@ -75,8 +75,10 @@ python -m vrptw.analysis.heuristic_tuning_plots --batch-dir results/tuning/heuri
 
 独立测试使用冻结的正式参数。80 张测试图的初解、终解及配对统计见 [独立测试归档](results/published/heuristic/r1g3_independent_test/)。纯插入与局部搜索的对照从同一条 `runs.jsonl` 记录提取初解快照和最终解。
 
+当前源码重跑时，使用上一步生成的新锁。历史锁的重跑方式见独立测试归档。
+
 ```sh
-python -m vrptw.experiment.heuristic_tuning --locked-test results/published/tuning/heuristic/r1g3_operator_order/selected.json --output results/heuristic_test_replay
+python -m vrptw.experiment.heuristic_tuning --locked-test results/tuning/heuristic_tune_replay/analysis/selected.json --output results/heuristic_test_replay
 vrptw-validate --batch-dir results/heuristic_test_replay
 python -m vrptw.analysis.insertion_vs_ls --batch-dir results/heuristic_test_replay --output-dir results/heuristic_test_replay/analysis
 ```

@@ -41,6 +41,17 @@ class HeuristicSolver:
         trace_callback: TraceCallback | None = None,
         start_time: float | None = None,
     ) -> SolveResult:
+        if instance.num_customers == 0:
+            raise ValueError("Heuristic solver requires at least one customer")
+
+        limits = []
+        for key in ("max_iterations", "max_moves"):
+            value = config.get(key)
+            if value is not None:
+                if type(value) is not int or value < 0:
+                    raise ValueError(f"{key} must be a nonnegative integer or None")
+                limits.append(value)
+        max_moves = min(limits, default=None)
         start = perf_counter() if start_time is None else start_time
         deadline = start + budget_sec
         variant = "insertion_plus_ls"
@@ -87,7 +98,6 @@ class HeuristicSolver:
                 )
 
         record(initial.routes, initial.objective_int, 0)
-        max_moves = config.get("max_moves")
         routes, objective, iterations = improve_with_local_search(
             instance,
             initial.routes,

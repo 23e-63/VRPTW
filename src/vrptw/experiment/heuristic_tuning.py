@@ -8,7 +8,10 @@ import hashlib
 import json
 import platform
 import random
+import re
+import subprocess
 import sys
+from collections import defaultdict
 from collections.abc import Callable
 from dataclasses import asdict, dataclass
 from pathlib import Path
@@ -19,8 +22,9 @@ from typing import Any
 import numpy as np
 import yaml
 
-from vrptw.core.data_loader import load_dataset_config, sha256
+from vrptw.core.data_loader import load_dataset_config, load_processed_instance, sha256
 from vrptw.core.schema import Instance
+from vrptw.core.validator import validate_routes
 from vrptw.experiment.audit import validate_batch_dir
 from vrptw.experiment.logger import BatchLogger
 from vrptw.experiment.runner import _git, execute, inputs, run_experiment_batch
@@ -37,11 +41,44 @@ SOLVER_SOURCES = (
 )
 
 
-def solver_fingerprints() -> dict[str, str]:
+def solver_fingerprints(sources: dict[str, bytes] | None = None) -> dict[str, str]:
+    if sources is None:
+        sources = {name: (SOURCE_ROOT / name).read_bytes() for name in SOLVER_SOURCES}
     return {
-        name: hashlib.sha256((SOURCE_ROOT / name).read_bytes().replace(b"\r\n", b"\n")).hexdigest()
-        for name in SOLVER_SOURCES
+        name: hashlib.sha256(source.replace(b"\r\n", b"\n")).hexdigest()
+        for name, source in sources.items()
     }
+
+
+def official_solver_fingerprints(meta: dict[str, Any]) -> dict[str, str]:
+    logged = {name.replace("\\", "/"): digest for name, digest in meta["source_sha256"].items()}
+
+    def matches(sources: dict[str, bytes]) -> bool:
+        return all(
+            hashlib.sha256(source).hexdigest() == logged.get(name)
+            for name, source in sources.items()
+        )
+
+    sources = {name: (SOURCE_ROOT / name).read_bytes() for name in SOLVER_SOURCES}
+    if matches(sources):
+        return solver_fingerprints(sources)
+
+    commit = meta.get("git_commit")
+    if isinstance(commit, str) and re.fullmatch(r"[0-9a-f]{40}", commit):
+        try:
+            sources = {
+                name: subprocess.check_output(
+                    ["git", "show", f"{commit}:src/vrptw/{name}"],
+                    cwd=SOURCE_ROOT.parents[1],
+                    stderr=subprocess.DEVNULL,
+                )
+                for name in SOLVER_SOURCES
+            }
+        except (OSError, subprocess.CalledProcessError) as error:
+            raise ValueError(f"Cannot verify archived heuristic source at {commit}") from error
+        if matches(sources):
+            return solver_fingerprints(sources)
+    raise ValueError("Neither current nor archived heuristic source matches the batch")
 
 
 @dataclass(frozen=True)
@@ -90,7 +127,13 @@ def csv_row(
     split: str,
     params: dict[str, Any],
 ) -> dict[str, Any]:
-    check = record["validation"]
+    logged_check = record["validation"]
+    check = asdict(validate_routes(case.instance, record["routes"], record["objective_int"]))
+    if any(
+        check[field] is not logged_check.get(field)
+        for field in ("is_feasible", "objective_matches_reported")
+    ):
+        raise ValueError(f"Recorded route validation disagrees with replay: {record['run_id']}")
     initial = record["stage_snapshots"].get("initial", {})
     return dict(
         run_id=record["run_id"],
@@ -653,6 +696,61 @@ def evaluate_holdout(dataset: Path, selection: dict[str, Any], output: Path) -> 
     plot_pairs(output, default.rows, chosen.rows, "R1G3 independent test")
 
 
+def validate_official_inputs(meta: dict[str, Any], cases: list[Case]) -> None:
+    by_instance = {(case.instance.instance_id, case.instance.scale): case.sha256 for case in cases}
+    seen = set()
+    for entry in meta["inputs"]:
+        path = Path(entry["path"])
+        if not path.is_file():
+            raise ValueError(f"Missing official tuning input: {path}")
+        digest = sha256(path)
+        if digest != entry["sha256"]:
+            raise ValueError(f"Official tuning input checksum mismatch: {path}")
+        instance = load_processed_instance(path)
+        key = (instance.instance_id, instance.scale)
+        if key in seen or digest != by_instance.get(key):
+            raise ValueError(f"Duplicate or unregistered frozen tuning input: {key}")
+        seen.add(key)
+    if seen != by_instance.keys():
+        raise ValueError("Incomplete frozen tuning inputs")
+
+
+def validate_official_traces(batch: Path, records: dict[tuple[str, str], dict[str, Any]]) -> None:
+    traces: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    with (batch / "traces.jsonl").open(encoding="utf-8") as source:
+        for line in source:
+            point = json.loads(line)
+            traces[point["run_id"]].append(point)
+
+    def solution(item: dict[str, Any]) -> tuple[list[list[int]], int, float, int]:
+        return item["routes"], item["objective_int"], item["total_distance"], item["num_vehicles"]
+
+    initials: dict[str, tuple[list[list[int]], int, float, int]] = {}
+    for (_, name), run in records.items():
+        run_id = run["run_id"]
+        points = traces.get(run_id, [])
+        if run["routes"] is None:
+            if points:
+                raise ValueError(f"Unexpected traces for an unsolved run: {run_id}")
+            continue
+        initial = run["stage_snapshots"]["initial"]
+        if (
+            not points
+            or len(points) != run["iterations"] + 1
+            or points[0]["event"] != "first_feasible"
+            or any(
+                point["iteration"] != index or (index > 0 and point["event"] != "improvement")
+                for index, point in enumerate(points)
+            )
+            or solution(points[0]) != solution(initial)
+            or solution(points[-1]) != solution(run)
+        ):
+            raise ValueError(f"Incomplete or inconsistent official tuning trace: {run_id}")
+        initial_solution = solution(initial)
+        if initials.setdefault(name, initial_solution) != initial_solution:
+            raise ValueError(f"Insertion snapshots differ between official variants: {name}")
+
+
 def summarize_official(batch: Path, dataset: Path, output: Path) -> None:
     meta = json.loads((batch / "run_meta.json").read_text(encoding="utf-8"))
     cfg = meta["config"]
@@ -681,17 +779,12 @@ def summarize_official(batch: Path, dataset: Path, output: Path) -> None:
         != cfg["solvers"]
     ):
         raise ValueError("Batch differs from the registered heuristic tuning protocol")
+    (seed,) = cfg["execution"]["deterministic_seeds"]
+    cases = load_cases(dataset, "tune", seed=None)
+    validate_official_inputs(meta, cases)
     audit = validate_batch_dir(batch)
     if not audit.passed:
         raise ValueError("Official batch failed independent route or trace validation")
-    logged_sources = {
-        name.replace("\\", "/"): digest for name, digest in meta["source_sha256"].items()
-    }
-    if any(logged_sources.get(name) != sha256(SOURCE_ROOT / name) for name in SOLVER_SOURCES):
-        raise ValueError("Current heuristic source differs from the registered batch")
-
-    (seed,) = cfg["execution"]["deterministic_seeds"]
-    cases = load_cases(dataset, "tune", seed=None)
     records = {}
     with (batch / "runs.jsonl").open(encoding="utf-8") as source:
         for line in source:
@@ -731,6 +824,8 @@ def summarize_official(batch: Path, dataset: Path, output: Path) -> None:
         )
         for s in cfg["solvers"]
     ]
+    validate_official_traces(batch, records)
+    fingerprints = official_solver_fingerprints(meta)
     protocol = json.loads(Path("configs/protocol.json").read_text(encoding="utf-8"))
     config = dict(
         seed=seed,
@@ -756,7 +851,7 @@ def summarize_official(batch: Path, dataset: Path, output: Path) -> None:
         test_execution=dict(
             seed=test_seed, budget_sec_by_scale=benchmark["time_budget_sec_by_scale"]
         ),
-        solver_sha256=solver_fingerprints(),
+        solver_sha256=fingerprints,
         baseline_config_id=default.config_id,
         baseline=default.params,
         selected_config_id=chosen.config_id,

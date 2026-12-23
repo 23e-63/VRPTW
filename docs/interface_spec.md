@@ -84,11 +84,16 @@ vrptw.cli (延迟导入薄入口)
 3. **线程映射**：若 `exact_cpsat` 未显式覆盖 `num_search_workers`，默认继承 `execution.num_threads`；并记入 `run_meta.json`。
 4. **双预算停机**：若同时配置了 `time_budget_sec_by_scale`（墙钟上限）与 `max_iterations`（轮数/尝试上限），**先到者立即停机**，并在 `SolveResult.iterations` 与 `stop_reason` 中如实记录实际完成轮数/尝试次数及停止原因（ACO 失败构造尝试亦计入预算）。
 
+确定性启发式的每次迭代对应一次接受的改善移动。`max_iterations` 与探索性调参的 `max_moves` 均可设置为非负整数或 `null`，两者同时设置整数时取较小值。上限为 0 时只构造初解。若结束时墙钟时限已经到达，停机原因记录为 `TIME_LIMIT`。
+
 ### 统一计时边界
 - **计入 `solve_time_sec`**：求解器专属初解构造、CP-SAT 模型构建与求解、局部搜索 / ACO 迭代 / LNS 迭代（使用单调时钟 `time.perf_counter()`）。
 - **不计入 `solve_time_sec`**：数据读取、公共距离矩阵预计算、独立校验器复检与日志落盘。
 
 ### 四组对照验收细则
+
+`vrptw-summarize` 对精确求解按规模、实例、种子和重复序号配对。`paired_runs` 计入两边都有独立校验通过的可行路线的配对。`paired_proven_optimal_runs` 只计入两边状态均为 `OPTIMAL` 且两个整数目标和两个整数下界完全相等的配对。
+
 | 成员 | 对照分组 | 必须锁定的公平性与验收条件 |
 | :--- | :--- | :--- |
 | **`@23e-63`** | `exact_dp` vs `exact_cpsat`（四档） | 按实际支持规模记录状态，兼容函数 `solve_dp_10` 限制 `n <= 10`；同子集/车数/容量/时间窗/量化口径；两边均证最优且路线经独立校验；证明最优跑将 `relative_gap_limit=0`、`absolute_gap_limit=0`；主实验限时行准确区分 `FEASIBLE`/`OPTIMAL`/`UNKNOWN` 并记录 `best_bound_int`。 |

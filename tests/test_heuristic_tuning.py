@@ -3,6 +3,7 @@
 import csv
 import json
 from pathlib import Path
+from shutil import copyfile
 from typing import Any
 
 import pytest
@@ -95,3 +96,99 @@ def test_holdout_can_read_a_saved_selection(
     assert "ITER_LIMIT" in (output / "runs.csv").read_text(encoding="utf-8-sig")
     assert (output / "paired_comparison.png").is_file()
     assert tuning.validate_batch_dir(output).passed
+
+
+@pytest.fixture
+def official_batch(repo_root: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    monkeypatch.chdir(repo_root)
+    published = repo_root / "results/published/tuning/heuristic/r1g3_operator_order"
+    batch = tmp_path / "batch"
+    batch.mkdir()
+    for name in ("run_meta.json", "runs.jsonl", "traces.jsonl"):
+        copyfile(published / name, batch / name)
+    return batch
+
+
+@pytest.mark.parametrize(
+    ("change", "error"),
+    [
+        ("same_id", "unregistered frozen tuning input"),
+        ("duplicate", "Duplicate"),
+        ("missing", "Incomplete frozen tuning inputs"),
+        ("checksum", "input checksum mismatch"),
+    ],
+)
+def test_official_scoring_rejects_changed_frozen_inputs(
+    official_batch: Path, dataset_config_path: Path, tmp_path: Path, change: str, error: str
+) -> None:
+    meta_file = official_batch / "run_meta.json"
+    meta = json.loads(meta_file.read_text(encoding="utf-8"))
+    first = meta["inputs"][0]
+    if change == "same_id":
+        replacement = tmp_path / "replacement.json"
+        instance = json.loads(Path(first["path"]).read_text(encoding="utf-8"))
+        instance["vehicle_capacity"] *= 2
+        replacement.write_text(json.dumps(instance), encoding="utf-8")
+        first.update(path=str(replacement), sha256=sha256(replacement))
+    elif change == "duplicate":
+        meta["inputs"][1] = first
+    elif change == "missing":
+        meta["inputs"].pop()
+    else:
+        first["sha256"] = "0" * 64
+    meta_file.write_text(json.dumps(meta), encoding="utf-8")
+    if change == "same_id":
+        assert tuning.validate_batch_dir(official_batch).passed
+    output = tmp_path / "analysis"
+    with pytest.raises(ValueError, match=error):
+        tuning.summarize_official(official_batch, dataset_config_path, output)
+    assert not (output / "selected.json").exists()
+
+
+@pytest.mark.parametrize("flag", ["is_feasible", "objective_matches_reported"])
+def test_official_scoring_rejects_false_logged_validation(
+    official_batch: Path, dataset_config_path: Path, tmp_path: Path, flag: str
+) -> None:
+    runs_file = official_batch / "runs.jsonl"
+    first, *remaining = runs_file.read_text(encoding="utf-8").splitlines()
+    row = json.loads(first)
+    row["validation"][flag] = False
+    runs_file.write_text("\n".join([json.dumps(row), *remaining]) + "\n", encoding="utf-8")
+    assert tuning.validate_batch_dir(official_batch).passed
+    output = tmp_path / "analysis"
+    with pytest.raises(ValueError, match=row["run_id"]):
+        tuning.summarize_official(official_batch, dataset_config_path, output)
+    assert not (output / "selected.json").exists()
+
+
+@pytest.mark.parametrize("change", ["empty_trace", "missing_point", "snapshot", "variant_initial"])
+def test_official_scoring_requires_complete_matching_traces(
+    official_batch: Path, dataset_config_path: Path, tmp_path: Path, change: str
+) -> None:
+    traces_file = official_batch / "traces.jsonl"
+    traces = traces_file.read_text(encoding="utf-8").splitlines()
+    expected_error = "official tuning trace"
+    if change == "empty_trace":
+        traces_file.write_text("", encoding="utf-8")
+    elif change == "missing_point":
+        traces_file.write_text("\n".join([traces[0], *traces[2:]]) + "\n", encoding="utf-8")
+    else:
+        runs_file = official_batch / "runs.jsonl"
+        first, *remaining = runs_file.read_text(encoding="utf-8").splitlines()
+        run = json.loads(first)
+        snapshot = run["stage_snapshots"]["initial"]
+        fields = ("routes", "objective_int", "total_distance", "num_vehicles")
+        snapshot.update({name: run[name] for name in fields})
+        runs_file.write_text("\n".join([json.dumps(run), *remaining]) + "\n", encoding="utf-8")
+        if change == "variant_initial":
+            trace = json.loads(traces[0])
+            trace.update({name: run[name] for name in fields})
+            traces[0] = json.dumps(trace)
+            traces_file.write_text("\n".join(traces) + "\n", encoding="utf-8")
+            expected_error = "Insertion snapshots differ"
+
+    assert tuning.validate_batch_dir(official_batch).passed
+    output = tmp_path / "analysis"
+    with pytest.raises(ValueError, match=expected_error):
+        tuning.summarize_official(official_batch, dataset_config_path, output)
+    assert not (output / "selected.json").exists()

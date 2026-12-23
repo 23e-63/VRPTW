@@ -20,8 +20,11 @@ vrptw-validate --batch-dir results/published/heuristic/r1g3_independent_test
 python -m vrptw.analysis.insertion_vs_ls --batch-dir results/published/heuristic/r1g3_independent_test --output-dir results/heuristic_analysis_replay
 ```
 
-在新目录重跑相同的锁定配置。
+重跑历史锁时，检出 `run_meta.json` 记录的 [独立测试提交](https://github.com/23e-63/VRPTW/tree/4a4186fd6c049e1b87ebd1abd6c5760ddcbca8d9)，并在该目录安装项目的实验依赖。
 
 ```sh
+git worktree add --detach ../VRPTW-heuristic-frozen 4a4186fd6c049e1b87ebd1abd6c5760ddcbca8d9
+cd ../VRPTW-heuristic-frozen
+python -m pip install -e ".[analysis]"
 python -m vrptw.experiment.heuristic_tuning --locked-test results/published/tuning/heuristic/r1g3_operator_order/selected.json --output results/heuristic_test_replay
 ```
