@@ -19,9 +19,11 @@
 | `flow.pdf` | 依据 `src/vrptw/solvers/aco/` 中的求解、构造与更新逻辑绘制。可编辑源文件为 `aco/flow.tex`。 |
 | `route.pdf` | 独立验证批次 `20261221_005409_996642_validation_R1G3TEST010001A01`，IB、种子 42。路线取自逐次记录，坐标、起止时间和距离矩阵取自该实例 JSON。 |
 | `screening.pdf` | 调参第一阶段 50 个有效批次，使用 `figures/02_main_effects.csv` 和 `summary/parameter_results.csv`。 |
+| `progression.pdf` | 由调参归档 summary/parameter_results.csv 的三个阶段排名及 summary/selection.json 生成。配置名后缀沿用初筛组内名次，初筛列只展示进入复筛的 12 组配置。 |
 | `finalists.pdf` | 调参第三阶段 50 个有效批次，使用 `stage_3/ranking.csv` 和 `figures/06_convergence.csv`。 |
 | `validation.pdf` | 验证分区 80 个批次的 `summary/comparison.csv` 和 `summary/instance_summary.csv`。最优值来自 `results/published/exact/test/` 的已证最优记录。 |
-| `ablation.pdf` | 消融分区 80 个批次的 `figures/11_convergence.csv`。以每个完整轮次末的在手最优值为准。 |
+| `ablation.pdf` | 消融分区 80 个批次的 `figures/11_convergence.csv`。以每个完整轮次末的历史最短距离为准。 |
+| `budgets.pdf` | 验证与消融的 `summary/pairs.csv` 按规模、实例编号及共同种子 42、43、44 配对。两个条件均以 IB 为基线计算 MMAS 的改善率，再按实例平均。 |
 
 调参根目录为 `results/tuning/aco_r1g3_final/`，验证与消融根目录分别为 `results/evaluation/aco_r1g3/validation/` 和 `results/evaluation/aco_r1g3/ablation/`。完整批次号、替换关系和指纹见调参根目录及 `results/evaluation/aco_r1g3/` 下各自的 `provenance/replacement_manifest.json`。原始实验输出按仓库约定留在实验机器上。已入稿的 PDF 可直接编译，无需本地批次。
 

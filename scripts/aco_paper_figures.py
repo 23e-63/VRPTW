@@ -170,6 +170,87 @@ def screening():
     save(fig, "screening")
 
 
+def progression():
+    """Follow each retained configuration through the archived stage rankings."""
+    df = pd.read_csv(T / "summary/parameter_results.csv")
+    stages = [df.loc[df.stage == n].reset_index(drop=True) for n in (1, 2, 3)]
+    initial, second, final = stages
+    if [len(p) for p in stages] != [72, 12, 5] or any(
+        not p.variant.is_unique or not p.score.is_monotonic_decreasing for p in stages
+    ):
+        raise ValueError("Unexpected or unsorted tuning results")
+    short = initial.strategy.map({"ib_aco": "IB", "gb_aco": "GB", "mmas": "MMAS"})
+    labels = dict(
+        zip(
+            initial.variant,
+            short + "-" + (initial.groupby("strategy").cumcount() + 1).astype(str),
+            strict=True,
+        )
+    )
+    winner = json.loads((T / "summary/selection.json").read_text())["selected"]
+    promoted = set(second.variant)
+    finalists = set(final.variant)
+    if not finalists <= promoted <= set(initial.variant) or winner not in finalists:
+        raise ValueError("Inconsistent promotion lists")
+    fig, ax = plt.subplots(figsize=(6.14, 2.77))
+    fig.subplots_adjust(left=0, bottom=0, right=1, top=1)
+    ax.set(xlim=(0, 1), ylim=(-0.65, 13.25))
+    ax.axis("off")
+    lefts = [0, 0.393, 0.781]
+    widths = [0.173, 0.173, 0.219]
+    locations = []
+    for n, group in enumerate(stages):
+        x, w = lefts[n], widths[n]
+        title = ["初筛总排名", "复筛总排名", "决赛排名"][n]
+        ax.text(
+            x + w / 2, 12.78, f"{title}（{len(group)} 组）", ha="center", va="center", fontsize=9
+        )
+        ax.plot([x, x + w], [12.06, 12.06], lw=0.7, color=INK)
+        ranks = [(i + 1, k) for i, k in enumerate(group.variant) if k in promoted]
+        positions = {}
+        for pos, (rank, key) in enumerate(ranks):
+            y = 11.25 - pos * (1 if n < 2 else 2.4)
+            positions[key] = y
+            color = INK if key in finalists else "#686868"
+            if key == winner:
+                ax.add_patch(
+                    plt.Rectangle((x, y - 0.45), w, 0.9, facecolor="0.9", edgecolor="none")
+                )
+            ax.text(x + 0.037, y, str(rank), ha="right", va="center", color=color, fontsize=8.5)
+            ax.text(
+                x + 0.056,
+                y,
+                labels[key],
+                va="center",
+                color=color,
+                fontsize=8.5,
+                weight="bold" if key == winner else "normal",
+            )
+            if n == 2:
+                ax.text(x + w - 0.005, y, f"C{rank}", va="center", ha="right", fontsize=8.4)
+        locations.append(positions)
+    for n in (0, 1):
+        for k, y in locations[n + 1].items():
+            x0, x1 = lefts[n] + widths[n] + 0.006, lefts[n + 1] - 0.006
+            end = locations[n][k]
+            color, lw, z = (
+                (INK, 1.55, 4)
+                if k == winner
+                else (("0.36", 0.85, 3) if k in finalists else ("0.72", 0.65, 2))
+            )
+            ax.plot(
+                [x0, x1],
+                [end, y],
+                color=color,
+                lw=lw,
+                zorder=z,
+                ls="-" if k in finalists else "--",
+                marker="o",
+                ms=2.4,
+            )
+    save(fig, "progression")
+
+
 def finalists():
     df = pd.read_csv(T / "figures/06_convergence.csv")
     scores = pd.read_csv(T / "stage_3/ranking.csv")
@@ -269,6 +350,36 @@ def ablation():
     save(fig, "ablation")
 
 
+def budget_comparison():
+    """Compare only the shared instance/seed pairs, with IB as both denominators."""
+    keys = ["scale", "instance_id", "seed"]
+    matches = pd.read_csv(V / "summary/pairs.csv")[keys + ["mmas_gain_pct"]]
+    fixed = pd.read_csv(A / "summary/pairs.csv")
+    fixed = fixed.loc[fixed.seed.isin(matches.seed.unique()), keys + ["ib", "mmas"]]
+    matched = matches.merge(fixed, on=keys, validate="one_to_one")
+    if len(matched) != 240 or not matched.groupby(keys[:2]).size().eq(3).all():
+        raise ValueError("Expected three shared seed pairs on each of 80 instances")
+    matched["attempt_gain"] = 100 * (matched.ib - matched.mmas) / matched.ib
+    data = matched.groupby(keys[:2])[["attempt_gain", "mmas_gain_pct"]].mean()
+    fig, axes = plt.subplots(2, 2, figsize=(6.15, 4.05), sharex=True, sharey="row")
+    fig.subplots_adjust(hspace=0.44, wspace=0.13, bottom=0.19)
+    x = np.arange(1, 21)
+    for j, (n, ax) in enumerate(zip(SIZES, axes.flat, strict=True)):
+        d = data.loc[n].sort_index()
+        ax.axhline(0, ls="--", lw=0.7, color=".38")
+        ax.vlines(x, d.attempt_gain, d.mmas_gain_pct, lw=0.85, color=".60")
+        ax.plot(x, d.attempt_gain, "s", ms=3.1, mfc="white", mec=".35", label="固定 2,000 次构造")
+        ax.plot(x, d.mmas_gain_pct, "o", ms=3.1, color=INK, label="固定时间")
+        ax.set_title(f"({'abcd'[j]})  {n} 个客户", loc="left")
+        ax.set(xlim=(0, 21), xticks=[1, 5, 10, 15, 20])
+        if j % 2 == 0:
+            ax.set_ylabel("改善率（%）")
+        if j >= 2:
+            ax.set_xlabel("实例序号")
+    fig.legend(*axes[0, 0].get_legend_handles_labels(), loc="lower center", ncol=2)
+    save(fig, "budgets")
+
+
 if __name__ == "__main__":
     verify()
     font = next(
@@ -291,5 +402,5 @@ if __name__ == "__main__":
             "lines.linewidth": 1.1,
         }
     )
-    for fn in (route, screening, finalists, validation, ablation):
+    for fn in (route, screening, progression, finalists, validation, ablation, budget_comparison):
         fn()
