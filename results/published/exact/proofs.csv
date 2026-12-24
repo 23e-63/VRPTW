@@ -1,0 +1,7 @@
+group,maps,dual,single,routes_only,cp_only,unproved,joint_feasible,joint_failed,routes_wins,ties,cp_wins,score,mean_distance_delta,mean_relative_delta,mean_joint_gap,worst_joint_gap,unproved_mean_gap
+tune_25,50,50,0,0,0,0,50,0,0,50,0,0.5,0.0,0.0,0.0,0.0,
+test_10,20,20,0,0,0,0,20,0,0,20,0,0.5,0.0,0.0,0.0,0.0,
+test_25,20,20,0,0,0,0,20,0,0,20,0,0.5,0.0,0.0,0.0,0.0,
+test_50,20,0,20,20,0,0,20,0,18,2,0,0.95,-16.8,-0.02037870251278117,0.0,0.0,
+test_100,20,0,20,20,0,0,20,0,20,0,0,1.0,-89.45,-0.06390215008444164,0.0,0.0,
+test,80,40,40,40,0,0,80,0,38,42,0,0.7375,-26.5625,-0.021070213149305704,0.0,0.0,

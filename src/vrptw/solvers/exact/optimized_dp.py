@@ -9,7 +9,6 @@ from typing import Any
 
 from vrptw.core.schema import Instance, SolveResult, SolveStatus, StopReason
 from vrptw.solvers.base import TraceCallback
-from vrptw.solvers.registry import register_solver
 
 from .common import Incumbent
 
@@ -100,7 +99,6 @@ def small_pool(inst: Instance, deadline: float) -> Pool:
     return pool
 
 
-@register_solver("exact_dp")
 class OptimizedDPSolver:
     algorithm_name = "exact_dp"
 

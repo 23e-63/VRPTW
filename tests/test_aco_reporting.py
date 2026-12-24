@@ -10,6 +10,17 @@ from vrptw.experiment import aco_tuning as tuning
 from vrptw.solvers.aco.config import ACOConfig
 
 
+@pytest.mark.parametrize(
+    "source", ["core/schema.py", "core/route_audit.py", "solvers/aco/pheromone.py"]
+)
+def test_published_lock_rejects_unreviewed_changes(monkeypatch, source):
+    assert tuning.locked(tuning.LOCK)["decision"]["selected"] == "mmas_a10_b20_g00_r01"
+    changed = {**tuning.solver_hashes(), source: "modified"}
+    monkeypatch.setattr(tuning, "solver_hashes", lambda: changed)
+    with pytest.raises(ValueError, match="Frozen"):
+        tuning.locked(tuning.LOCK)
+
+
 def test_frozen_config_rejects_drift(tmp_path):
     protocol = tuning.read(tuning.PROTOCOL)
     baseline = ACOConfig()

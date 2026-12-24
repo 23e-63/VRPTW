@@ -166,3 +166,38 @@ def test_lock_detects_parameter_drift(tmp_path):
     bad.write_text(json.dumps(spec))
     with pytest.raises(ValueError, match="model"):
         protocol(bad)
+
+
+def test_fixing_midpoints_would_falsely_reject_r101():
+    """A matching upper bound on links can disprove fixed times, not flexible windows."""
+    original, refs = read_standard(DATA)
+    x = original["R101"]
+    customers = x.nodes[1:]
+    d = x.distance_matrix_int
+    centers = {c.index: c.ready_time_int + c.due_date_int for c in customers}
+    arcs = {
+        c.index: [
+            j
+            for j, t in centers.items()
+            if centers[c.index] + 2 * (c.service_time_int + d[c.index][j]) <= t
+        ]
+        for c in customers
+    }
+    # Strictly positive service makes all links advance time. Every interior
+    # link of any fixed-time path cover must belong to a bipartite matching.
+    mates = {}
+
+    def augment(i, seen):
+        for j in arcs[i]:
+            if j in seen:
+                continue
+            seen.add(j)
+            if j not in mates or augment(mates[j], seen):
+                mates[j] = i
+                return True
+        return False
+
+    links = sum(augment(i, set()) for i in arcs)
+    assert links == 73
+    assert len(customers) - links == 27 > x.max_vehicles
+    assert len(refs["R101"]["routes"]) == 19 <= x.max_vehicles

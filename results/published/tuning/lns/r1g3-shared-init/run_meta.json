@@ -1,0 +1,473 @@
+{
+  "batch_id": "lns-r1g3-tune-1w-shared-init-20261217-131954",
+  "experiment_name": "tune_lns",
+  "config": {
+    "experiment_name": "tune_lns",
+    "dataset_config": "data/dataset.yaml",
+    "split": "tune",
+    "output_root": "results/tuning",
+    "execution": {
+      "num_threads": 1,
+      "stochastic_seeds": [
+        142,
+        143,
+        144
+      ]
+    },
+    "scales": [
+      25
+    ],
+    "instances": [],
+    "time_budget_sec_by_scale": {
+      "25": 60.0
+    },
+    "shared_params": {
+      "repair_mode": "most_constrained_first",
+      "rollback_on_repair_failure": true
+    },
+    "solvers": [
+      {
+        "algorithm": "lns",
+        "variant": "alternating_10",
+        "params": {
+          "repair_mode": "most_constrained_first",
+          "rollback_on_repair_failure": true,
+          "destroy_mode": "alternating",
+          "remove_ratio": 0.1
+        },
+        "seeds": [
+          142,
+          143,
+          144
+        ]
+      },
+      {
+        "algorithm": "lns",
+        "variant": "alternating_20",
+        "params": {
+          "repair_mode": "most_constrained_first",
+          "rollback_on_repair_failure": true,
+          "destroy_mode": "alternating",
+          "remove_ratio": 0.2
+        },
+        "seeds": [
+          142,
+          143,
+          144
+        ]
+      },
+      {
+        "algorithm": "lns",
+        "variant": "alternating_30",
+        "params": {
+          "repair_mode": "most_constrained_first",
+          "rollback_on_repair_failure": true,
+          "destroy_mode": "alternating",
+          "remove_ratio": 0.3
+        },
+        "seeds": [
+          142,
+          143,
+          144
+        ]
+      },
+      {
+        "algorithm": "lns",
+        "variant": "random_10",
+        "params": {
+          "repair_mode": "most_constrained_first",
+          "rollback_on_repair_failure": true,
+          "destroy_mode": "random",
+          "remove_ratio": 0.1
+        },
+        "seeds": [
+          142,
+          143,
+          144
+        ]
+      },
+      {
+        "algorithm": "lns",
+        "variant": "random_20",
+        "params": {
+          "repair_mode": "most_constrained_first",
+          "rollback_on_repair_failure": true,
+          "destroy_mode": "random",
+          "remove_ratio": 0.2
+        },
+        "seeds": [
+          142,
+          143,
+          144
+        ]
+      },
+      {
+        "algorithm": "lns",
+        "variant": "random_30",
+        "params": {
+          "repair_mode": "most_constrained_first",
+          "rollback_on_repair_failure": true,
+          "destroy_mode": "random",
+          "remove_ratio": 0.3
+        },
+        "seeds": [
+          142,
+          143,
+          144
+        ]
+      },
+      {
+        "algorithm": "lns",
+        "variant": "high_distance_10",
+        "params": {
+          "repair_mode": "most_constrained_first",
+          "rollback_on_repair_failure": true,
+          "destroy_mode": "high_distance",
+          "remove_ratio": 0.1
+        },
+        "seeds": [
+          142,
+          143,
+          144
+        ]
+      },
+      {
+        "algorithm": "lns",
+        "variant": "high_distance_20",
+        "params": {
+          "repair_mode": "most_constrained_first",
+          "rollback_on_repair_failure": true,
+          "destroy_mode": "high_distance",
+          "remove_ratio": 0.2
+        },
+        "seeds": [
+          142,
+          143,
+          144
+        ]
+      },
+      {
+        "algorithm": "lns",
+        "variant": "high_distance_30",
+        "params": {
+          "repair_mode": "most_constrained_first",
+          "rollback_on_repair_failure": true,
+          "destroy_mode": "high_distance",
+          "remove_ratio": 0.3
+        },
+        "seeds": [
+          142,
+          143,
+          144
+        ]
+      },
+      {
+        "algorithm": "lns",
+        "variant": "related_10",
+        "params": {
+          "repair_mode": "most_constrained_first",
+          "rollback_on_repair_failure": true,
+          "destroy_mode": "related",
+          "remove_ratio": 0.1
+        },
+        "seeds": [
+          142,
+          143,
+          144
+        ]
+      },
+      {
+        "algorithm": "lns",
+        "variant": "related_20",
+        "params": {
+          "repair_mode": "most_constrained_first",
+          "rollback_on_repair_failure": true,
+          "destroy_mode": "related",
+          "remove_ratio": 0.2
+        },
+        "seeds": [
+          142,
+          143,
+          144
+        ]
+      },
+      {
+        "algorithm": "lns",
+        "variant": "related_30",
+        "params": {
+          "repair_mode": "most_constrained_first",
+          "rollback_on_repair_failure": true,
+          "destroy_mode": "related",
+          "remove_ratio": 0.3
+        },
+        "seeds": [
+          142,
+          143,
+          144
+        ]
+      }
+    ]
+  },
+  "git_commit": "fdd01f1164139d07583b6870f9a9b51635805e87",
+  "git_dirty": true,
+  "python": "3.13.18 (main, Dec 11 2026, 14:16:31) [MSC v.1944 64 bit (AMD64)]",
+  "ortools": "9.15.6755",
+  "numpy": "2.5.5",
+  "cpu": "AMD64 Family 25 Model 97 Stepping 2, AuthenticAMD",
+  "num_threads": 1,
+  "dataset_sha256": "9a26319bc78bad90e3a96b9bf6eb00d1e0f8a9084920f858be6e0d4fce0f61c1",
+  "source_sha256": {
+    "__init__.py": "11dd9dd6222877eccb0def57129dcb9dfec23a6829589592969b34561e6f5dc9",
+    "analysis/__init__.py": "db460914f8c1e51ad02b9d3850419576450563d7ec4b4eb3ec95730058f02c88",
+    "analysis/exact_figures.py": "cb7b1a4b051458c4b83879cccc392bf868d0d356e7397422845db3f297ccf981",
+    "analysis/exact_progress.py": "ff427af9d3920052f7b7014c85f5871b670080a0bac40b3e6744a16f8fa3a3fb",
+    "analysis/exact_routes.py": "657eb18ead5941ed8b8e6e55c39314e93884b9f356062c926473e5a9fd1c7083",
+    "analysis/insertion_vs_ls.py": "beb28cf1e538fe83f15c95950f1b9d0f9c49c63af5c58c539f2d0282e47a270e",
+    "analysis/lns_report.py": "22e78992145d5d0ed46a8fb910015316cd28836ceedeaa6f76439fb089134956",
+    "analysis/lns_tuning.py": "020f8e1c146c96aa019a9571e3668411ee6cd937ffd35f2901cb592ef4256dd4",
+    "analysis/plots.py": "77fb5233139180950b8c63da7a4471ad1bd9dc4c0647fa00a65d69159d1d8cb0",
+    "analysis/tables.py": "dff0888ee7eab65dad84aa3d091438110d7c38fbcbefd0b689b78331115203da",
+    "cli.py": "b801bbcccc407acdcb9b723707851ee5a2e7126aca53b98ec05ed09b0550aece",
+    "core/__init__.py": "4bbb20e438f91c52abb91f4c34cfae8c420a0f47729a0121c32551590d81357c",
+    "core/data_loader.py": "ed99edb0beb883f801b1f2c46abf46cc7dc85db22a1ec2f2fd33255049c5ece6",
+    "core/distance.py": "3246f266867d551a27e6b263e219b8de2d879da9d8a41239162807e53451dd63",
+    "core/schema.py": "5171d387a487cab3ffa2dceab9e01a9a7653a204d7200a4234b5f6bc73bad6f5",
+    "core/validator.py": "82ff63e3693ef28492e2d2ddc11982c7d94738fe1e9e617f9b5d4b6016516cbc",
+    "datasets/__init__.py": "296d4ec43bb780523d683f79bc9c533ecd4718551bcf210d1e5735c65cdc008d",
+    "datasets/__main__.py": "f6cdd5919535934aa9979c4b02c41449da014851b2f1ae9e231d1b04aa20c785",
+    "datasets/certify.py": "dfa22a492be596b2213b168ab1f9c3cb7caf82b67bd9e8b878a6e918ccd78bba",
+    "datasets/freeze.py": "8d0a60fec7c4b474b5b019cfbc3a2b7a1514d3fa6706475aea617986894a995d",
+    "datasets/generate.py": "ec9aeff25527d1427e4da605452b8fd16a8f416ded6763868b42762fd0177dd5",
+    "datasets/quality.py": "0c583b6842a397a0e2d2c06ad7b7a1faa84ad449c195b45ce65b7a152ced6d8d",
+    "datasets/sources.py": "5dec034b49fa022e3a79780ffad558e1095c7ad6615706a7c223dcc42e9e40cf",
+    "experiment/__init__.py": "5e5efd7c345641b2f758fe50e9408eedda341aa1782c990ad3835994296231f9",
+    "experiment/audit.py": "a8e1f2a4de699d785cf8cdb6edeccb2e5080fefbf9cf65db1f53ccd58cc2f3b3",
+    "experiment/exact_performance.py": "1dd30f484960815e9113f90d4f193f8d56ae0883340c914afa541d8a30f18dd2",
+    "experiment/exact_verification.py": "7eb000065bfdff889fe0035b12420c220fe7ffb529fad10e26c7939d3831b031",
+    "experiment/logger.py": "75933ce0bec13fb1305e0c8b5690912883aa663af4269070b8a2774c58c698d4",
+    "experiment/runner.py": "d85692561b2cb94c45044bd5a9d2abe8f9962e97a8eef7647344f595ac83e508",
+    "solvers/__init__.py": "1ece85b06ae748bd2dacf1bf35fd6ad4cfb0ed74cb04893344a21dd520415c83",
+    "solvers/_insertion.py": "27df0024f970723d34a56d79a9d97e71a2391fded86c38e6695699d0c0e84874",
+    "solvers/aco/__init__.py": "b18dec7d1f1b7790ca1469cff10c2f662b1bbba8995a73ca7a2ad8dd94749b01",
+    "solvers/aco/aco_solver.py": "082412acb957d1ad55e0d08fb281be4df5cd3be88a6ff36ef6c35dbfc35f7ea2",
+    "solvers/aco/pheromone.py": "f7076e2e5a6d87b6977d188a8fd15c01dcf2d0efa3dded801b08d4327864ed03",
+    "solvers/base.py": "d55e3704b77d103d3529afd3a9acc90d0a62da01c0b4bdf47a585b140faface8",
+    "solvers/exact/__init__.py": "cd0e105ab121a279e0feb37382434513ef47848134b58ffd1b8e9171711ce7be",
+    "solvers/exact/common.py": "bac45179f7910a3cbeba0859e46cacce1ed657ce3152fec7300a011dec8f2d12",
+    "solvers/exact/cp_sat.py": "4787f2a1e77a2034b5641a8b1f07cfc26c3847d4632b70ec1c3762179c3e2b32",
+    "solvers/exact/dp_10.py": "bc48a01db9bfd2f88cd84632ac762890872c580ea55b612fa0a47b55532ccc8c",
+    "solvers/exact/optimized_dp.py": "880f969ad04aefa19b75dbe20d33456e58ae6908db3a1acac9b57524c7fddc2f",
+    "solvers/heuristic/__init__.py": "ca14aa219c91473f7ca5d0851f9ed61784e5aee2817664b1d0b130f1b1600081",
+    "solvers/heuristic/greedy_ls.py": "02eb49be623f02c5f2caa73006999734c15723cdcc564cb21f7eb65f455d4df2",
+    "solvers/heuristic/local_search.py": "22e4480a63cef16ef9866f3c5de21b739d16c2469a768b4568d8959e91b8bb45",
+    "solvers/initial_solution.py": "79eaeb4b85fd689362ca9de6ee960b7b96179f87120bbfa6eb2f3849fdb769a0",
+    "solvers/lns/__init__.py": "c46b8973c3b13d9c65e330c912a658c07e302ef38bfd25318e0476a6c0052a0e",
+    "solvers/lns/destroy.py": "c23d838f611489fe138b609e653eb5313289c3616ea3c9782510bd74bed992e1",
+    "solvers/lns/lns_solver.py": "3ad25ea7ca4dd1eb94c7885fc3be909572307bd494a3ac645de2dff0c388057a",
+    "solvers/lns/repair.py": "eb54d3cd0165e2ceef59fde77513cd9d72ac0034bf2096a21b05176598c1ff5b",
+    "solvers/registry.py": "cf32910bae647a1aeebb6d3c028731c32f354ebacf6452e4a1f410da06607e90",
+    "solvers/route_metrics.py": "582482887f06160fe03b381fa35f5e286fe1310b951bbd192f21025bd36d75b4"
+  },
+  "inputs": [
+    {
+      "path": "data/processed/tune/n25/R1G3TUNE025001A01.json",
+      "sha256": "62c0dd28fd62f90a7284b023a97d07434ba2b3436a1b73001db1278e7298d0e0"
+    },
+    {
+      "path": "data/processed/tune/n25/R1G3TUNE025002A01.json",
+      "sha256": "98cf92699717a7d1b777110bed513906aa2f035b53c0aec70366d9c04c4d465d"
+    },
+    {
+      "path": "data/processed/tune/n25/R1G3TUNE025003A01.json",
+      "sha256": "e2d57bee35dcef86fcc519b9e0a9be4cef31790fdd657b478f97530c32d42b7f"
+    },
+    {
+      "path": "data/processed/tune/n25/R1G3TUNE025004A01.json",
+      "sha256": "d3a01917fec6c5c682bea76995e801cd22591e36bf32157e465003c956b0063a"
+    },
+    {
+      "path": "data/processed/tune/n25/R1G3TUNE025005A01.json",
+      "sha256": "1247efa66658a07001a55b32fd28113e22203a191f52f64c45404fc6729c24a1"
+    },
+    {
+      "path": "data/processed/tune/n25/R1G3TUNE025006A01.json",
+      "sha256": "8277f8221ed78170a7bea2750539e9e9f356726edeb05f7e4469b72ce8a6fab8"
+    },
+    {
+      "path": "data/processed/tune/n25/R1G3TUNE025007A01.json",
+      "sha256": "d330d37762fdafb350955ef5c41b33c9737df291faffdf7b1274b54c03415e12"
+    },
+    {
+      "path": "data/processed/tune/n25/R1G3TUNE025008A01.json",
+      "sha256": "cfc41d7504d2b4e37ab50127106495cddc3d644e0ced5460af319d5f8fc09c21"
+    },
+    {
+      "path": "data/processed/tune/n25/R1G3TUNE025009A01.json",
+      "sha256": "61d676c684e470315841e670c4f2f6c78cb791838701cbf8cb3d324bfda03b82"
+    },
+    {
+      "path": "data/processed/tune/n25/R1G3TUNE025010A01.json",
+      "sha256": "d02439f53d27bdfc760f087170863fc5a6a1a871b3941f11c123a796dd482327"
+    },
+    {
+      "path": "data/processed/tune/n25/R1G3TUNE025011A01.json",
+      "sha256": "ada5ee996cf02757998a14a73c97c9168d4d46299b929cd91bcc29f8b44e2377"
+    },
+    {
+      "path": "data/processed/tune/n25/R1G3TUNE025012A01.json",
+      "sha256": "006d010da014c9c4060dbf3059792242b7ccf80892fe7593094a7f2cb8e0eb1e"
+    },
+    {
+      "path": "data/processed/tune/n25/R1G3TUNE025013A01.json",
+      "sha256": "6bffb3078d4b54f9bec108df9600cfc727a4c2d7fb46699b7a8b056e879af719"
+    },
+    {
+      "path": "data/processed/tune/n25/R1G3TUNE025014A01.json",
+      "sha256": "0d6af695184bb3cf20c2c101120ac0efd225cc1063b391a99a88051d4d6f2430"
+    },
+    {
+      "path": "data/processed/tune/n25/R1G3TUNE025015A01.json",
+      "sha256": "4877b5910826916a8bbe11859311f3db9dda17da883d7bda2bc8c455d96d3b62"
+    },
+    {
+      "path": "data/processed/tune/n25/R1G3TUNE025016A01.json",
+      "sha256": "c1180f6b591866e527477a218545717891fe5c5fd14584b139db56c523aa8e48"
+    },
+    {
+      "path": "data/processed/tune/n25/R1G3TUNE025017A01.json",
+      "sha256": "4acb39306a27931eb0af2a94c3e8292459ad0d7ae05b405a011517652215b4c1"
+    },
+    {
+      "path": "data/processed/tune/n25/R1G3TUNE025018A01.json",
+      "sha256": "361767d83561765e6c316dad1d39c630c65848dea251f81985473060b087b060"
+    },
+    {
+      "path": "data/processed/tune/n25/R1G3TUNE025019A01.json",
+      "sha256": "a2d79ab1e5aa0015e85c2bf9f54b00cee511bc7e1c9faf03d08b8bff9cdb34da"
+    },
+    {
+      "path": "data/processed/tune/n25/R1G3TUNE025020A01.json",
+      "sha256": "374e23ec6064fbff763c622e0a80e400ccc7c97bc59622e5968640a2f661f502"
+    },
+    {
+      "path": "data/processed/tune/n25/R1G3TUNE025021A01.json",
+      "sha256": "8ec6b55ae35c430f0e673bbb862aacfa749c9ebe9a6bbd7a03e3e931290eb31e"
+    },
+    {
+      "path": "data/processed/tune/n25/R1G3TUNE025022A01.json",
+      "sha256": "13a7878223c2762ad48e583265e24178684b15e79b0360116b84925f4f9b2ae5"
+    },
+    {
+      "path": "data/processed/tune/n25/R1G3TUNE025023A01.json",
+      "sha256": "84ee36d497bd8e4404211b35f38dcc880f31977b694e19b64c8d5d104ac7c348"
+    },
+    {
+      "path": "data/processed/tune/n25/R1G3TUNE025024A01.json",
+      "sha256": "16fd2004aee439cd57b1819c01f29d9341a1530dc94afb19c8c544d04a0d4db2"
+    },
+    {
+      "path": "data/processed/tune/n25/R1G3TUNE025025A01.json",
+      "sha256": "98fb890ddb63f73510a30b5873aa443cdfb67ed76d924c791940087cbddeea93"
+    },
+    {
+      "path": "data/processed/tune/n25/R1G3TUNE025026A01.json",
+      "sha256": "5dd0a6478e92910789a59c60bf4929eed38c16a270dc8083256ec7162a1a8bd4"
+    },
+    {
+      "path": "data/processed/tune/n25/R1G3TUNE025027A01.json",
+      "sha256": "34218a620434c0bad641b785ef89079e5d8c42126849e89d30330b44a1c27815"
+    },
+    {
+      "path": "data/processed/tune/n25/R1G3TUNE025028A01.json",
+      "sha256": "ef08ea44fdb5303cef9fb296230ba444196b715a885011709b7211005cab9503"
+    },
+    {
+      "path": "data/processed/tune/n25/R1G3TUNE025029A01.json",
+      "sha256": "c72280695b3aef22a4f06463a8c700b64817a670dd6399eb17229e87b99b97f8"
+    },
+    {
+      "path": "data/processed/tune/n25/R1G3TUNE025030A01.json",
+      "sha256": "506934923049e0f63dfd6d6e3ab89a9713d1b02333c82fbc0240903bee94c8d7"
+    },
+    {
+      "path": "data/processed/tune/n25/R1G3TUNE025031A01.json",
+      "sha256": "6e567e9445b80bd86b648f9ec9b2cb81737d6ba3cdac3af77a5d1bb9ec4dbf8d"
+    },
+    {
+      "path": "data/processed/tune/n25/R1G3TUNE025032A01.json",
+      "sha256": "0a2ca9089a9309f566231a2df7fd432ed8a3ba260d1d2edbe681485f51c7d932"
+    },
+    {
+      "path": "data/processed/tune/n25/R1G3TUNE025033A01.json",
+      "sha256": "86e9c67b35793196e830792a7362d10aa05ce2b384a541eb46b616f7bafb7601"
+    },
+    {
+      "path": "data/processed/tune/n25/R1G3TUNE025034A01.json",
+      "sha256": "f057538e618071a888b089809886bb24b9b387126a526d9beb761e5d54ca04b2"
+    },
+    {
+      "path": "data/processed/tune/n25/R1G3TUNE025035A01.json",
+      "sha256": "9fd57291ae7fe323447b4e35f85f805d5c46bf9710317b67369e5890ebf1e1c7"
+    },
+    {
+      "path": "data/processed/tune/n25/R1G3TUNE025036A01.json",
+      "sha256": "41994050fef924db5b9a7bd3e2971ed5f01f0140b640c7e629dc12235974d976"
+    },
+    {
+      "path": "data/processed/tune/n25/R1G3TUNE025037A01.json",
+      "sha256": "ba32c74266386c3162b708a377303d57a04f6b07852084b3587edbbf2c2e7ddf"
+    },
+    {
+      "path": "data/processed/tune/n25/R1G3TUNE025038A01.json",
+      "sha256": "415407b33aa432e7baf44dbb8254c84bca0cf878f218123f8833198019d0e5aa"
+    },
+    {
+      "path": "data/processed/tune/n25/R1G3TUNE025039A01.json",
+      "sha256": "55fa67bc1bfdb70ea119682a2189e6770ca7ce580dca80137c48a1d5f9e828c0"
+    },
+    {
+      "path": "data/processed/tune/n25/R1G3TUNE025040A01.json",
+      "sha256": "cdaf2e37b2564cd2db9068c5568492a08a92f6e02b85a95d8f5c351561de89dd"
+    },
+    {
+      "path": "data/processed/tune/n25/R1G3TUNE025041A01.json",
+      "sha256": "773017c2940ecf101db25ea3ec3935f4affd569e2cb37b38180068ffef8e8623"
+    },
+    {
+      "path": "data/processed/tune/n25/R1G3TUNE025042A01.json",
+      "sha256": "763c40b783c7f3b4d13f86e2e60cdc6c2cdff2e09353c7cb1418bf3386c2cfc2"
+    },
+    {
+      "path": "data/processed/tune/n25/R1G3TUNE025043A01.json",
+      "sha256": "87fe23830c452a774837cfb543afd40a7533cc55be41725f085c3d927d767f5b"
+    },
+    {
+      "path": "data/processed/tune/n25/R1G3TUNE025044A01.json",
+      "sha256": "dc7a332f8047e2bbae13c7672654889236c901c611fd9fffeccf8a0bb39a70c9"
+    },
+    {
+      "path": "data/processed/tune/n25/R1G3TUNE025045A01.json",
+      "sha256": "b401f64bc3efac29f47ca8d0b4fd2a57a913f1454f2b5efbfe6d4925cec2add1"
+    },
+    {
+      "path": "data/processed/tune/n25/R1G3TUNE025046A01.json",
+      "sha256": "98ab03e8b65e2dfca39b037bd5d4960b21a61f3d46d38a64fa50285cc70d9891"
+    },
+    {
+      "path": "data/processed/tune/n25/R1G3TUNE025047A01.json",
+      "sha256": "4d5258a6a4cdf6d13e934ba7d5d48cba745eae36e934af511ea44d036b7236b2"
+    },
+    {
+      "path": "data/processed/tune/n25/R1G3TUNE025048A01.json",
+      "sha256": "feab6a62b3c7f48178cb86ecde93c0d02f9ad27337a4c4c5fe05e77300390a8c"
+    },
+    {
+      "path": "data/processed/tune/n25/R1G3TUNE025049A01.json",
+      "sha256": "4164f52228df4ee5ed52fe3e2449253d2c0b82bdf39bc05c05c7329b92c35791"
+    },
+    {
+      "path": "data/processed/tune/n25/R1G3TUNE025050A01.json",
+      "sha256": "66e796b520bc4d03fbf4c89021e5fce06b7149d2550e359da12bd9dc8c9a33bc"
+    }
+  ]
+}

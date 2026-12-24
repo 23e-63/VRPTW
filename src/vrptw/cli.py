@@ -31,7 +31,7 @@ def run_batch_main(argv: Sequence[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description="Run a VRPTW experiment batch.")
     parser.add_argument("--config", required=True, help="Path to experiment YAML config.")
     parser.add_argument(
-        "--exact-only", action="store_true", help="Run the primary optimized DP alone."
+        "--exact-only", action="store_true", help="Run the integer route solver alone."
     )
     parser.add_argument(
         "--batch-id",
@@ -65,7 +65,7 @@ def verify_exact_n10_main(argv: Sequence[str] | None = None) -> None:
     parser.add_argument(
         "--budget-sec",
         type=float,
-        default=60.0,
+        default=30.0,
         help="CP-SAT proof budget per instance in seconds.",
     )
     args = parser.parse_args(argv)
@@ -172,7 +172,7 @@ def plot_convergence_main(argv: Sequence[str] | None = None) -> None:
 
 def verify_exact_main(argv: Sequence[str] | None = None) -> None:
     parser = argparse.ArgumentParser(
-        description="Cross-check optimized DP with independent CP-SAT."
+        description="Strict dual-optimum check of integer routes and CP-SAT."
     )
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--config", default="configs/main_benchmark.yaml")

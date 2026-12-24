@@ -1,22 +1,8 @@
-"""Shared geography for initial columns and valid capacity cuts only."""
+"""Incumbent tracker for the small subset-DP regression solver."""
 
 from time import perf_counter
 
-from vrptw.core.schema import Instance, TracePoint, freeze_routes
-
-
-def clusters(inst: Instance) -> list[list[int]]:
-    remaining = set(range(1, inst.num_customers + 1))
-    groups = []
-    while remaining:
-        group = [min(remaining)]
-        remaining.remove(group[0])
-        for i in group:
-            near = [j for j in remaining if inst.distance_matrix_int[i][j] <= 6]
-            remaining.difference_update(near)
-            group.extend(near)
-        groups.append(sorted(group))
-    return groups
+from vrptw.core.schema import TracePoint, freeze_routes
 
 
 class Incumbent:

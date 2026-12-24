@@ -1,4 +1,4 @@
-# 配置模板，求解器实现后可用。
+# 正式对照，比较两个算子顺序。
 experiment_name: tune_heuristic
 dataset_config: data/dataset.yaml
 split: tune

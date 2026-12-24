@@ -11,6 +11,7 @@ requires-python = ">=3.11"
 dependencies = [
     "ortools>=9.10",
     "numpy>=1.26",
+    "highspy==1.13.1",
     "pyyaml>=6.0",
 ]
 
@@ -44,6 +45,9 @@ vrptw-plot-convergence = "vrptw.cli:plot_convergence_main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+"vrptw.solvers.exact" = ["*.cpp"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

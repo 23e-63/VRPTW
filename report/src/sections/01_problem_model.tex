@@ -1,15 +1,107 @@
 % !TEX program = xelatex
 % !TEX encoding = UTF-8 Unicode
-% 公共核心模块：问题描述与问题建模（@23e-63 统筹）
-
 \documentclass[../main.tex]{subfiles}
-
 \begin{document}
+\subfilepreviewheader{问题定义与样本}{@23e-63}
+\section{问题定义与样本}\label{sec:model}
 
-\subfilepreviewheader{问题描述与问题建模}{@23e-63}
+\subsection{目标与计量规则}
+设仓库为 $0$，客户集为 $V=\{1,\ldots,n\}$，节点集为 $V_0=V\cup\{0\}$。
+仓库有 $K$ 辆容量为 $Q$ 的同质车，$n,K,Q$ 均为正整数。每车至多出车一次，
+从仓库出发并返回仓库。每位客户的需求由一辆车一次送达。唯一目标是最小化总行驶距离，同距时不比较车数。
 
-\section{问题描述与问题建模}\label{sec:model}
-% TODO: 编写 VRPTW 问题描述、数值量化口径与统一数学模型
+设节点 $i$ 的坐标为 $(X_i,Y_i)$。对每条弧 $(i,j)$，将欧氏距离四舍五入为整数 $d_{ij}$，
+行驶时间 $\tau_{ij}$ 取相同数值。记 $E(r)$ 为路线 $r$ 的有向弧序列，含出仓和回仓两段。
+\begin{equation}\label{eq:model:metric}
+\begin{aligned}
+ &d_{ij}=\left\lfloor\sqrt{(X_i-X_j)^2+(Y_i-Y_j)^2}+\tfrac12\right\rfloor,\\
+ &\tau_{ij}=d_{ij},\\
+ &c_r=\sum_{(i,j)\in E(r)}d_{ij}.
+\end{aligned}
+\end{equation}
+式~\eqref{eq:model:metric} 对每段距离取整后再求和，取整后的距离可能不满足三角不等式。
 
-% 正文添加 \cite{...} 后取消注释：\subfilebib
+\subsection{单车可行性}
+客户 $i$ 的需求 $q_i$ 和服务时长 $s_i$ 为正整数。服务须在闭区间 $[a_i,b_i]$ 内开始。
+各节点窗端点均为非负整数。仓库的需求和服务时长均为零，取出发时刻 $t_0=a_0$。
+记 $V(r)$ 为路线上的客户集，$f$ 为末位客户。对每条到达客户的弧 $(i,j)$，依次计算最早服务时刻 $t_j$。
+\begin{equation}\label{eq:model:feasible}
+\begin{aligned}
+ &\!\sum\nolimits_{i\in V(r)} q_i\le Q,\\
+ &t_j=\max\{a_j,\,t_i+s_i+\tau_{ij}\},\\
+ &t_j\le b_j,\\
+ &t_f+s_f+\tau_{f0}\le b_0.
+\end{aligned}
+\end{equation}
+车辆可等待，行驶时间与出发时刻无关。按访问顺序归纳，任何排程的服务开始时刻均不早于上述递推值。
+因此，给定次序可行当且仅当式~\eqref{eq:model:feasible} 成立。
+
+\subsection{集合划分模型}
+令 $\mathcal R$ 为全部可行的非空简单路线，$z_r$ 表示是否选用路线 $r$。由总需求、车数上限和每车至少服务一人可得
+\begin{equation}\label{eq:model:limits}
+\begin{aligned}
+ &K_{\min}=\left\lceil\frac{\sum_{i\in V}q_i}{Q}\right\rceil,\\
+ &K_{\max}=\min(n,K).
+\end{aligned}
+\end{equation}
+式~\eqref{eq:model:limits} 只给出必要的车数范围。还须确保每位客户恰好由一条路线服务。
+\begin{equation}\label{eq:model:obj}
+\begin{alignedat}{3}
+ &\!\min_{z} &\quad& \!\sum\nolimits_{r\in\mathcal R} c_r z_r \\
+ &\text{约束} && \!\sum\nolimits_{r:\,i\in V(r)} z_r=1, &\qquad& i\in V,\\
+ &&& K_{\min}\le \sum\nolimits_{r\in\mathcal R}z_r\le K_{\max},\\
+ &&& z_r\in\{0,1\}, && r\in\mathcal R.
+\end{alignedat}
+\end{equation}
+
+\studybreak
+\subsection{随机实例与固定窗宽}
+随机数据集 R1G3 参考 Solomon R1 系列的短时域设置\cite{solomon1987}。
+仓库位于 $(35,35)$，时域为 $[0,230]$，最多用 25 辆车，每车容量 100，服务每位客户需 10 个时间单位。
+将 $[2,67]\times[3,77]$ 的整数点分为 $10\times10$ 格。若某轴有 $m$ 个整数点，第 $j$ 条分界在第 $\lfloor jm/10\rfloor$ 个点之后。
+等概率无放回抽取 $n$ 格，按抽取顺序为客户编号，每格等概率选一个非仓库点。百客组每格恰有一客。
+需求独立于坐标，从 R101 的 100 个客户需求值中有放回抽取。
+
+记 $d=d_{0i}$。若一辆车只服务客户 $i$，其可行的服务开始区间为 $[d,220-d]$。
+制样时要求整个时间窗落在该区间内，使闭窗时才开始服务也能按时回仓。
+\begin{equation}\label{eq:model:window}
+\begin{aligned}
+ &a_i\sim\operatorname{Unif}\{d,d+1,\ldots,160-d\},\\
+ &b_i=a_i+60,\\
+ &b_i+10+d\le 230.
+\end{aligned}
+\end{equation}
+式~\eqref{eq:model:window} 固定端点之差为 60，含 61 个整数开始时刻。以时间窗和单客可行区间的交集长度
+除以 $220-2d$，得到有效窗宽占比。随机组该比值为 $60/(220-2d)$，随仓距增加。
+百客测试组均值为 0.369。原题 R109 有 7 个窗口须取交集后再计长，均值为 0.350，仅供量级比较。
+
+\subsection{样本分区与重复检查}
+表~\ref{tab:model:data} 按地图汇总输入特征。“调参集”沿用项目分区名称。两端在该组运行前已锁定参数，未用这 50 例调参。
+测试集四种规模各生成 20 张新地图，按规模等权比较。
+\begin{table}[H]
+\centering
+\caption{随机实例的分层统计（各层内每张地图等权）}\label{tab:model:data}
+\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrrr@{}}
+\toprule
+分区 & 客户数 & 图数 & 平均需求 & 平均仓距 & 最近邻距离 & 总需求/$Q$ & 双客可行率 \\
+\midrule
+\input{\subfix{../tables/exact/r1g3_inputs}}\\
+\bottomrule
+\end{tabular*}
+\reportnote{最近邻仅在客户之间计算。双客可行率为一辆车能按指定次序服务两位客户并按时回仓的有序客户对占比。
+25 客户测试组共 12\,000 对，其中 7150 对可行。}
+\end{table}
+每图为坐标、需求和开窗时间分别派生随机种子，390 个组件种子互异。
+对 130 张随机地图作 8385 次两两比较，未发现点集相同或一方完整包含另一方。不同地图允许个别坐标重合。
+
+\subsection{容量选择与整图可行性}
+\href{https://github.com/23e-63/VRPTW/blob/d029432c0d14604c94608c8d58b3a079b7c599a7/docs/decisions/capacity.csv}{容量预试}每层另取 6 张图，均不进入正式样本。记容量为 $Q$ 时的距离下界为 $L_Q$，
+容量放宽至总需求后的可行上界为 $U_0$。若 $L_Q/U_0-1\ge1\%$，则最优距离至少增加 1\%。
+要求 24 例均可行，且 50、100 客户组各至少 3 例达标，取满足条件的最大容量。
+容量 200、150、100 的两组达标数依次为 $(0,0)$、$(1,1)$、$(5,6)$，故取 100。
+
+若未找到可行路线，暂停制样。只有两个独立模型均证明原问题不可行，才可申请重抽。
+130 例均首次通过，90 例每车一客，40 例用插入法。制样路线不提供给参评方法。
+\subfilebib
 \end{document}

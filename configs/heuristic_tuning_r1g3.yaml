@@ -1,0 +1,23 @@
+# R1G3 heuristic coordinate search. All configurations use the same 50 tune maps.
+seed: 142
+budget_sec_by_scale: {10: 30, 25: 60, 50: 120, 100: 300}
+bootstrap_replicates: 10000
+minimum_selection_frequency: 0.70
+baseline:
+  local_search_ops: [two_opt, relocate, swap]
+  move_selection: first
+  max_moves: null
+parameters:
+  - name: local_search_ops
+    values:
+      - [two_opt, relocate, swap]
+      - [two_opt, swap, relocate]
+      - [relocate, two_opt, swap]
+      - [relocate, swap, two_opt]
+      - [swap, two_opt, relocate]
+      - [swap, relocate, two_opt]
+  - name: move_selection
+    values: [first, best]
+  - name: max_moves
+    range: {min: 4, max: 64, step: 4}
+    max_new_values: 12

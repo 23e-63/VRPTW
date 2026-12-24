@@ -138,7 +138,7 @@ def fingerprint() -> Row:
     return {
         "protocol": sha256(PROTOCOL),
         "source": {
-            str(p.relative_to(root)): sha256(p)
+            p.relative_to(root).as_posix(): sha256(p)
             for p in root.rglob("*")
             if p.suffix in (".py", ".cpp")
         },
@@ -360,11 +360,31 @@ def freeze(root: Path, dest: Path = LOCK) -> None:
     )
 
 
+def _matches_solver_hashes(frozen: dict[str, str]) -> bool:
+    current = solver_hashes()
+    if current == frozen:
+        return True
+    # main@7dcf27b added StopReason.RESOURCE_LIMIT and a standalone exact-route
+    # audit. Neither changes ACO. Accept only this reviewed transition, keeping
+    # the original lock and checking every other source byte as before.
+    if (
+        frozen.get("core/schema.py")
+        != "eaa21fcae850d48f5ab8185b44dbd0645a287d3d27556d7a790682197878eb34"
+        or "core/route_audit.py" in frozen
+    ):
+        return False
+    return current == {
+        **frozen,
+        "core/schema.py": "5422626ed8cc829de50ecd85df88cec6c6a7057d7f8f77eca939692dd9593a47",
+        "core/route_audit.py": "f4916d1fe5566d0e18755997d8ee62dab4cbb08f2e8481d59f9b5b83568471a6",
+    }
+
+
 def locked(path: Path) -> Row:
     lock = read(path)
     protocol = read(PROTOCOL)
     if (
-        lock["solver_hashes"] != solver_hashes()
+        not _matches_solver_hashes(lock["solver_hashes"])
         or lock["protocol"] != sha256(PROTOCOL)
         or lock["dataset"] != sha256(Path("data/dataset.yaml"))
         or lock["baseline"] != asdict(ACOConfig())

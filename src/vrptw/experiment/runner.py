@@ -105,7 +105,7 @@ def run_experiment_batch(
     if verify_exact or exact_only:
         main = [e for e in cfg["solvers"] if e["algorithm"] == "exact_dp"]
         if len(main) != 1 or (verify_exact and cfg["exact_verifier"]["algorithm"] != "exact_cpsat"):
-            raise ValueError("Expected one optimized DP and a CP-SAT verifier")
+            raise ValueError("Expected one integer route solver and a CP-SAT verifier")
         cfg["solvers"] = [*main, cfg["exact_verifier"]] if verify_exact else main
         cfg["experiment_name"] = "exact_verification" if verify_exact else "exact_dp"
     dataset = Path(cfg["dataset_config"])
@@ -128,6 +128,7 @@ def run_experiment_batch(
     if not key or key in (".", "..") or Path(key).name != key:
         raise ValueError("Invalid batch id")
     log = BatchLogger(Path(cfg["output_root"]) / key)
+    cwd = Path.cwd()
     log.write_run_meta(
         dict(
             batch_id=key,
@@ -142,13 +143,13 @@ def run_experiment_batch(
             num_threads=execution["num_threads"],
             dataset_sha256=sha256(dataset),
             source_sha256={
-                str(p.relative_to(Path(__file__).parents[1])): sha256(p)
+                p.relative_to(Path(__file__).parents[1]).as_posix(): sha256(p)
                 for p in sorted(Path(__file__).parents[1].rglob("*"))
                 if p.suffix in (".py", ".cpp")
             },
             inputs=[
                 dict(
-                    path=str(p.relative_to(Path.cwd()) if p.is_relative_to(Path.cwd()) else p),
+                    path=(p.relative_to(cwd) if p.is_relative_to(cwd) else p).as_posix(),
                     sha256=sha256(p),
                 )
                 for p, _ in files

@@ -24,14 +24,14 @@ instances: [] # 留空表示仅使用该分区与规模
 
 solvers:
   - algorithm: exact_dp
-    variant: baseline
+    variant: integer_routes
     params: {}
 
   - algorithm: heuristic
     variant: insertion_plus_ls
     params:
       record_initial_snapshot: true  # 纯插入 vs +LS 对照直接从此主日志取数
-      local_search_ops: [two_opt, relocate, swap]
+      local_search_ops: [relocate, two_opt, swap]  # R1G3 正式调参锁定顺序
 
   - algorithm: aco
     variant: standard
