@@ -124,17 +124,18 @@ def export_row(stage, batch, row, params):
     }
 
 
-def export_csv(records):
+def export_csv(records, destination=None):
+    destination = destination or CSV
     keys = {(r["stage"], r["instance_id"], r["variant"], r["seed"]) for r in records}
     require(len(keys) == len(records) == len({r["run_id"] for r in records}), "duplicate runs")
     require(Counter(r["stage"] for r in records) == EXPECTED, "stage counts")
-    CSV.parent.mkdir(exist_ok=True)
-    tmp = CSV.with_suffix(".partial")
+    destination.parent.mkdir(exist_ok=True)
+    tmp = destination.with_suffix(".partial")
     with tmp.open("w", newline="", encoding="utf-8-sig") as stream:
         writer = csv.DictWriter(stream, fieldnames=list(records[0]))
         writer.writeheader()
         writer.writerows(records)
-    tmp.replace(CSV)
+    tmp.replace(destination)
 
 
 def compare_results():
@@ -258,6 +259,11 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--activate", action="store_true", help="Install the verified lock")
     args = parser.parse_args()
+    if not (V2 / "repair_plan.json").exists():
+        parser.error(
+            "Local V1/V2 inputs required for archival. To replay the published "
+            "study use python -m scripts.verify_aco_results"
+        )
     archive()
     if args.activate:
         activate(aco.LOCK, repair.BACKUP, LOCK)

@@ -390,9 +390,10 @@ def _matches_solver_hashes(frozen: dict[str, str]) -> bool:
         or "core/route_audit.py" in frozen
     ):
         return False
+    deadline_fix = "bab88f2a33f72221608d5b42746d3eff2b40a1cb6724ffd13162f5870e47195f"
     return current == {
         **frozen,
-        "solvers/aco/aco_solver.py": "bab88f2a33f72221608d5b42746d3eff2b40a1cb6724ffd13162f5870e47195f",
+        "solvers/aco/aco_solver.py": deadline_fix,
         "core/schema.py": "5422626ed8cc829de50ecd85df88cec6c6a7057d7f8f77eca939692dd9593a47",
         "core/route_audit.py": "f4916d1fe5566d0e18755997d8ee62dab4cbb08f2e8481d59f9b5b83568471a6",
     }

@@ -32,9 +32,9 @@ def verify():
                 raise ValueError(path)
 
 
-def save(fig, name):
+def save(fig, name, output):
     fig.savefig(
-        OUT / (name + ".pdf"),
+        output / (name + ".pdf"),
         bbox_inches="tight",
         pad_inches=0.04,
         metadata={"CreationDate": None, "ModDate": None},
@@ -42,12 +42,12 @@ def save(fig, name):
     plt.close(fig)
 
 
-def route():
+def route(V, output):
     name = "R1G3TEST010001A01"
     runs = pd.read_csv(V / "summary/all_runs.csv")
     row = runs[(runs.instance_id == name) & (runs.variant == "ib") & (runs.seed == 42)].iloc[0]
     routes = json.loads(row.routes)
-    instance = json.loads(Path(f"data/processed/test/n10/{name}.json").read_text())
+    instance = json.loads(Path(f"data/processed/test/n10/{name}.json").read_text(encoding="utf-8"))
     points = instance["nodes"]
     xy = np.array([[n["x"], n["y"]] for n in points])
     fig, (ax, tw) = plt.subplots(
@@ -131,10 +131,10 @@ def route():
         xlabel="时刻",
         ylabel="客户编号",
     )
-    save(fig, "route")
+    save(fig, "route", output)
 
 
-def screening():
+def screening(T, output):
     df = pd.read_csv(T / "summary/parameter_results.csv").query("stage==1")
     effects = pd.read_csv(T / "figures/02_main_effects.csv")
     fig, (ax, bx) = plt.subplots(1, 2, figsize=(6.08, 2.5))
@@ -167,10 +167,10 @@ def screening():
         bx.plot(s.index, s, ls, c=COLORS[k], mfc="white", ms=4, label=name.split("_")[0].upper())
     bx.set(xticks=[0.1, 0.2, 0.3], xlabel="蒸发率 ρ", ylabel="平均配对胜分", ylim=(0.3, 0.785))
     bx.legend(loc="upper center", ncol=3, handlelength=1.3, columnspacing=0.9, handletextpad=0.4)
-    save(fig, "screening")
+    save(fig, "screening", output)
 
 
-def progression():
+def progression(T, output):
     """Follow each retained configuration through the archived stage rankings."""
     df = pd.read_csv(T / "summary/parameter_results.csv")
     stages = [df.loc[df.stage == n].reset_index(drop=True) for n in (1, 2, 3)]
@@ -187,7 +187,7 @@ def progression():
             strict=True,
         )
     )
-    winner = json.loads((T / "summary/selection.json").read_text())["selected"]
+    winner = json.loads((T / "summary/selection.json").read_text(encoding="utf-8"))["selected"]
     promoted = set(second.variant)
     finalists = set(final.variant)
     if not finalists <= promoted <= set(initial.variant) or winner not in finalists:
@@ -248,10 +248,10 @@ def progression():
                 marker="o",
                 ms=2.4,
             )
-    save(fig, "progression")
+    save(fig, "progression", output)
 
 
-def finalists():
+def finalists(T, output):
     df = pd.read_csv(T / "figures/06_convergence.csv")
     scores = pd.read_csv(T / "stage_3/ranking.csv")
     fig, (ax, bx) = plt.subplots(1, 2, figsize=(6.08, 2.46))
@@ -284,10 +284,10 @@ def finalists():
     bx.set_xticks([0.5, 1, 2, 5, 10, 20, 60], ["0.5", "1", "2", "5", "10", "20", "60"])
     bx.minorticks_off()
     bx.legend(loc="upper right", ncol=2, columnspacing=0.7, handlelength=1.4)
-    save(fig, "finalists")
+    save(fig, "finalists", output)
 
 
-def validation():
+def validation(V, output):
     comp = pd.read_csv(V / "summary/comparison.csv")
     df = pd.read_csv(V / "summary/instance_summary.csv")
     fig, (ax, bx) = plt.subplots(1, 2, figsize=(6.12, 2.55))
@@ -322,10 +322,10 @@ def validation():
         bp["boxes"][0].set_label(name.upper())
     bx.legend(loc="upper left")
     bx.set(xticks=range(4), xticklabels=SIZES, xlabel="客户数", ylabel="相对偏差（%）")
-    save(fig, "validation")
+    save(fig, "validation", output)
 
 
-def ablation():
+def ablation(A, output):
     df = pd.read_csv(A / "figures/11_convergence.csv")
     fig, axes = plt.subplots(2, 2, figsize=(6.12, 3.86))
     fig.subplots_adjust(hspace=0.50, wspace=0.34, bottom=0.2)
@@ -347,10 +347,10 @@ def ablation():
         if j % 2 == 0:
             ax.set_ylabel("平均距离")
     fig.legend(*axes[0, 0].get_legend_handles_labels(), loc="lower center", ncol=3)
-    save(fig, "ablation")
+    save(fig, "ablation", output)
 
 
-def budget_comparison():
+def budget_comparison(V, A, output):
     """Compare only the shared instance/seed pairs, with IB as both denominators."""
     keys = ["scale", "instance_id", "seed"]
     matches = pd.read_csv(V / "summary/pairs.csv")[keys + ["mmas_gain_pct"]]
@@ -377,14 +377,25 @@ def budget_comparison():
         if j >= 2:
             ax.set_xlabel("实例序号")
     fig.legend(*axes[0, 0].get_legend_handles_labels(), loc="lower center", ncol=2)
-    save(fig, "budgets")
+    save(fig, "budgets", output)
 
 
-if __name__ == "__main__":
-    verify()
+def chinese_font():
     fonts = font_manager.get_font_names()
-    options = ["PingFang SC", "Heiti SC", "Microsoft YaHei", "Noto Sans CJK SC", "SimHei"]
+    options = [
+        "PingFang SC",
+        "Heiti SC",
+        "Songti SC",
+        "Microsoft YaHei",
+        "Noto Sans CJK SC",
+        "SimHei",
+    ]
     font = next((f for f in options if f in fonts), None)
+    return font
+
+
+def render_paper(tuning=T, validation_root=V, ablation_root=A, output=OUT):
+    font = chinese_font()
     if not font:
         raise RuntimeError("Install Noto Sans CJK SC or PingFang SC for Chinese figures")
     mpl.rcParams.update(
@@ -402,5 +413,16 @@ if __name__ == "__main__":
             "lines.linewidth": 1.1,
         }
     )
-    for fn in (route, screening, progression, finalists, validation, ablation, budget_comparison):
-        fn()
+    output.mkdir(exist_ok=True, parents=True)
+    route(validation_root, output)
+    screening(tuning, output)
+    progression(tuning, output)
+    finalists(tuning, output)
+    validation(validation_root, output)
+    ablation(ablation_root, output)
+    budget_comparison(validation_root, ablation_root, output)
+
+
+if __name__ == "__main__":
+    verify()
+    render_paper()

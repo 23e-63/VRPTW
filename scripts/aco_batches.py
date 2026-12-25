@@ -168,7 +168,11 @@ def audit_batch(batch, cfg, plan):
     seeds = cfg["execution"]["stochastic_seeds"]
     for solver in expected["solvers"]:
         solver["seeds"] = seeds
-    require(meta["batch_id"] == batch.name and aco.batch_paths(meta["config"]) == aco.batch_paths(expected), batch)
+    require(
+        meta["batch_id"] == batch.name
+        and aco.batch_paths(meta["config"]) == aco.batch_paths(expected),
+        batch,
+    )
     require([i["sha256"] for i in meta["inputs"]] == [plan["maps"][name]["sha256"]], name)
     rows = aco.checked(batch, plan)
     aco.cube(rows, [name], [s["variant"] for s in cfg["solvers"]], seeds)
@@ -185,6 +189,7 @@ def audit_batch(batch, cfg, plan):
         rounds = r["iterations"]
         require(0 <= count - 10 * rounds <= 10 and rounds >= 0, key)
         if r["stop_reason"] == "ITER_LIMIT":
+            require(limit is not None, key)
             require(
                 rounds == limit and count == 10 * limit and not r["metadata"]["interrupted"], key
             )

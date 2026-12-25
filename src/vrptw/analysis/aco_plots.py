@@ -188,22 +188,27 @@ def plot_screen(
 
 
 def analyze_study(root: Path) -> None:
+    study(root, read(root / "study_config.json"), replay=True)
+    render_study(root, root)
+
+
+def render_study(root: Path, output: Path) -> None:
+    """Use audited batch inputs and recomputed rankings in the output directory."""
     with plt.rc_context(STYLE):
-        _study_figures(root)
+        _study_figures(root, output)
 
 
-def _study_figures(root: Path) -> None:
+def _study_figures(root: Path, output: Path) -> None:
     spec = read(root / "study_config.json")
-    study(root, spec, replay=True)
     info = read(root / "plan.json")
     candidates = read(root / "candidates.json")
     baseline = info["baseline"]
-    folder = root / "figures"
+    folder = output / "figures"
     paths = []
     summary = []
     for number, stage in enumerate(spec["stages"], 1):
-        source = root / f"stage_{number}"
-        parts = batches(source)
+        source = output / f"stage_{number}"
+        parts = batches(root / source.name)
         paths.extend(parts)
         rows = [r for p in parts for r in lines(p / "runs.jsonl")]
         ranking = read(source / "ranking.json")
@@ -234,7 +239,7 @@ def _study_figures(root: Path) -> None:
             plot_screen(
                 folder, data, names, [candidates[k] for k in names], weights, sorted(info["maps"])
             )
-    pd.DataFrame(summary).to_csv(root / "summary" / "parameter_results.csv", index=False)
+    pd.DataFrame(summary).to_csv(output / "summary" / "parameter_results.csv", index=False)
     colors = {k: GRAY if k == baseline else COLORS[candidates[k]["strategy"]] for k in names}
     frame = pd.DataFrame(ranking)
     frame[["variant", "frequency"]].to_csv(source / "bootstrap.csv", index=False)
