@@ -14,6 +14,7 @@ from vrptw.analysis.aco_ranking import Row, cube, rank, select
 from vrptw.core.data_loader import sha256
 from vrptw.solvers.aco.config import ACOConfig
 
+from .aco_evidence import official_lock
 from .aco_trace import validate_traces
 from .audit import validate_batch_dir
 from .runner import inputs, run_experiment_batch
@@ -395,7 +396,12 @@ def _matches_solver_hashes(frozen: dict[str, str]) -> bool:
 
 
 def locked(path: Path) -> Row:
-    lock = read(path)
+    """The benchmark accepts only the independently published selection."""
+    return validate_parameters(json.loads(official_lock(path)))
+
+
+def validate_parameters(lock: Row) -> Row:
+    """Internal consistency check for draft/legacy studies, not publication approval."""
     protocol = read(PROTOCOL)
     if (
         not _matches_solver_hashes(lock["solver_hashes"])

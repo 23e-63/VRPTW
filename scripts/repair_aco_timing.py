@@ -203,7 +203,7 @@ def repair(source, target, spec, findings):
     analyze_study(target)
     output = target / "aco_lock.json"
     aco.freeze(target, dest=output)
-    result = aco.locked(output)
+    result = aco.validate_parameters(aco.read(output))
     comparison = {}
     for label, root in [("original", source), ("revised", target)]:
         ranking = aco.read(root / "stage_3/ranking.json")
@@ -246,7 +246,9 @@ def main():
     parser.add_argument("--check", action="store_true", help="Audit only, without writing")
     args = parser.parse_args()
     spec = aco.read(SOURCE / "study_config.json")
-    if aco.locked(original_lock())["decision"] != aco.read(SOURCE / "summary/selection.json"):
+    if aco.validate_parameters(aco.read(original_lock()))["decision"] != aco.read(
+        SOURCE / "summary/selection.json"
+    ):
         raise ValueError("Original decision changed")
     findings = inspect_source(SOURCE, spec)
     if not args.check:

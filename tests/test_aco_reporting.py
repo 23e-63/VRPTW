@@ -42,12 +42,12 @@ def test_frozen_config_rejects_drift(tmp_path):
     )
     path = tmp_path / "lock.json"
     tuning.save(path, lock)
-    assert tuning.locked(path)["params"] == asdict(candidate)
+    assert tuning.validate_parameters(tuning.read(path))["params"] == asdict(candidate)
     lock["params"]["num_ants"] = 5
     bad = tmp_path / "bad.json"
     tuning.save(bad, lock)
     with pytest.raises(ValueError, match="Frozen"):
-        tuning.locked(bad)
+        tuning.validate_parameters(tuning.read(bad))
 
 
 @pytest.mark.parametrize("ablation", [False, True])

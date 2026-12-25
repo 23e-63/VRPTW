@@ -164,7 +164,7 @@ def compare_results():
     lock = aco.locked(LOCK)
     require(
         dict(lock, study=aco.portable_path(lock["study"]))
-        == dict(aco.locked(V2 / "aco_lock.json"), study=FINAL.as_posix()),
+        == dict(aco.validate_parameters(aco.read(V2 / "aco_lock.json")), study=FINAL.as_posix()),
         "V2 lock",
     )
     require(
@@ -201,7 +201,10 @@ def archive():
     )
     old_lock = repair.original_lock()
     require(aco.sha256(old_lock) == plan["original_lock_sha256"], old_lock)
-    require(aco.portable_path(aco.locked(old_lock)["study"]) == V1.as_posix(), old_lock)
+    require(
+        aco.portable_path(aco.validate_parameters(aco.read(old_lock))["study"]) == V1.as_posix(),
+        old_lock,
+    )
     copy_verified(old_lock, repair.BACKUP)
     for f in ("study_config.json", "candidates.json", "plan.json"):
         require(aco.read(V1 / f) == aco.read(V2 / f), f)
