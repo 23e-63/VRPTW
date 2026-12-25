@@ -62,3 +62,28 @@ python -m vrptw.analysis.lns_report \
 ```
 
 图表须列出对应数据版本、批次编号、源码提交和重现命令。不得使用其他数据版本的示例图作为正式实验结果。
+
+## 蚁群算法章节（R1G3）
+
+章节插图使用黑白矢量 PDF。图名按内容固定，图号由整篇报告自动编排。表格在章节源文件中直接排版。调参求解提交为 `fb37af9` 和 `60a4d68`，归档脚本为 `1c580b2`，冻结选择为 `ef28588`。独立验证与消融的求解提交为 `0b8ba25`。两次实验的环境和工作区状态以各批次元数据为准。
+
+| 图件 | 数据来源与定位 |
+|---|---|
+| `flow.pdf` | 依据 `src/vrptw/solvers/aco/` 中的求解、构造与更新逻辑绘制。可编辑源文件为 `aco/flow.tex`。 |
+| `route.pdf` | 独立验证批次 `20261221_005409_996642_validation_R1G3TEST010001A01`，IB、种子 42。路线取自逐次记录，坐标、起止时间和距离矩阵取自该实例 JSON。 |
+| `screening.pdf` | 调参第一阶段 50 个有效批次，使用 `figures/02_main_effects.csv` 和 `summary/parameter_results.csv`。 |
+| `progression.pdf` | 由调参归档 summary/parameter_results.csv 的三个阶段排名及 summary/selection.json 生成。配置名后缀沿用初筛组内名次，初筛列只展示进入复筛的 12 组配置。 |
+| `finalists.pdf` | 调参第三阶段 50 个有效批次，使用 `stage_3/ranking.csv` 和 `figures/06_convergence.csv`。 |
+| `validation.pdf` | 验证分区 80 个批次的 `summary/comparison.csv` 和 `summary/instance_summary.csv`。最优值来自 `results/published/exact/test/` 的已证最优记录。 |
+| `ablation.pdf` | 消融分区 80 个批次的 `figures/11_convergence.csv`。以每个完整轮次末的历史最短距离为准。 |
+| `budgets.pdf` | 验证与消融的 `summary/pairs.csv` 按规模、实例编号及共同种子 42、43、44 配对。两个条件均以 IB 为基线计算 MMAS 的改善率，再按实例平均。 |
+
+正式来源分别为[调参](../../results/published/tuning/aco/)、[独立验证](../../results/published/aco/)和[消融](../../results/published/ablations/aco/)。完整批次号、替换关系和指纹见[调参凭据](../../results/published/tuning/aco/provenance/replacement_manifest.json)与[测试凭据](../../results/published/aco/provenance/replacement_manifest.json)。已入稿的 PDF 可直接编译。
+
+参阅[复核指南](../../results/published/aco/README.md)安装依赖。从仓库根目录执行以下命令，七张中文统计图写入 `results/reproduced/aco/figures/`，已入稿的 PDF 和发布文件保持原样。请安装苹方、微软雅黑或 Noto Sans CJK SC 等中文字体。
+
+```bash
+python -m scripts.verify_aco_results --reproduce
+```
+
+流程图在 `report/figures/aco/` 目录用 `xelatex -halt-on-error flow.tex` 单独编译。

@@ -1,0 +1,8 @@
+{
+  "batch": "20261219_003742_223768_tune_aco",
+  "hashes": {
+    "run_meta.json": "f555a8cefea4384e80f9b30e91d018fec82bd741a7756c43ca878c7b50776aff",
+    "runs.jsonl": "5134073aac9735c5a8ea9e550bf193298b4495859eb2add190877fac8f76434a",
+    "traces.jsonl": "31106b592c2996f0867a192fd9c418561d66416739233a543908b155fe19a18c"
+  }
+}

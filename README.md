@@ -27,6 +27,12 @@
 
 见 [数学模型、算法选择与运行指南](docs/exact.md)。自研端使用整数定价与精确集合划分，独立端在同一时限内使用 OR-Tools Routing 和 CP-SAT 弧模型。需要能编译 C++17 和 `__uint128_t` 的 Clang 或 GCC。`exact_dp` 是保留的接口名称。正式批次采用 [固定顺序](configs/exact_order.csv) 和 [算法锁](configs/exact_lock.json)，不得用旧批跑入口额外择优。
 
+## ACO 实验
+
+从仓库根目录安装 `python -m pip install -e ".[analysis,dev,freeze]"` 后，执行 `python -m scripts.verify_aco_results` 即可复核调参、独立验证和消融的 310 批结果。加 `--reproduce` 导出表格与图。两种用法均不调用求解器，结果写入 `results/reproduced/aco/`。
+
+[macOS、Linux 与 Windows 复核指南](results/published/aco/README.md) · [调参与验证设计](configs/tuning/README.md) · [JSON 搜索配置](configs/tuning/aco_search.json)
+
 ## 当前数据与运行入口
 
 实验单位为一张地图。R1G3 含 50 个 25 客户调参实例、80 个分层独立测试实例和 14 个原始百客辅助实例。随机组固定窗宽 60、服务 10、容量 100、最多 25 车。只最小化逐弧取整的总距离。车数另报。标准组保留原始参数。

@@ -2,6 +2,7 @@
 # 统一同机线程数、随机种子与按规模预设的墙钟预算
 
 experiment_name: main_benchmark
+aco_lock: configs/aco_lock.json  # vrptw-freeze-aco after tuning
 dataset_config: data/dataset.yaml
 split: test
 output_root: results

@@ -1,0 +1,82 @@
+experiment_name: tune_aco
+dataset_config: data/dataset.yaml
+split: tune
+output_root: results\tuning\aco_r1g3_final\stage_3\batches
+execution:
+  num_threads: 1
+  stochastic_seeds:
+  - 142
+  - 143
+  - 144
+scales:
+- 25
+instances:
+- R1G3TUNE025045A01
+time_budget_sec_by_scale:
+  25: 60
+solvers:
+- algorithm: aco
+  variant: gb_aco_a10_b20_g00_r01
+  params:
+    strategy: gb_aco
+    num_ants: 10
+    alpha: 1
+    beta: 2
+    gamma: 0
+    evaporation_rate: 0.1
+    initial_pheromone: 1
+    update_pheromone: true
+    mmas_min_ratio: 0.05
+    max_iterations: null
+- algorithm: aco
+  variant: ib_aco_a10_b20_g00_r02
+  params:
+    strategy: ib_aco
+    num_ants: 10
+    alpha: 1
+    beta: 2
+    gamma: 0
+    evaporation_rate: 0.2
+    initial_pheromone: 1
+    update_pheromone: true
+    mmas_min_ratio: 0.05
+    max_iterations: null
+- algorithm: aco
+  variant: mmas_a10_b20_g00_r01
+  params:
+    strategy: mmas
+    num_ants: 10
+    alpha: 1
+    beta: 2
+    gamma: 0
+    evaporation_rate: 0.1
+    initial_pheromone: 1
+    update_pheromone: true
+    mmas_min_ratio: 0.05
+    max_iterations: null
+- algorithm: aco
+  variant: mmas_a15_b20_g00_r02
+  params:
+    strategy: mmas
+    num_ants: 10
+    alpha: 1.5
+    beta: 2
+    gamma: 0
+    evaporation_rate: 0.2
+    initial_pheromone: 1
+    update_pheromone: true
+    mmas_min_ratio: 0.05
+    max_iterations: null
+- algorithm: aco
+  variant: ib_aco_a10_b20_g00_r01
+  params:
+    strategy: ib_aco
+    num_ants: 10
+    alpha: 1
+    beta: 2
+    gamma: 0
+    evaporation_rate: 0.1
+    initial_pheromone: 1
+    update_pheromone: true
+    mmas_min_ratio: 0.05
+    max_iterations: null

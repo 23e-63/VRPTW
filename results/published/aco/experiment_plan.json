@@ -1,0 +1,570 @@
+{
+  "config": {
+    "ablation": {
+      "budget_sec": {
+        "10": 15,
+        "100": 120,
+        "25": 30,
+        "50": 60
+      },
+      "iterations": 200,
+      "seeds": [
+        42,
+        43,
+        44,
+        45,
+        46
+      ]
+    },
+    "bootstrap_reps": 10000,
+    "bootstrap_seed": 80401,
+    "order_seed": 7301,
+    "threads": 1,
+    "validation": {
+      "budget_sec": {
+        "10": 30,
+        "100": 300,
+        "25": 60,
+        "50": 120
+      },
+      "seeds": [
+        42,
+        43,
+        44
+      ]
+    }
+  },
+  "dataset": "9a26319bc78bad90e3a96b9bf6eb00d1e0f8a9084920f858be6e0d4fce0f61c1",
+  "groups": {
+    "ablation": {
+      "fixed": {
+        "alpha": 1.0,
+        "beta": 2.0,
+        "evaporation_rate": 0,
+        "gamma": 0.0,
+        "initial_pheromone": 1.0,
+        "max_iterations": 200,
+        "mmas_min_ratio": 0.05,
+        "num_ants": 10,
+        "strategy": "ib_aco",
+        "update_pheromone": false
+      },
+      "ib": {
+        "alpha": 1.0,
+        "beta": 2.0,
+        "evaporation_rate": 0.2,
+        "gamma": 0.0,
+        "initial_pheromone": 1.0,
+        "max_iterations": 200,
+        "mmas_min_ratio": 0.05,
+        "num_ants": 10,
+        "strategy": "ib_aco",
+        "update_pheromone": true
+      },
+      "mmas": {
+        "alpha": 1,
+        "beta": 2,
+        "evaporation_rate": 0.1,
+        "gamma": 0,
+        "initial_pheromone": 1,
+        "max_iterations": 200,
+        "mmas_min_ratio": 0.05,
+        "num_ants": 10,
+        "strategy": "mmas",
+        "update_pheromone": true
+      }
+    },
+    "validation": {
+      "ib": {
+        "alpha": 1.0,
+        "beta": 2.0,
+        "evaporation_rate": 0.2,
+        "gamma": 0.0,
+        "initial_pheromone": 1.0,
+        "max_iterations": null,
+        "mmas_min_ratio": 0.05,
+        "num_ants": 10,
+        "strategy": "ib_aco",
+        "update_pheromone": true
+      },
+      "mmas": {
+        "alpha": 1,
+        "beta": 2,
+        "evaporation_rate": 0.1,
+        "gamma": 0,
+        "initial_pheromone": 1,
+        "max_iterations": null,
+        "mmas_min_ratio": 0.05,
+        "num_ants": 10,
+        "strategy": "mmas",
+        "update_pheromone": true
+      }
+    }
+  },
+  "maps": {
+    "R1G3TEST010001A01": {
+      "scale": 10,
+      "sha256": "123a1278eee17e06b6ea9bd2f4e9eddcd284680fdf5560ed45da91dc3bda78e9"
+    },
+    "R1G3TEST010002A01": {
+      "scale": 10,
+      "sha256": "b575cb90ec8fd249ef6804c63db57d943a9ec04459ca53b27764102d41a7bd3f"
+    },
+    "R1G3TEST010003A01": {
+      "scale": 10,
+      "sha256": "6a75945c94a9ba12b9dbc1cf4a96085548f8fd2e955b53ae3b7da5f81a768238"
+    },
+    "R1G3TEST010004A01": {
+      "scale": 10,
+      "sha256": "1380b3ca36d55a1eddda9cf5e0b0a39c38e5671c2c324946d8e2de030af42780"
+    },
+    "R1G3TEST010005A01": {
+      "scale": 10,
+      "sha256": "76ca08baa931ae2dae3de586c1f70129db1c48997c7ebfd7933b7fe97261b2f4"
+    },
+    "R1G3TEST010006A01": {
+      "scale": 10,
+      "sha256": "f70e9bee8002adff0c2d97bb4483f5d4d23d28b0d5eecbc502473e22f2c3ad27"
+    },
+    "R1G3TEST010007A01": {
+      "scale": 10,
+      "sha256": "1a9bd0c0142961ac45cf1e421d260f71deacae902d0afe53bceee4d923268970"
+    },
+    "R1G3TEST010008A01": {
+      "scale": 10,
+      "sha256": "3cf34fd257b5ca5594b77b47121c7980fea6228f816f75d56c41965a22733c87"
+    },
+    "R1G3TEST010009A01": {
+      "scale": 10,
+      "sha256": "4f2bad74e22d2e057b69ed33c96ac03d15c277a9aebe8092b140a172c7d2b142"
+    },
+    "R1G3TEST010010A01": {
+      "scale": 10,
+      "sha256": "5b440cb68b009f6d6919c85aa354794920c5e995e80134d8b1ae63c718e24f21"
+    },
+    "R1G3TEST010011A01": {
+      "scale": 10,
+      "sha256": "1f5e67ff8d1d3636cdb6b2e7a33a1336e368342885d3b71fa9c059250acdfa6a"
+    },
+    "R1G3TEST010012A01": {
+      "scale": 10,
+      "sha256": "cc66f70f4671cf5daf11509eca8f457e6c693f54f7f4b30ec3087b4aeea88a2f"
+    },
+    "R1G3TEST010013A01": {
+      "scale": 10,
+      "sha256": "7761264c5f8099db3938ccee8061beac4a21ed3de5cf2e097062199792ac6a9c"
+    },
+    "R1G3TEST010014A01": {
+      "scale": 10,
+      "sha256": "9a147a62e79741e83e1753ef58e23185defb2fd7fb27dae2f907306c21c31a1e"
+    },
+    "R1G3TEST010015A01": {
+      "scale": 10,
+      "sha256": "849c5f9e03e0501f42e52e00c051391bcfd5c7b3d2a846d8a6afc038aca237ba"
+    },
+    "R1G3TEST010016A01": {
+      "scale": 10,
+      "sha256": "664d11b54a7dbd7933ccd04d243eac8ddf03e83f884006a0517e0a6e29791c5d"
+    },
+    "R1G3TEST010017A01": {
+      "scale": 10,
+      "sha256": "6359d38b7d832a5c41af6d3888178aafaaccbcc3c164e99f084760d46d7de50f"
+    },
+    "R1G3TEST010018A01": {
+      "scale": 10,
+      "sha256": "139422b5cd460610a040c3e31041ae785d9c2cf3f29e250adc8cdbf986865da0"
+    },
+    "R1G3TEST010019A01": {
+      "scale": 10,
+      "sha256": "38e4e56bd29d1be459cb340ee86cf94489a668ea036847024a28a5ddd3153f65"
+    },
+    "R1G3TEST010020A01": {
+      "scale": 10,
+      "sha256": "fad2260978264f7d812b657a68b758c361a352d9ee0475dcbfad59f1177377bd"
+    },
+    "R1G3TEST025001A01": {
+      "scale": 25,
+      "sha256": "05f5fb5635d7b72ff1d4b97798c0480ce02ce015329311559aeb54a784a95a68"
+    },
+    "R1G3TEST025002A01": {
+      "scale": 25,
+      "sha256": "31e93c553074d99600a1c9b757155c229bd6dbc44584d9018ea43288a7f07899"
+    },
+    "R1G3TEST025003A01": {
+      "scale": 25,
+      "sha256": "caa4cca800547750c5f911fa6af4fa9460d6a71b949d27e20e18abe97c2b024e"
+    },
+    "R1G3TEST025004A01": {
+      "scale": 25,
+      "sha256": "8d75675c889faed27697d36bd5e3378247ab7f5ff513e1bc818f20e8fe128c0e"
+    },
+    "R1G3TEST025005A01": {
+      "scale": 25,
+      "sha256": "7882aee7de8824bdb439c41f58c455586aa877e505ee4f6598e20a134f352672"
+    },
+    "R1G3TEST025006A01": {
+      "scale": 25,
+      "sha256": "3fdd1d338c5258e98da37a9340555506a12b851fb4391cc944dc7eb28e7acb32"
+    },
+    "R1G3TEST025007A01": {
+      "scale": 25,
+      "sha256": "c7dc3b959f8a6ba20f74715e3ad479816048cd892749da979c892c35a2426858"
+    },
+    "R1G3TEST025008A01": {
+      "scale": 25,
+      "sha256": "7920cc76e6a601e147f96604e80243c58f81db766cfeb4635b5f9d928a91509e"
+    },
+    "R1G3TEST025009A01": {
+      "scale": 25,
+      "sha256": "d82157d837016a5a1c5063ae10dc885f17fcf3d6aa2b1eabb509b9c93ec337b5"
+    },
+    "R1G3TEST025010A01": {
+      "scale": 25,
+      "sha256": "cf26433ae2f4dac94ad08b388b2807e47e5c7c50dea1a7a87c50b5fcd9052786"
+    },
+    "R1G3TEST025011A01": {
+      "scale": 25,
+      "sha256": "edb21148a3b4be32fcf34585fb9d92d7c3b950ab464497ef5e3f15d9b101a3bc"
+    },
+    "R1G3TEST025012A01": {
+      "scale": 25,
+      "sha256": "ab37f24302fa46b81146ed4075daa3007b81ddb25420cecb4f692462a1e14fb3"
+    },
+    "R1G3TEST025013A01": {
+      "scale": 25,
+      "sha256": "07be84fdb22eef91cdbe0af5143dc9ffaa4e502513369d5822c64e87000793cf"
+    },
+    "R1G3TEST025014A01": {
+      "scale": 25,
+      "sha256": "bf2e041ce7329b9eb9f7c59432b9b9e2431f9840d39db6532a7b5342b3f37649"
+    },
+    "R1G3TEST025015A01": {
+      "scale": 25,
+      "sha256": "ed06ee63cb42efd4147e2077e06ab34c1b1835642f25c926286d6ab64fa1f015"
+    },
+    "R1G3TEST025016A01": {
+      "scale": 25,
+      "sha256": "977175e853301f906ff5feb3551156152e49c79464bf1b1f960896a1cf191dba"
+    },
+    "R1G3TEST025017A01": {
+      "scale": 25,
+      "sha256": "b445c634400bd9ea7f7b692e1d0e124d563666660c0d8c3b9250308c72526521"
+    },
+    "R1G3TEST025018A01": {
+      "scale": 25,
+      "sha256": "0c224235df4fca6af6a9a7765e3a3d4aca3e1da43b8f42933ae4e491d0603480"
+    },
+    "R1G3TEST025019A01": {
+      "scale": 25,
+      "sha256": "4fc7ce825161f7eae141cf6e695ec5e595cd4bdb9332ba49a581200c77d5423f"
+    },
+    "R1G3TEST025020A01": {
+      "scale": 25,
+      "sha256": "787354e9b30ccce60c7bee76f267fa4124d0d92a94d6fd8fc6ac4615b32adc18"
+    },
+    "R1G3TEST050001A01": {
+      "scale": 50,
+      "sha256": "b412b4305624ff841ce9193cfd2e5ed1b44891792796cabd5daf4f1c7951907d"
+    },
+    "R1G3TEST050002A01": {
+      "scale": 50,
+      "sha256": "a8de329b84a47af760991de140ea610d0a74b013557b4c014044648354436a13"
+    },
+    "R1G3TEST050003A01": {
+      "scale": 50,
+      "sha256": "bb658a0224b7319a469ce2ac977cb38cbe1b944ac5f6daba5a6baea6d5cf1f89"
+    },
+    "R1G3TEST050004A01": {
+      "scale": 50,
+      "sha256": "be0dec6028bf5d0da9c98ab74ed3ee7cba2018259bed0b7bbb2ccad55b3ad937"
+    },
+    "R1G3TEST050005A01": {
+      "scale": 50,
+      "sha256": "a7b6f3184c26040c74e8e97f1d3940f5e8461c2b8bdc994b6bd7a1d2a9bdbd28"
+    },
+    "R1G3TEST050006A01": {
+      "scale": 50,
+      "sha256": "12abd22135291d958a376e8165885fe51298c76516b250f23d9390a32fb3ffc1"
+    },
+    "R1G3TEST050007A01": {
+      "scale": 50,
+      "sha256": "3230e6fe7160c79898336fa0a2f5c232c69e31caab4a936b77a30a38f8dc1965"
+    },
+    "R1G3TEST050008A01": {
+      "scale": 50,
+      "sha256": "b164e9982935decf641db140a80b7a4ad894a4d42d26fa6a7e2bd870e0c8d898"
+    },
+    "R1G3TEST050009A01": {
+      "scale": 50,
+      "sha256": "f4ce73607dc844344b2481530573b54dd7dae5ea0f5f8f2b5b43e6406a6fdb1f"
+    },
+    "R1G3TEST050010A01": {
+      "scale": 50,
+      "sha256": "e1a8ff522291f954ca09355778c871c37253e021870f2af45207498bcce07e2c"
+    },
+    "R1G3TEST050011A01": {
+      "scale": 50,
+      "sha256": "41e588d450cc158db6df5fa264342a6d8699307c40d59df5e524a2b32741604b"
+    },
+    "R1G3TEST050012A01": {
+      "scale": 50,
+      "sha256": "0b11b2985a43d088858fbf61f97bead1187faddc8f62f043b93fdb032ed95736"
+    },
+    "R1G3TEST050013A01": {
+      "scale": 50,
+      "sha256": "dd7313edbdcaff0813df95846d8a8ee06b01938cbe03d76aa5f20f36f4350976"
+    },
+    "R1G3TEST050014A01": {
+      "scale": 50,
+      "sha256": "390cf08140a91ff403998c5c3059ab7bac2d60515cc9ee2a9097239906b4b935"
+    },
+    "R1G3TEST050015A01": {
+      "scale": 50,
+      "sha256": "f054410fd63d37962361ecc745c56221f46404004dadc7eb82b8eb97637aee0e"
+    },
+    "R1G3TEST050016A01": {
+      "scale": 50,
+      "sha256": "4f8608af0fc5b3994f0f00090bf0694aac0c1338d1c9a0f42139b33cce79bca1"
+    },
+    "R1G3TEST050017A01": {
+      "scale": 50,
+      "sha256": "713d607ea13dfc5274f082740e10ae9a43bc41a188b269146596c9edf75f9854"
+    },
+    "R1G3TEST050018A01": {
+      "scale": 50,
+      "sha256": "dbeefdf138e3dddb2be3ed2019663917e9a1d7560f43ecc495aebe173bdccaac"
+    },
+    "R1G3TEST050019A01": {
+      "scale": 50,
+      "sha256": "400ce943e971af7dc651254286c8d94d42a4d05285d2fda1b8d220549964a9ea"
+    },
+    "R1G3TEST050020A01": {
+      "scale": 50,
+      "sha256": "fb19c609b76e8a7f0c342ff7e72f0c693b2ab9e3d8b4b14aee4086ba957e78ec"
+    },
+    "R1G3TEST100001A01": {
+      "scale": 100,
+      "sha256": "76a3ebe17992fede5e3a39728dd4fca8e76020ce8bc97aa85ff61b50e8ec93e4"
+    },
+    "R1G3TEST100002A01": {
+      "scale": 100,
+      "sha256": "8b0084d1489c94504da23fe750bc96cb28208ca9a59173a70c2e81bda719b7f5"
+    },
+    "R1G3TEST100003A01": {
+      "scale": 100,
+      "sha256": "b498ee14b5710f8a5250d4713bed7ed8dcff9884a62e02aae233bd4b03a8cfd7"
+    },
+    "R1G3TEST100004A01": {
+      "scale": 100,
+      "sha256": "74ff20dbe45ac5b849447c2168d484494dfcc8280c0821f968a0289d29665aeb"
+    },
+    "R1G3TEST100005A01": {
+      "scale": 100,
+      "sha256": "2ab1f471a890485148819e76e4df3e2c940bf4f6c4e91ada10b286b7eb21c232"
+    },
+    "R1G3TEST100006A01": {
+      "scale": 100,
+      "sha256": "c1dcb1c70bb415ecc73b945d75be9660bf1191a360811dd2deb6a17316cde54d"
+    },
+    "R1G3TEST100007A01": {
+      "scale": 100,
+      "sha256": "262a324472707edee8953e6a7abae39e7284adda0facea9d02fbc76016860fd1"
+    },
+    "R1G3TEST100008A01": {
+      "scale": 100,
+      "sha256": "a5177f8b823c43d8da5c67c507a965d9c12718554ea7bda9f78c4678d2fa4a85"
+    },
+    "R1G3TEST100009A01": {
+      "scale": 100,
+      "sha256": "79ef668559540bff441bbc4e2f59db456aafa640bf29e9423df3462bd4e0ca3c"
+    },
+    "R1G3TEST100010A01": {
+      "scale": 100,
+      "sha256": "0a2b656f2e33422a85aab40a962b2a3bf0336a28163e27c08392445b11b824b7"
+    },
+    "R1G3TEST100011A01": {
+      "scale": 100,
+      "sha256": "8b46d3c3a8fb9d61c5c4d3bed06c7eba24c104b81f67ec2be96a98bd7516f736"
+    },
+    "R1G3TEST100012A01": {
+      "scale": 100,
+      "sha256": "9f7e63c09b7eda7a9e7df55840b114340da57dac62126d52b99e99d24c0d0346"
+    },
+    "R1G3TEST100013A01": {
+      "scale": 100,
+      "sha256": "8ba9849abad397e341e81a7d8dafad77909912becf9447b840e24daa945c4b65"
+    },
+    "R1G3TEST100014A01": {
+      "scale": 100,
+      "sha256": "0519c76fc2bcddb5766742bd4f6f9ff1408fa89ea55b9bdf806c306e210c34de"
+    },
+    "R1G3TEST100015A01": {
+      "scale": 100,
+      "sha256": "842e91b5019442e14548d8b9923b6ab26500f10098a43e5d6b3eac0c5a23867b"
+    },
+    "R1G3TEST100016A01": {
+      "scale": 100,
+      "sha256": "ae28cb9dff163e7705ea6850261b6da487ec5e7f71a0b7590a1744747769a996"
+    },
+    "R1G3TEST100017A01": {
+      "scale": 100,
+      "sha256": "395aab28d3470e980ae8271aa265f23433e23184644723983ccc41aa92a54399"
+    },
+    "R1G3TEST100018A01": {
+      "scale": 100,
+      "sha256": "18aa88205ff26a95045f5b77fb5d0861cd175049d319bfd7038dcf812279861c"
+    },
+    "R1G3TEST100019A01": {
+      "scale": 100,
+      "sha256": "7f11461546eadc452dd2b0d14f6f035caade3fbb831240bc7e248581bba7b2fc"
+    },
+    "R1G3TEST100020A01": {
+      "scale": 100,
+      "sha256": "6dee49f9d1f6ab66dba5796bb9907654f8c25da629bb6a9d798bb9e3e914e6ee"
+    }
+  },
+  "optima": {
+    "R1G3TEST010001A01": 269,
+    "R1G3TEST010002A01": 279,
+    "R1G3TEST010003A01": 266,
+    "R1G3TEST010004A01": 271,
+    "R1G3TEST010005A01": 255,
+    "R1G3TEST010006A01": 322,
+    "R1G3TEST010007A01": 254,
+    "R1G3TEST010008A01": 302,
+    "R1G3TEST010009A01": 276,
+    "R1G3TEST010010A01": 271,
+    "R1G3TEST010011A01": 264,
+    "R1G3TEST010012A01": 282,
+    "R1G3TEST010013A01": 293,
+    "R1G3TEST010014A01": 317,
+    "R1G3TEST010015A01": 243,
+    "R1G3TEST010016A01": 239,
+    "R1G3TEST010017A01": 327,
+    "R1G3TEST010018A01": 269,
+    "R1G3TEST010019A01": 257,
+    "R1G3TEST010020A01": 287,
+    "R1G3TEST025001A01": 523,
+    "R1G3TEST025002A01": 433,
+    "R1G3TEST025003A01": 494,
+    "R1G3TEST025004A01": 481,
+    "R1G3TEST025005A01": 489,
+    "R1G3TEST025006A01": 449,
+    "R1G3TEST025007A01": 499,
+    "R1G3TEST025008A01": 431,
+    "R1G3TEST025009A01": 511,
+    "R1G3TEST025010A01": 433,
+    "R1G3TEST025011A01": 524,
+    "R1G3TEST025012A01": 409,
+    "R1G3TEST025013A01": 432,
+    "R1G3TEST025014A01": 524,
+    "R1G3TEST025015A01": 492,
+    "R1G3TEST025016A01": 542,
+    "R1G3TEST025017A01": 525,
+    "R1G3TEST025018A01": 545,
+    "R1G3TEST025019A01": 566,
+    "R1G3TEST025020A01": 530,
+    "R1G3TEST050001A01": 767,
+    "R1G3TEST050002A01": 791,
+    "R1G3TEST050003A01": 754,
+    "R1G3TEST050004A01": 807,
+    "R1G3TEST050005A01": 814,
+    "R1G3TEST050006A01": 772,
+    "R1G3TEST050007A01": 783,
+    "R1G3TEST050008A01": 824,
+    "R1G3TEST050009A01": 775,
+    "R1G3TEST050010A01": 727,
+    "R1G3TEST050011A01": 765,
+    "R1G3TEST050012A01": 840,
+    "R1G3TEST050013A01": 798,
+    "R1G3TEST050014A01": 810,
+    "R1G3TEST050015A01": 812,
+    "R1G3TEST050016A01": 737,
+    "R1G3TEST050017A01": 836,
+    "R1G3TEST050018A01": 775,
+    "R1G3TEST050019A01": 798,
+    "R1G3TEST050020A01": 823,
+    "R1G3TEST100001A01": 1274,
+    "R1G3TEST100002A01": 1324,
+    "R1G3TEST100003A01": 1289,
+    "R1G3TEST100004A01": 1208,
+    "R1G3TEST100005A01": 1329,
+    "R1G3TEST100006A01": 1320,
+    "R1G3TEST100007A01": 1278,
+    "R1G3TEST100008A01": 1309,
+    "R1G3TEST100009A01": 1342,
+    "R1G3TEST100010A01": 1311,
+    "R1G3TEST100011A01": 1313,
+    "R1G3TEST100012A01": 1270,
+    "R1G3TEST100013A01": 1317,
+    "R1G3TEST100014A01": 1359,
+    "R1G3TEST100015A01": 1282,
+    "R1G3TEST100016A01": 1291,
+    "R1G3TEST100017A01": 1278,
+    "R1G3TEST100018A01": 1354,
+    "R1G3TEST100019A01": 1264,
+    "R1G3TEST100020A01": 1304
+  },
+  "proof_checksums": "714db38d58e71347e499a45b2fad6575b84befb081a5506b72fda54d32d4e6c8",
+  "protocol": "1c427e43fa5343e38e26c956de57ad2b4d798631c8e1aa152fc743aad1d17f1b",
+  "scripts": {
+    "aco_batches.py": "3df1f24bd8cd99b672059ec6adc8ad7cc29c465d688ddc3b67693c36c381b675",
+    "repair_aco_timing.py": "b0bc033fa828c5a18a6aba682b5006c77081113976a283b2eb9dde7427ec5cfd",
+    "run_aco_evaluation.py": "86fbddff740389ebc5db079e1331cb163004de50a54eb116ddbda2c75004796f"
+  },
+  "source": {
+    "__init__.py": "11dd9dd6222877eccb0def57129dcb9dfec23a6829589592969b34561e6f5dc9",
+    "analysis\\__init__.py": "db460914f8c1e51ad02b9d3850419576450563d7ec4b4eb3ec95730058f02c88",
+    "analysis\\aco_plots.py": "63323e54a6c7caa30a20f81fad7d16ffab99bb20071390623359fdb32f441d44",
+    "analysis\\aco_ranking.py": "a65c67e61d31df2af50084f7653862f412eb29953d432b71aa1969b993315764",
+    "analysis\\aco_statistics.py": "d096a5b4a50076f46d2c6ecc920943c550fb476f8438759976156094225a1ced",
+    "analysis\\exact_figures.py": "cb7b1a4b051458c4b83879cccc392bf868d0d356e7397422845db3f297ccf981",
+    "analysis\\exact_progress.py": "ff427af9d3920052f7b7014c85f5871b670080a0bac40b3e6744a16f8fa3a3fb",
+    "analysis\\exact_routes.py": "657eb18ead5941ed8b8e6e55c39314e93884b9f356062c926473e5a9fd1c7083",
+    "analysis\\insertion_vs_ls.py": "beb28cf1e538fe83f15c95950f1b9d0f9c49c63af5c58c539f2d0282e47a270e",
+    "analysis\\plots.py": "77fb5233139180950b8c63da7a4471ad1bd9dc4c0647fa00a65d69159d1d8cb0",
+    "analysis\\tables.py": "dff0888ee7eab65dad84aa3d091438110d7c38fbcbefd0b689b78331115203da",
+    "cli.py": "eefb5dfa89a99a9f2dc178978c21013ff40e8587c8276479bc0dd0fcbd95ba53",
+    "core\\__init__.py": "4bbb20e438f91c52abb91f4c34cfae8c420a0f47729a0121c32551590d81357c",
+    "core\\data_loader.py": "ed99edb0beb883f801b1f2c46abf46cc7dc85db22a1ec2f2fd33255049c5ece6",
+    "core\\distance.py": "3246f266867d551a27e6b263e219b8de2d879da9d8a41239162807e53451dd63",
+    "core\\schema.py": "5171d387a487cab3ffa2dceab9e01a9a7653a204d7200a4234b5f6bc73bad6f5",
+    "core\\validator.py": "82ff63e3693ef28492e2d2ddc11982c7d94738fe1e9e617f9b5d4b6016516cbc",
+    "datasets\\__init__.py": "296d4ec43bb780523d683f79bc9c533ecd4718551bcf210d1e5735c65cdc008d",
+    "datasets\\__main__.py": "f6cdd5919535934aa9979c4b02c41449da014851b2f1ae9e231d1b04aa20c785",
+    "datasets\\certify.py": "dfa22a492be596b2213b168ab1f9c3cb7caf82b67bd9e8b878a6e918ccd78bba",
+    "datasets\\freeze.py": "8d0a60fec7c4b474b5b019cfbc3a2b7a1514d3fa6706475aea617986894a995d",
+    "datasets\\generate.py": "ec9aeff25527d1427e4da605452b8fd16a8f416ded6763868b42762fd0177dd5",
+    "datasets\\quality.py": "0c583b6842a397a0e2d2c06ad7b7a1faa84ad449c195b45ce65b7a152ced6d8d",
+    "datasets\\sources.py": "5dec034b49fa022e3a79780ffad558e1095c7ad6615706a7c223dcc42e9e40cf",
+    "experiment\\__init__.py": "5e5efd7c345641b2f758fe50e9408eedda341aa1782c990ad3835994296231f9",
+    "experiment\\aco_tuning.py": "56b2ccc9373c1e87529bc2979485b44365d9541e371d3a1ae5ab6d0c6a9e03ff",
+    "experiment\\audit.py": "a8e1f2a4de699d785cf8cdb6edeccb2e5080fefbf9cf65db1f53ccd58cc2f3b3",
+    "experiment\\exact_performance.py": "1dd30f484960815e9113f90d4f193f8d56ae0883340c914afa541d8a30f18dd2",
+    "experiment\\exact_verification.py": "7eb000065bfdff889fe0035b12420c220fe7ffb529fad10e26c7939d3831b031",
+    "experiment\\logger.py": "75933ce0bec13fb1305e0c8b5690912883aa663af4269070b8a2774c58c698d4",
+    "experiment\\runner.py": "d897ac5c4438210f2c9207dbdb6a1d70cf5355f7946096281b228d0be75e63d1",
+    "solvers\\__init__.py": "1ece85b06ae748bd2dacf1bf35fd6ad4cfb0ed74cb04893344a21dd520415c83",
+    "solvers\\aco\\__init__.py": "b18dec7d1f1b7790ca1469cff10c2f662b1bbba8995a73ca7a2ad8dd94749b01",
+    "solvers\\aco\\aco_solver.py": "4f0ed62e243867abc3e0b195b1a8bb31b94c352b1aacf357e368f1fdae5e2d51",
+    "solvers\\aco\\config.py": "d9700f91c8bf9aca3e1fbabbd31871af5532c72aa30de5b556b446a5724a5ae2",
+    "solvers\\aco\\construction.py": "6c288a32ffc380df50475581df1fd621d2a0f132aa628f0400d89c0a8ad1a1d3",
+    "solvers\\aco\\pheromone.py": "33571f78d65a7de02eaeb6bb5786072ea09ebac4c24fee3b460ed6cadd001fa5",
+    "solvers\\aco\\strategies.py": "2ec52b8c54e629d38d78767d912f079b39f1fb744c913ea8908cf172b173cd4b",
+    "solvers\\base.py": "d55e3704b77d103d3529afd3a9acc90d0a62da01c0b4bdf47a585b140faface8",
+    "solvers\\exact\\__init__.py": "cd0e105ab121a279e0feb37382434513ef47848134b58ffd1b8e9171711ce7be",
+    "solvers\\exact\\common.py": "bac45179f7910a3cbeba0859e46cacce1ed657ce3152fec7300a011dec8f2d12",
+    "solvers\\exact\\cp_sat.py": "4787f2a1e77a2034b5641a8b1f07cfc26c3847d4632b70ec1c3762179c3e2b32",
+    "solvers\\exact\\dp_10.py": "bc48a01db9bfd2f88cd84632ac762890872c580ea55b612fa0a47b55532ccc8c",
+    "solvers\\exact\\optimized_dp.py": "880f969ad04aefa19b75dbe20d33456e58ae6908db3a1acac9b57524c7fddc2f",
+    "solvers\\heuristic\\__init__.py": "ca14aa219c91473f7ca5d0851f9ed61784e5aee2817664b1d0b130f1b1600081",
+    "solvers\\heuristic\\greedy_ls.py": "02eb49be623f02c5f2caa73006999734c15723cdcc564cb21f7eb65f455d4df2",
+    "solvers\\heuristic\\local_search.py": "22e4480a63cef16ef9866f3c5de21b739d16c2469a768b4568d8959e91b8bb45",
+    "solvers\\initial_solution.py": "66df8e3cd950815dc1a1186a08d21e57a2b83d28cbccfb4cfeb10875a5ff6364",
+    "solvers\\lns\\__init__.py": "c46b8973c3b13d9c65e330c912a658c07e302ef38bfd25318e0476a6c0052a0e",
+    "solvers\\lns\\destroy.py": "699c464bc0e27ec604ed486cdb708541108493e44a53b714d957a4ef6100bdd1",
+    "solvers\\lns\\lns_solver.py": "3731ecd039cafef12417c4cf0286f109db0161a99f12b90fdc3b6fa63232be31",
+    "solvers\\lns\\repair.py": "c5384cd92c6c7a930ebfce424f30f8d3f35ffcc59f234486fd8cbe6ff0d02c36",
+    "solvers\\registry.py": "cf32910bae647a1aeebb6d3c028731c32f354ebacf6452e4a1f410da06607e90"
+  }
+}

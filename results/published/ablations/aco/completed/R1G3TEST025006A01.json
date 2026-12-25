@@ -1,0 +1,8 @@
+{
+  "batch": "20261221_035907_012594_ablation_R1G3TEST025006A01",
+  "hashes": {
+    "run_meta.json": "f8aaefed35e4f85c0a7f7f9bea2f4599b4bcdd603e07ff3605abafa4d3816f21",
+    "runs.jsonl": "2ba4810c936d1e14f6d5e03495bc2b4fe29246aa4383d573d5e8378c976e5f27",
+    "traces.jsonl": "eaf56b81ba38753f869f8b7753f46f571b3e198f42a237e5ff8d147377ac28b7"
+  }
+}

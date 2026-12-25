@@ -86,6 +86,22 @@ def run_experiment_batch(
     exact_only: bool = False,
 ) -> Path:
     cfg = yaml.safe_load(Path(config_path).read_text(encoding="utf-8"))
+    if not (verify_exact or exact_only) and (lock_path := cfg.get("aco_lock")):
+        from .aco_tuning import locked
+
+        lock = locked(Path(lock_path))
+        entries_aco = [e for e in cfg["solvers"] if e["algorithm"] == "aco"]
+        if (
+            len(entries_aco) != 1
+            or cfg["split"] != "test"
+            or cfg["execution"]["stochastic_seeds"] != lock["seeds"]
+            or cfg["execution"]["num_threads"] != 1
+            or cfg["time_budget_sec_by_scale"] != {int(k): v for k, v in lock["budgets"].items()}
+            or sha256(Path(cfg["dataset_config"])) != lock["dataset"]
+        ):
+            raise ValueError("Frozen benchmark requires one ACO on test")
+        entries_aco[0].update(variant=lock["decision"]["selected"], params=lock["params"])
+        cfg["aco_lock_sha256"] = sha256(Path(lock_path))
     if verify_exact or exact_only:
         main = [e for e in cfg["solvers"] if e["algorithm"] == "exact_dp"]
         if len(main) != 1 or (verify_exact and cfg["exact_verifier"]["algorithm"] != "exact_cpsat"):
