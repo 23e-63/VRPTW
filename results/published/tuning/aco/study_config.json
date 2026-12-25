@@ -1,0 +1,85 @@
+{
+  "baseline": {
+    "alpha": 1,
+    "beta": 2,
+    "evaporation_rate": 0.2,
+    "gamma": 0,
+    "strategy": "ib_aco"
+  },
+  "dataset": "data/dataset.yaml",
+  "execution": {
+    "num_threads": 1,
+    "order_seed": 7301
+  },
+  "fixed_params": {
+    "initial_pheromone": 1,
+    "mmas_min_ratio": 0.05,
+    "num_ants": 10,
+    "update_pheromone": true
+  },
+  "scales": [
+    25
+  ],
+  "search_space": {
+    "alpha": [
+      1,
+      1.5
+    ],
+    "beta": [
+      2,
+      4
+    ],
+    "evaporation_rate": [
+      0.1,
+      0.2,
+      0.3
+    ],
+    "gamma": [
+      0,
+      1
+    ],
+    "strategy": [
+      "ib_aco",
+      "gb_aco",
+      "mmas"
+    ]
+  },
+  "selection": {
+    "bootstrap_reps": 10000,
+    "bootstrap_seed": 50401,
+    "method": "paired_win_score",
+    "min_selection_frequency": 0.7
+  },
+  "split": "tune",
+  "stages": [
+    {
+      "budget_sec": 1.5,
+      "keep": 12,
+      "name": "screening",
+      "seeds": [
+        142,
+        143
+      ]
+    },
+    {
+      "budget_sec": 10,
+      "keep": 5,
+      "name": "refinement",
+      "seeds": [
+        142,
+        143
+      ]
+    },
+    {
+      "budget_sec": 60,
+      "keep": 1,
+      "name": "final",
+      "seeds": [
+        142,
+        143,
+        144
+      ]
+    }
+  ],
+  "study_name": "aco_r1g3_search_v1"
+}

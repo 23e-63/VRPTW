@@ -1,0 +1,352 @@
+{
+  "batch_id": "20261216_150216_518719_tune_aco",
+  "config": {
+    "dataset_config": "data/dataset.yaml",
+    "execution": {
+      "num_threads": 1,
+      "stochastic_seeds": [
+        142,
+        143
+      ]
+    },
+    "experiment_name": "tune_aco",
+    "instances": [
+      "R1G3TUNE025036A01"
+    ],
+    "output_root": "results\\tuning\\aco_r1g3_final\\stage_2\\batches",
+    "scales": [
+      25
+    ],
+    "solvers": [
+      {
+        "algorithm": "aco",
+        "params": {
+          "alpha": 1,
+          "beta": 4,
+          "evaporation_rate": 0.1,
+          "gamma": 0,
+          "initial_pheromone": 1,
+          "max_iterations": null,
+          "mmas_min_ratio": 0.05,
+          "num_ants": 10,
+          "strategy": "gb_aco",
+          "update_pheromone": true
+        },
+        "seeds": [
+          142,
+          143
+        ],
+        "variant": "gb_aco_a10_b40_g00_r01"
+      },
+      {
+        "algorithm": "aco",
+        "params": {
+          "alpha": 1.5,
+          "beta": 2,
+          "evaporation_rate": 0.1,
+          "gamma": 0,
+          "initial_pheromone": 1,
+          "max_iterations": null,
+          "mmas_min_ratio": 0.05,
+          "num_ants": 10,
+          "strategy": "mmas",
+          "update_pheromone": true
+        },
+        "seeds": [
+          142,
+          143
+        ],
+        "variant": "mmas_a15_b20_g00_r01"
+      },
+      {
+        "algorithm": "aco",
+        "params": {
+          "alpha": 1.5,
+          "beta": 2,
+          "evaporation_rate": 0.1,
+          "gamma": 0,
+          "initial_pheromone": 1,
+          "max_iterations": null,
+          "mmas_min_ratio": 0.05,
+          "num_ants": 10,
+          "strategy": "ib_aco",
+          "update_pheromone": true
+        },
+        "seeds": [
+          142,
+          143
+        ],
+        "variant": "ib_aco_a15_b20_g00_r01"
+      },
+      {
+        "algorithm": "aco",
+        "params": {
+          "alpha": 1,
+          "beta": 2,
+          "evaporation_rate": 0.2,
+          "gamma": 0,
+          "initial_pheromone": 1,
+          "max_iterations": null,
+          "mmas_min_ratio": 0.05,
+          "num_ants": 10,
+          "strategy": "ib_aco",
+          "update_pheromone": true
+        },
+        "seeds": [
+          142,
+          143
+        ],
+        "variant": "ib_aco_a10_b20_g00_r02"
+      },
+      {
+        "algorithm": "aco",
+        "params": {
+          "alpha": 1,
+          "beta": 4,
+          "evaporation_rate": 0.1,
+          "gamma": 1,
+          "initial_pheromone": 1,
+          "max_iterations": null,
+          "mmas_min_ratio": 0.05,
+          "num_ants": 10,
+          "strategy": "gb_aco",
+          "update_pheromone": true
+        },
+        "seeds": [
+          142,
+          143
+        ],
+        "variant": "gb_aco_a10_b40_g10_r01"
+      },
+      {
+        "algorithm": "aco",
+        "params": {
+          "alpha": 1,
+          "beta": 2,
+          "evaporation_rate": 0.1,
+          "gamma": 0,
+          "initial_pheromone": 1,
+          "max_iterations": null,
+          "mmas_min_ratio": 0.05,
+          "num_ants": 10,
+          "strategy": "ib_aco",
+          "update_pheromone": true
+        },
+        "seeds": [
+          142,
+          143
+        ],
+        "variant": "ib_aco_a10_b20_g00_r01"
+      },
+      {
+        "algorithm": "aco",
+        "params": {
+          "alpha": 1,
+          "beta": 2,
+          "evaporation_rate": 0.1,
+          "gamma": 0,
+          "initial_pheromone": 1,
+          "max_iterations": null,
+          "mmas_min_ratio": 0.05,
+          "num_ants": 10,
+          "strategy": "mmas",
+          "update_pheromone": true
+        },
+        "seeds": [
+          142,
+          143
+        ],
+        "variant": "mmas_a10_b20_g00_r01"
+      },
+      {
+        "algorithm": "aco",
+        "params": {
+          "alpha": 1.5,
+          "beta": 2,
+          "evaporation_rate": 0.1,
+          "gamma": 0,
+          "initial_pheromone": 1,
+          "max_iterations": null,
+          "mmas_min_ratio": 0.05,
+          "num_ants": 10,
+          "strategy": "gb_aco",
+          "update_pheromone": true
+        },
+        "seeds": [
+          142,
+          143
+        ],
+        "variant": "gb_aco_a15_b20_g00_r01"
+      },
+      {
+        "algorithm": "aco",
+        "params": {
+          "alpha": 1.5,
+          "beta": 2,
+          "evaporation_rate": 0.2,
+          "gamma": 0,
+          "initial_pheromone": 1,
+          "max_iterations": null,
+          "mmas_min_ratio": 0.05,
+          "num_ants": 10,
+          "strategy": "mmas",
+          "update_pheromone": true
+        },
+        "seeds": [
+          142,
+          143
+        ],
+        "variant": "mmas_a15_b20_g00_r02"
+      },
+      {
+        "algorithm": "aco",
+        "params": {
+          "alpha": 1,
+          "beta": 2,
+          "evaporation_rate": 0.1,
+          "gamma": 1,
+          "initial_pheromone": 1,
+          "max_iterations": null,
+          "mmas_min_ratio": 0.05,
+          "num_ants": 10,
+          "strategy": "ib_aco",
+          "update_pheromone": true
+        },
+        "seeds": [
+          142,
+          143
+        ],
+        "variant": "ib_aco_a10_b20_g10_r01"
+      },
+      {
+        "algorithm": "aco",
+        "params": {
+          "alpha": 1,
+          "beta": 2,
+          "evaporation_rate": 0.1,
+          "gamma": 0,
+          "initial_pheromone": 1,
+          "max_iterations": null,
+          "mmas_min_ratio": 0.05,
+          "num_ants": 10,
+          "strategy": "gb_aco",
+          "update_pheromone": true
+        },
+        "seeds": [
+          142,
+          143
+        ],
+        "variant": "gb_aco_a10_b20_g00_r01"
+      },
+      {
+        "algorithm": "aco",
+        "params": {
+          "alpha": 1,
+          "beta": 2,
+          "evaporation_rate": 0.2,
+          "gamma": 0,
+          "initial_pheromone": 1,
+          "max_iterations": null,
+          "mmas_min_ratio": 0.05,
+          "num_ants": 10,
+          "strategy": "mmas",
+          "update_pheromone": true
+        },
+        "seeds": [
+          142,
+          143
+        ],
+        "variant": "mmas_a10_b20_g00_r02"
+      }
+    ],
+    "split": "tune",
+    "time_budget_sec_by_scale": {
+      "25": 10
+    }
+  },
+  "cpu": "Intel64 Family 6 Model 183 Stepping 1, GenuineIntel",
+  "dataset_sha256": "9a26319bc78bad90e3a96b9bf6eb00d1e0f8a9084920f858be6e0d4fce0f61c1",
+  "experiment_name": "tune_aco",
+  "git_commit": "fb37af9f3e23384be6d45e82e0e9e29ea534bebc",
+  "git_dirty": true,
+  "imported_from": "results\\tuning\\aco_r1g3_v1\\stage_2\\batches\\20261216_150216_518719_tune_aco",
+  "inputs": [
+    {
+      "path": "data\\processed\\tune\\n25\\R1G3TUNE025036A01.json",
+      "sha256": "41994050fef924db5b9a7bd3e2971ed5f01f0140b640c7e629dc12235974d976"
+    }
+  ],
+  "num_threads": 1,
+  "numpy": "2.5.5",
+  "original_solver_order": [
+    "gb_aco_a10_b40_g10_r01",
+    "mmas_a15_b20_g00_r01",
+    "ib_aco_a15_b20_g00_r01",
+    "ib_aco_a10_b20_g00_r02",
+    "gb_aco_a10_b40_g00_r01",
+    "ib_aco_a10_b20_g00_r01",
+    "mmas_a10_b20_g00_r01",
+    "gb_aco_a15_b20_g00_r01",
+    "mmas_a15_b20_g00_r02",
+    "ib_aco_a10_b20_g10_r01",
+    "gb_aco_a10_b20_g00_r01",
+    "mmas_a10_b20_g00_r02"
+  ],
+  "ortools": "9.15.6755",
+  "python": "3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:21:36) [MSC v.1943 64 bit (AMD64)]",
+  "source_sha256": {
+    "__init__.py": "11dd9dd6222877eccb0def57129dcb9dfec23a6829589592969b34561e6f5dc9",
+    "analysis\\__init__.py": "db460914f8c1e51ad02b9d3850419576450563d7ec4b4eb3ec95730058f02c88",
+    "analysis\\aco_plots.py": "63323e54a6c7caa30a20f81fad7d16ffab99bb20071390623359fdb32f441d44",
+    "analysis\\aco_ranking.py": "a65c67e61d31df2af50084f7653862f412eb29953d432b71aa1969b993315764",
+    "analysis\\aco_statistics.py": "d096a5b4a50076f46d2c6ecc920943c550fb476f8438759976156094225a1ced",
+    "analysis\\exact_figures.py": "cb7b1a4b051458c4b83879cccc392bf868d0d356e7397422845db3f297ccf981",
+    "analysis\\exact_progress.py": "ff427af9d3920052f7b7014c85f5871b670080a0bac40b3e6744a16f8fa3a3fb",
+    "analysis\\exact_routes.py": "657eb18ead5941ed8b8e6e55c39314e93884b9f356062c926473e5a9fd1c7083",
+    "analysis\\insertion_vs_ls.py": "beb28cf1e538fe83f15c95950f1b9d0f9c49c63af5c58c539f2d0282e47a270e",
+    "analysis\\plots.py": "77fb5233139180950b8c63da7a4471ad1bd9dc4c0647fa00a65d69159d1d8cb0",
+    "analysis\\tables.py": "dff0888ee7eab65dad84aa3d091438110d7c38fbcbefd0b689b78331115203da",
+    "cli.py": "eefb5dfa89a99a9f2dc178978c21013ff40e8587c8276479bc0dd0fcbd95ba53",
+    "core\\__init__.py": "4bbb20e438f91c52abb91f4c34cfae8c420a0f47729a0121c32551590d81357c",
+    "core\\data_loader.py": "ed99edb0beb883f801b1f2c46abf46cc7dc85db22a1ec2f2fd33255049c5ece6",
+    "core\\distance.py": "3246f266867d551a27e6b263e219b8de2d879da9d8a41239162807e53451dd63",
+    "core\\schema.py": "5171d387a487cab3ffa2dceab9e01a9a7653a204d7200a4234b5f6bc73bad6f5",
+    "core\\validator.py": "82ff63e3693ef28492e2d2ddc11982c7d94738fe1e9e617f9b5d4b6016516cbc",
+    "datasets\\__init__.py": "296d4ec43bb780523d683f79bc9c533ecd4718551bcf210d1e5735c65cdc008d",
+    "datasets\\__main__.py": "f6cdd5919535934aa9979c4b02c41449da014851b2f1ae9e231d1b04aa20c785",
+    "datasets\\certify.py": "dfa22a492be596b2213b168ab1f9c3cb7caf82b67bd9e8b878a6e918ccd78bba",
+    "datasets\\freeze.py": "8d0a60fec7c4b474b5b019cfbc3a2b7a1514d3fa6706475aea617986894a995d",
+    "datasets\\generate.py": "ec9aeff25527d1427e4da605452b8fd16a8f416ded6763868b42762fd0177dd5",
+    "datasets\\quality.py": "0c583b6842a397a0e2d2c06ad7b7a1faa84ad449c195b45ce65b7a152ced6d8d",
+    "datasets\\sources.py": "5dec034b49fa022e3a79780ffad558e1095c7ad6615706a7c223dcc42e9e40cf",
+    "experiment\\__init__.py": "5e5efd7c345641b2f758fe50e9408eedda341aa1782c990ad3835994296231f9",
+    "experiment\\aco_tuning.py": "56b2ccc9373c1e87529bc2979485b44365d9541e371d3a1ae5ab6d0c6a9e03ff",
+    "experiment\\audit.py": "a8e1f2a4de699d785cf8cdb6edeccb2e5080fefbf9cf65db1f53ccd58cc2f3b3",
+    "experiment\\exact_performance.py": "1dd30f484960815e9113f90d4f193f8d56ae0883340c914afa541d8a30f18dd2",
+    "experiment\\exact_verification.py": "7eb000065bfdff889fe0035b12420c220fe7ffb529fad10e26c7939d3831b031",
+    "experiment\\logger.py": "75933ce0bec13fb1305e0c8b5690912883aa663af4269070b8a2774c58c698d4",
+    "experiment\\runner.py": "d897ac5c4438210f2c9207dbdb6a1d70cf5355f7946096281b228d0be75e63d1",
+    "solvers\\__init__.py": "1ece85b06ae748bd2dacf1bf35fd6ad4cfb0ed74cb04893344a21dd520415c83",
+    "solvers\\aco\\__init__.py": "b18dec7d1f1b7790ca1469cff10c2f662b1bbba8995a73ca7a2ad8dd94749b01",
+    "solvers\\aco\\aco_solver.py": "4f0ed62e243867abc3e0b195b1a8bb31b94c352b1aacf357e368f1fdae5e2d51",
+    "solvers\\aco\\config.py": "d9700f91c8bf9aca3e1fbabbd31871af5532c72aa30de5b556b446a5724a5ae2",
+    "solvers\\aco\\construction.py": "6c288a32ffc380df50475581df1fd621d2a0f132aa628f0400d89c0a8ad1a1d3",
+    "solvers\\aco\\pheromone.py": "33571f78d65a7de02eaeb6bb5786072ea09ebac4c24fee3b460ed6cadd001fa5",
+    "solvers\\aco\\strategies.py": "2ec52b8c54e629d38d78767d912f079b39f1fb744c913ea8908cf172b173cd4b",
+    "solvers\\base.py": "d55e3704b77d103d3529afd3a9acc90d0a62da01c0b4bdf47a585b140faface8",
+    "solvers\\exact\\__init__.py": "cd0e105ab121a279e0feb37382434513ef47848134b58ffd1b8e9171711ce7be",
+    "solvers\\exact\\common.py": "bac45179f7910a3cbeba0859e46cacce1ed657ce3152fec7300a011dec8f2d12",
+    "solvers\\exact\\cp_sat.py": "4787f2a1e77a2034b5641a8b1f07cfc26c3847d4632b70ec1c3762179c3e2b32",
+    "solvers\\exact\\dp_10.py": "bc48a01db9bfd2f88cd84632ac762890872c580ea55b612fa0a47b55532ccc8c",
+    "solvers\\exact\\optimized_dp.py": "880f969ad04aefa19b75dbe20d33456e58ae6908db3a1acac9b57524c7fddc2f",
+    "solvers\\heuristic\\__init__.py": "ca14aa219c91473f7ca5d0851f9ed61784e5aee2817664b1d0b130f1b1600081",
+    "solvers\\heuristic\\greedy_ls.py": "02eb49be623f02c5f2caa73006999734c15723cdcc564cb21f7eb65f455d4df2",
+    "solvers\\heuristic\\local_search.py": "22e4480a63cef16ef9866f3c5de21b739d16c2469a768b4568d8959e91b8bb45",
+    "solvers\\initial_solution.py": "66df8e3cd950815dc1a1186a08d21e57a2b83d28cbccfb4cfeb10875a5ff6364",
+    "solvers\\lns\\__init__.py": "c46b8973c3b13d9c65e330c912a658c07e302ef38bfd25318e0476a6c0052a0e",
+    "solvers\\lns\\destroy.py": "699c464bc0e27ec604ed486cdb708541108493e44a53b714d957a4ef6100bdd1",
+    "solvers\\lns\\lns_solver.py": "3731ecd039cafef12417c4cf0286f109db0161a99f12b90fdc3b6fa63232be31",
+    "solvers\\lns\\repair.py": "c5384cd92c6c7a930ebfce424f30f8d3f35ffcc59f234486fd8cbe6ff0d02c36",
+    "solvers\\registry.py": "cf32910bae647a1aeebb6d3c028731c32f354ebacf6452e4a1f410da06607e90"
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "batch": "20261220_220003_606260_validation_R1G3TEST010004A01",
+  "hashes": {
+    "run_meta.json": "dd6202dd61591bf061985639efaf6bb8589fdd623b9d88635d536693b7497642",
+    "runs.jsonl": "79df2de4fb9d4459c9b030309059905930dc181f1b38165809e26cd332179cab",
+    "traces.jsonl": "6017d39ced98cb0e6e5f21d8bac8f7888d058c7a44334dda253c3e59015ae75f"
+  }
+}

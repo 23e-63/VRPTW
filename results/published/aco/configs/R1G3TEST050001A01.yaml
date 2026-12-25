@@ -1,0 +1,43 @@
+experiment_name: test_aco_validation
+dataset_config: data\dataset.yaml
+split: test
+output_root: results\evaluation\aco_r1g3\validation\batches
+execution:
+  num_threads: 1
+  stochastic_seeds:
+  - 42
+  - 43
+  - 44
+scales:
+- 50
+instances:
+- R1G3TEST050001A01
+time_budget_sec_by_scale:
+  50: 120
+solvers:
+- algorithm: aco
+  variant: mmas
+  params:
+    alpha: 1
+    beta: 2
+    evaporation_rate: 0.1
+    gamma: 0
+    initial_pheromone: 1
+    max_iterations: null
+    mmas_min_ratio: 0.05
+    num_ants: 10
+    strategy: mmas
+    update_pheromone: true
+- algorithm: aco
+  variant: ib
+  params:
+    alpha: 1.0
+    beta: 2.0
+    evaporation_rate: 0.2
+    gamma: 0.0
+    initial_pheromone: 1.0
+    max_iterations: null
+    mmas_min_ratio: 0.05
+    num_ants: 10
+    strategy: ib_aco
+    update_pheromone: true
