@@ -16,6 +16,7 @@ from vrptw.experiment import aco_tuning as aco
 from vrptw.experiment.aco_evidence import ABLATION, TUNING, VALIDATION, check_release
 
 OUT = Path("results/reproduced/aco")
+REPRODUCE_COMMAND = "python -m scripts.verify_aco_results --reproduce"
 TOL = 1e-10
 
 
@@ -206,7 +207,7 @@ def replay_tuning(output, lock, counts):
     export_csv(all_records, output / "summary/all_runs.csv")
     aco.save(output / "summary/selection.json", decision)
     aco.save(output / "summary/selected_config.json", params)
-    render_study(TUNING, output)
+    render_study(TUNING, output, command=REPRODUCE_COMMAND)
     return dict(
         decision=decision,
         distance=ranking[0]["distance"],
@@ -249,7 +250,7 @@ def replay_test(output, lock, current, counts):
                 )
             paths[name] = batch
         require(len(paths) == 80 and len(counts.ids) - start == n, kind)
-        render(output, kind, plan, paths)
+        render(output, kind, plan, paths, command=REPRODUCE_COMMAND)
         tables = compare_csv(root, output / kind)
         df = pd.read_csv(output / kind / "summary/comparison.csv")
         result[kind] = dict(tables=tables, runs=n, overall=df[df.scale == "all"].to_dict("records"))

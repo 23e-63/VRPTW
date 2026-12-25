@@ -192,13 +192,13 @@ def analyze_study(root: Path) -> None:
     render_study(root, root)
 
 
-def render_study(root: Path, output: Path) -> None:
+def render_study(root: Path, output: Path, *, command: str | None = None) -> None:
     """Use audited batch inputs and recomputed rankings in the output directory."""
     with plt.rc_context(STYLE):
-        _study_figures(root, output)
+        _study_figures(root, output, command or f'vrptw-analyze-aco --study-dir "{root}"')
 
 
-def _study_figures(root: Path, output: Path) -> None:
+def _study_figures(root: Path, output: Path, command: str) -> None:
     spec = read(root / "study_config.json")
     info = read(root / "plan.json")
     candidates = read(root / "candidates.json")
@@ -300,7 +300,7 @@ def _study_figures(root: Path, output: Path) -> None:
             ax.set_ylim(-3, 103)
     fig.legend(*axes[0].get_legend_handles_labels(), loc="lower center", ncol=len(names))
     export(folder, "06_convergence", fig, curve)
-    provenance(folder, paths, f'vrptw-analyze-aco --study-dir "{root}"')
+    provenance(folder, paths, command)
 
 
 def analyze_batch(batch: Path, exact: Path | None = None) -> None:

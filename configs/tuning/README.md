@@ -24,6 +24,10 @@ python -m scripts.verify_aco_results --reproduce
 
 归档保留历史源码指纹。当前加载器仅额外接受已核对的公共模型版本和墙钟截止修复版本。后续求解使用新的求解器指纹，不能与旧批次接续混用。
 
+新批次在 `metadata.stop_decision_sec` 记录从开始求解到判定停止的耗时。审计用它区分墙钟截止与完成轮数上限，并要求轨迹时间不超过停止时间。`solve_time_sec` 仍记录整个调用的实际耗时，包含返回开销。旧批次缺少停止时间字段时，按原有 `solve_time_sec` 复核。
+
+专项 CI 在 Linux 上使用 `.python-version` 指定的 3.13.18，在 macOS arm64 和 Windows x64 上使用 3.13.17 复核兼容性。这些任务都读取相同的已发布数据，正式制样仍遵循 `configs/protocol.json`。
+
 ### 历史归档来源
 
 实验机器上的 `results/tuning/aco_r1g3_final/` 从原始 V1 和补测 V2 归档而来。归档时核对了 137 个沿用批次和 13 个补测批次，复算了三阶段排名、晋级名单、决赛 Bootstrap 和六张图的源数据。原始归档脚本及当时环境见历史提交 `1c580b2`。当前正式复核直接使用[已发布副本](../../results/published/tuning/aco/)，无需再次归档或激活冻结文件。
@@ -40,18 +44,21 @@ python -m scripts.verify_aco_results --reproduce
 
 ```powershell
 vrptw-tune-aco --dry-run
-vrptw-tune-aco --study-dir results/tuning/aco_new_study
+vrptw-tune-aco --study-dir results/tuning/aco_new_study --finalize
 ```
 
-第二条指令依次运行三个阶段。在同一个目录重复运行会复核完成标记和批次指纹，跳过已完成的地图。一次只运行一个写入进程。进程中断留下的不完整批次保留在原地，重跑这一张地图时创建新批次。保持工作目录、源码、输入和配置不变。改动后另开研究目录。
+第二条指令依次运行三个阶段，完成后复核批次、写入研究目录下的 `aco_lock.draft.json` 并生成图表。草稿记录本次调参结果，供本地分析。该命令不会改写正式锁 `configs/aco_lock.json`。主实验与 `vrptw-verify-aco` 只接受通过发布凭据核验的正式锁，即使草稿选中了相同参数也不能直接使用。
 
-若只需要完成前两轮，使用 `--through 2`。继续运行时使用原目录。完整研究可以单独生成图表。
+若只需要完成前两轮，将 `--finalize` 换成 `--through 2`。继续运行时使用原目录和 `--finalize`。在同一个目录重复运行会复核完成标记和批次指纹，跳过已完成的地图。一次只运行一个写入进程。进程中断留下的不完整批次保留在原地，重跑这一张地图时创建新批次。保持工作目录、源码、输入和配置不变。改动后另开研究目录。
+
+已经完成三个阶段的研究也可以分别生成草稿和图表。以下命令只复核已有批次，缺少批次时会报错。
 
 ```powershell
+vrptw-freeze-aco --study-dir results/tuning/aco_new_study
 vrptw-analyze-aco --study-dir results/tuning/aco_new_study
 ```
 
-试跑时复制 JSON，添加 `"instances": ["R1G3TUNE025001A01"]` 并缩短各阶段 `budget_sec`，通过 `--config` 指定副本。不能冻结试跑结果。已存在的不同冻结文件不会被自动覆盖。
+试跑时复制 JSON，添加 `"instances": ["R1G3TUNE025001A01"]` 并缩短各阶段 `budget_sec`，通过 `--config` 指定副本并省略 `--finalize`。试跑结果不能生成冻结草稿。已有草稿与本次结果不一致时，命令会停止并保留原文件。
 
 ### 设计与判定
 

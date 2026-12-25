@@ -333,7 +333,12 @@ def batches(folder: Path) -> list[Path]:
     ]
 
 
-def freeze(root: Path, dest: Path = LOCK) -> None:
+def freeze(root: Path, dest: Path | None = None) -> Path:
+    """Replay a completed study and write a local draft, never the official lock."""
+    if dest is None:
+        dest = root / "aco_lock.draft.json"
+    if dest.resolve() == LOCK.resolve():
+        raise ValueError(f"Cannot write a study draft to the official lock: {LOCK}")
     spec = read(root / "study_config.json")
     protocol = read(PROTOCOL)
     sel = spec["selection"]
@@ -373,13 +378,14 @@ def freeze(root: Path, dest: Path = LOCK) -> None:
             budgets=protocol["budget_sec"],
         ),
     )
+    return dest
 
 
 def _matches_solver_hashes(frozen: dict[str, str]) -> bool:
     current = solver_hashes()
     if current == frozen:
         return True
-    # Use the released parameters with the reviewed deadline fix only. The
+    # Allow only the reviewed solver with an explicit stop-decision time. The
     # original study keeps its own bytes, solver fingerprints and timing rules.
     # main@7dcf27b also added RESOURCE_LIMIT and a standalone route auditor.
     if (
@@ -390,7 +396,7 @@ def _matches_solver_hashes(frozen: dict[str, str]) -> bool:
         or "core/route_audit.py" in frozen
     ):
         return False
-    deadline_fix = "bab88f2a33f72221608d5b42746d3eff2b40a1cb6724ffd13162f5870e47195f"
+    deadline_fix = "7b2bdcd0e63cf04ff300f08ad99df9dc09dcd2b9804dca27ded2aa7504e6b340"
     return current == {
         **frozen,
         "solvers/aco/aco_solver.py": deadline_fix,

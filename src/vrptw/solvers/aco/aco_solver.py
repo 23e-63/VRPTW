@@ -1,5 +1,6 @@
 """Pure ACO with a shared construction policy and three reinforcement strategies."""
 
+import math
 from random import Random
 from time import perf_counter
 from typing import Any
@@ -36,6 +37,9 @@ class ACOSolver:
     ) -> SolveResult:
         start = perf_counter() if start_time is None else start_time
         deadline = start + budget_sec
+        # A rounded-down deadline could report a timeout before the budget elapsed.
+        if deadline - start < budget_sec:
+            deadline = math.nextafter(deadline, math.inf)
         cfg = ACOConfig(**config)
         table = PheromoneTable(
             len(instance.nodes), cfg.initial_pheromone, cfg.evaporation_rate, cfg.update_pheromone
@@ -49,16 +53,16 @@ class ACOSolver:
         while True:
             current: Solution | None = None
             for _ in range(cfg.num_ants):
-                if perf_counter() >= deadline:
+                if (now := perf_counter()) >= deadline:
                     break
                 attempts += 1
                 try:
                     sol = construct(instance, cfg, table, rng, deadline)
                 except TimeoutError:
+                    now = perf_counter()
                     interrupted += 1
                     break
-                completed_at = perf_counter()
-                if completed_at >= deadline:
+                if (now := perf_counter()) >= deadline:
                     interrupted += 1
                     break
                 if sol is None:
@@ -67,7 +71,7 @@ class ACOSolver:
                 if current is None or sol < current:
                     current = sol
                 if best is None or sol[0] < best[0]:
-                    best_time = completed_at - start
+                    best_time = now - start
                     event = "first_feasible" if first_time is None else "improvement"
                     if first_time is None:
                         first_time = best_time
@@ -86,14 +90,14 @@ class ACOSolver:
                 if best is None or sol < best:
                     best = sol
                 # Keep a timely solution even if its callback exhausted the budget.
-                if perf_counter() >= deadline:
+                if (now := perf_counter()) >= deadline:
                     break
             else:
-                if perf_counter() >= deadline:
+                if (now := perf_counter()) >= deadline:
                     break
                 reinforce(table, cfg, current, best)
                 # Attempts count immediately. A round includes its reinforcement.
-                if perf_counter() >= deadline:
+                if (now := perf_counter()) >= deadline:
                     break
                 rounds += 1
                 if rounds == cfg.max_iterations:
@@ -113,6 +117,8 @@ class ACOSolver:
             solve_time_sec=perf_counter() - start,
             iterations=rounds,
             metadata=dict(
+                # The runner times the entire call, including return overhead.
+                stop_decision_sec=now - start,
                 attempts=attempts,
                 failures=failures,
                 interrupted=interrupted,

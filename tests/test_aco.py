@@ -1,9 +1,13 @@
 """Independent small examples for construction, stopping and reinforcement."""
 
+from dataclasses import asdict
+
 import pytest
 
 from vrptw.core.schema import Customer, Instance, QuantizationSpec, SolveStatus, StopReason
 from vrptw.core.validator import validate_routes
+from vrptw.experiment import runner
+from vrptw.experiment.aco_trace import validate_traces
 from vrptw.solvers.aco import ACOSolver, PheromoneTable
 from vrptw.solvers.aco.config import ACOConfig
 from vrptw.solvers.aco.strategies import reinforce
@@ -132,6 +136,7 @@ def test_clock_wins_even_on_final_iteration(monkeypatch, when, finish):
     config = {"num_ants": 1, "max_iterations": 1}
     res = ACOSolver().solve(example(), 1, 42, config, callback)
     assert res.stop_reason == StopReason.TIME_LIMIT and res.iterations == 0
+    assert res.metadata.get("stop_decision_sec") == finish
     assert res.metadata["attempts"] == 1 and res.solve_time_sec == finish
     assert bool(updates) == (when == "reinforce")
     if when == "construct":
@@ -139,3 +144,40 @@ def test_clock_wins_even_on_final_iteration(monkeypatch, when, finish):
     else:
         assert events[0].iteration == 1 and res.objective_int == 8
         assert res.metadata["interrupted"] == 0
+
+
+def test_runner_overhead_does_not_change_iteration_stop(monkeypatch):
+    from vrptw.solvers.aco import aco_solver, construction
+
+    # Start at 10, finish reinforcement at 10.75, return to the runner at 11.25.
+    monkeypatch.setattr(runner, "perf_counter", iter([10.0, 11.25]).__next__)
+    for module in (aco_solver, construction):
+        monkeypatch.setattr(module, "perf_counter", lambda: 10.75)
+    entry = dict(algorithm="aco", variant="ib", params=dict(num_ants=1, max_iterations=1))
+    row, events = runner.execute(example(), entry, seed=42, budget=1.0)
+    row.update(run_id="test", budget_sec=1.0)
+    trace = [dict(asdict(point), run_id="test") for point in events]
+    assert row["solve_time_sec"] == 1.25
+    assert row["stop_reason"] == StopReason.ITER_LIMIT and row["iterations"] == 1
+    validate_traces([row], trace, {"ib": 1})
+    assert row["metadata"]["stop_decision_sec"] == 0.75
+
+    row["stop_reason"] = "TIME_LIMIT"
+    with pytest.raises(ValueError):
+        validate_traces([row], trace, {"ib": 1})
+
+
+def test_fractional_budget_cannot_time_out_before_its_recorded_duration(monkeypatch):
+    from vrptw.solvers.aco import aco_solver, construction
+
+    # 10.004 - 10.0 rounds to less than 0.004. The next clock read is past it.
+    monkeypatch.setattr(runner, "perf_counter", iter([10.0, 10.01]).__next__)
+    clock = iter([10.004, 10.005, 10.006, 10.007])
+    for module in (aco_solver, construction):
+        monkeypatch.setattr(module, "perf_counter", clock.__next__)
+    entry = dict(algorithm="aco", variant="ib", params=dict(num_ants=1))
+    row, events = runner.execute(example(), entry, seed=42, budget=0.004)
+    assert row["stop_reason"] == StopReason.TIME_LIMIT and not events
+    assert 0.004 <= row["metadata"]["stop_decision_sec"] <= row["solve_time_sec"]
+    row.update(run_id="test", budget_sec=0.004)
+    validate_traces([row], [], {"ib": 1})

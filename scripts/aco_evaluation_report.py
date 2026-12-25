@@ -279,7 +279,7 @@ def ablation_plots(folder, summary, names, df, histories):
     export(folder, "11_convergence", fig, data)
 
 
-def render(root, kind, plan, paths):
+def render(root, kind, plan, paths, *, command="python -m scripts.run_aco_evaluation --analyze"):
     folder = root / kind / "summary"
     plots = root / kind / "figures"
     for directory in (folder, plots):
@@ -303,7 +303,7 @@ def render(root, kind, plan, paths):
             bootstrap_seed=plan["config"]["bootstrap_seed"],
             reps=plan["config"]["bootstrap_reps"],
             script_sha256=aco.sha256(Path(__file__)),
-            command="python -m scripts.run_aco_evaluation --analyze",
+            command=command,
         ),
     )
 

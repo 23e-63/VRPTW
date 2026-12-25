@@ -55,7 +55,7 @@ def synthetic_report(root):
                         ),
                         metadata=dict(
                             attempts=200 if cut else 2000,
-                            failures=1,
+                            failures=2000 if unsolved else 1,
                             interrupted=0,
                             first_feasible_sec=None if unsolved else 0.01,
                             best_sec=None if unsolved else 0.1,
@@ -96,6 +96,10 @@ def test_reports(tmp_path, monkeypatch, repo_root):
     assert len(list(tmp_path.glob("*/figures/*.pdf"))) == 6
     assert len(list(tmp_path.glob("*/figures/*.png"))) == 6
     assert (tmp_path / "evaluation.tex").exists()
+    for kind in ("validation", "ablation"):
+        sources = tmp_path / kind / "figures/sources.json"
+        command = json.loads(sources.read_text(encoding="utf-8"))["command"]
+        assert command == "python -m scripts.run_aco_evaluation --analyze"
     df = pd.read_csv(tmp_path / "validation/summary/comparison.csv")
     assert df.iloc[-1].pairs == 20 and df.iloc[-1].score == 1
     subset = pd.read_csv(tmp_path / "ablation/summary/full_budget_sensitivity.csv")

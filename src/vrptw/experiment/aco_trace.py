@@ -21,6 +21,8 @@ def validate_traces(rows: list[Row], points: list[Row], ants: dict[str, int]) ->
         trace = by_run.pop(uid, [])
         md = row["metadata"]
         elapsed, budget = row["solve_time_sec"], row["budget_sec"]
+        # Historical batches recorded only the runner's elapsed time.
+        decision = md.get("stop_decision_sec", elapsed)
         rounds, count = row["iterations"], md["attempts"]
         failures, interrupted = md["failures"], md["interrupted"]
         size = ants[row["variant"]]
@@ -32,7 +34,9 @@ def validate_traces(rows: list[Row], points: list[Row], ants: dict[str, int]) ->
             or not elapsed
             or not budget
             or row["stop_reason"] not in ("TIME_LIMIT", "ITER_LIMIT")
-            or timed != (elapsed >= budget)
+            or not _time(decision)
+            or decision > elapsed
+            or timed != (decision >= budget)
             or any(type(x) is not int or x < 0 for x in (count, rounds, failures, interrupted))
             or interrupted > 1
             or failures + interrupted > count
@@ -42,8 +46,10 @@ def validate_traces(rows: list[Row], points: list[Row], ants: dict[str, int]) ->
         seen.add(uid)
         first, best = md["first_feasible_sec"], md["best_sec"]
         if row["status"] == "UNKNOWN":
-            if trace or any(
-                x is not None for x in (first, best, row["objective_int"], row["routes"])
+            if (
+                count != failures + interrupted
+                or trace
+                or any(x is not None for x in (first, best, row["objective_int"], row["routes"]))
             ):
                 raise ValueError(f"Trace for unsolved run: {uid}")
             continue
@@ -67,9 +73,11 @@ def validate_traces(rows: list[Row], points: list[Row], ants: dict[str, int]) ->
             if (
                 pt["event"] != ("improvement" if index else "first_feasible")
                 or not _time(sec)
-                or not previous_time <= sec <= min(elapsed, budget)
+                or not previous_time <= sec <= decision
+                or sec >= budget
                 or type(n) is not int
                 or n < max(1, previous_round)
+                or (index == 0 and (n - 1) * size > failures)
                 or in_round > size
                 or (n - 1) * size + in_round > count - interrupted
                 or type(cost) is not int

@@ -145,6 +145,11 @@ def test_reproduce_without_solving_or_changing_publication(monkeypatch, tmp_path
     result = tuning.read(tmp_path / "verification.json")
     assert (result["batches"], result["runs"], result["trace_points"]) == (310, 10830, 147087)
     assert len(list(tmp_path.rglob("*.csv"))) == 34
+    commands = {
+        tuning.read(tmp_path / study / "figures/sources.json")["command"]
+        for study in ("tuning", "validation", "ablation")
+    }
+    assert commands == {"python -m scripts.verify_aco_results --reproduce"}
     for extension in ("png", "pdf"):
         plots = list(tmp_path.glob(f"*/figures/*.{extension}"))
         assert len(plots) == 12 and all(p.stat().st_size for p in plots)

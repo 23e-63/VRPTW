@@ -230,7 +230,7 @@ def tune_aco_main(argv: Sequence[str] | None = None) -> None:
     parser.add_argument(
         "--finalize",
         action="store_true",
-        help="After the final stage, audit, freeze and plot the study",
+        help="After the final stage, audit, save a draft lock in the study directory and plot",
     )
     args = parser.parse_args(argv)
     from vrptw.experiment.aco_tuning import SEARCH, new_root, plan, read, study
@@ -257,13 +257,14 @@ def tune_aco_main(argv: Sequence[str] | None = None) -> None:
 def freeze_aco_main(argv: Sequence[str] | None = None) -> None:
     from pathlib import Path
 
-    parser = argparse.ArgumentParser(description="Recheck and freeze an ACO race.")
+    parser = argparse.ArgumentParser(
+        description="Recheck an ACO study and save a draft lock in its directory."
+    )
     parser.add_argument("--study-dir", type=Path, required=True)
     args = parser.parse_args(argv)
-    from vrptw.experiment.aco_tuning import LOCK, freeze
+    from vrptw.experiment.aco_tuning import freeze
 
-    freeze(args.study_dir)
-    print(LOCK)
+    print(freeze(args.study_dir))
 
 
 def verify_aco_main(argv: Sequence[str] | None = None) -> None:
