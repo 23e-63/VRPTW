@@ -46,7 +46,7 @@ class ACOSolver:
         rounds = attempts = failures = interrupted = 0
         reason = StopReason.TIME_LIMIT
         scale = instance.quantization.scale_factor
-        while cfg.max_iterations is None or rounds < cfg.max_iterations:
+        while True:
             current: Solution | None = None
             for _ in range(cfg.num_ants):
                 if perf_counter() >= deadline:
@@ -57,7 +57,8 @@ class ACOSolver:
                 except TimeoutError:
                     interrupted += 1
                     break
-                if perf_counter() >= deadline:
+                completed_at = perf_counter()
+                if completed_at >= deadline:
                     interrupted += 1
                     break
                 if sol is None:
@@ -66,7 +67,7 @@ class ACOSolver:
                 if current is None or sol < current:
                     current = sol
                 if best is None or sol[0] < best[0]:
-                    best_time = perf_counter() - start
+                    best_time = completed_at - start
                     event = "first_feasible" if first_time is None else "improvement"
                     if first_time is None:
                         first_time = best_time
@@ -84,13 +85,22 @@ class ACOSolver:
                         )
                 if best is None or sol < best:
                     best = sol
+                # Keep a timely solution even if its callback exhausted the budget.
+                if perf_counter() >= deadline:
+                    break
             else:
+                if perf_counter() >= deadline:
+                    break
                 reinforce(table, cfg, current, best)
+                # Attempts count immediately. A round includes its reinforcement.
+                if perf_counter() >= deadline:
+                    break
                 rounds += 1
+                if rounds == cfg.max_iterations:
+                    reason = StopReason.ITER_LIMIT
+                    break
                 continue
             break
-        else:
-            reason = StopReason.ITER_LIMIT
         return SolveResult(
             algorithm="aco",
             variant=cfg.strategy,

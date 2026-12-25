@@ -101,6 +101,7 @@ def preflight():
         optima=optima,
         proof_checksums=aco.sha256(EXACT / "checksums.json"),
         **aco.fingerprint(),
+        solver_hashes=aco.solver_hashes(),
         scripts={
             p.name: aco.sha256(p)
             for p in (

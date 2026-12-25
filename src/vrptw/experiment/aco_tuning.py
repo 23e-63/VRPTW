@@ -379,17 +379,20 @@ def _matches_solver_hashes(frozen: dict[str, str]) -> bool:
     current = solver_hashes()
     if current == frozen:
         return True
-    # main@7dcf27b added StopReason.RESOURCE_LIMIT and a standalone exact-route
-    # audit. Neither changes ACO. Accept only this reviewed transition, keeping
-    # the original lock and checking every other source byte as before.
+    # Use the released parameters with the reviewed deadline fix only. The
+    # original study keeps its own bytes, solver fingerprints and timing rules.
+    # main@7dcf27b also added RESOURCE_LIMIT and a standalone route auditor.
     if (
         frozen.get("core/schema.py")
         != "eaa21fcae850d48f5ab8185b44dbd0645a287d3d27556d7a790682197878eb34"
+        or frozen.get("solvers/aco/aco_solver.py")
+        != "4f0ed62e243867abc3e0b195b1a8bb31b94c352b1aacf357e368f1fdae5e2d51"
         or "core/route_audit.py" in frozen
     ):
         return False
     return current == {
         **frozen,
+        "solvers/aco/aco_solver.py": "bab88f2a33f72221608d5b42746d3eff2b40a1cb6724ffd13162f5870e47195f",
         "core/schema.py": "5422626ed8cc829de50ecd85df88cec6c6a7057d7f8f77eca939692dd9593a47",
         "core/route_audit.py": "f4916d1fe5566d0e18755997d8ee62dab4cbb08f2e8481d59f9b5b83568471a6",
     }
