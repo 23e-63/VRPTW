@@ -382,11 +382,11 @@ def budget_comparison():
 
 if __name__ == "__main__":
     verify()
-    font = next(
-        f
-        for f in ["Microsoft YaHei", "Noto Sans CJK SC", "SimHei"]
-        if f in font_manager.get_font_names()
-    )
+    fonts = font_manager.get_font_names()
+    options = ["PingFang SC", "Heiti SC", "Microsoft YaHei", "Noto Sans CJK SC", "SimHei"]
+    font = next((f for f in options if f in fonts), None)
+    if not font:
+        raise RuntimeError("Install Noto Sans CJK SC or PingFang SC for Chinese figures")
     mpl.rcParams.update(
         {
             "font.family": ["DejaVu Sans", font],

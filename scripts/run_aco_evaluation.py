@@ -11,6 +11,7 @@ from random import Random
 
 for library in ("OPENBLAS", "MKL", "OMP", "NUMEXPR", "BLIS"):
     os.environ[library + "_NUM_THREADS"] = "1"
+os.environ["VECLIB_MAXIMUM_THREADS"] = "1"
 os.environ["MPLBACKEND"] = "Agg"
 
 import yaml  # noqa: E402
@@ -54,7 +55,7 @@ def preflight():
     protocol = aco.read(aco.PROTOCOL)
     require(
         lock["decision"]["selected"] == "mmas_a10_b20_g00_r01"
-        and Path(lock["study"]).name == "aco_r1g3_final",
+        and aco.portable_path(lock["study"]) == "results/tuning/aco_r1g3_final",
         "final MMAS lock",
     )
     require(
@@ -110,7 +111,7 @@ def preflight():
         },
         groups={k: variants(lock, k, cfg[k]) for k in KINDS},
     )
-    log("Verified 80 test instances, 80 optima, 480 validation and 1200 ablation runs")
+    log("Verified 80 test instances and 80 optima; planned 480 validation and 1200 ablation runs")
     return lock, plan
 
 
@@ -124,7 +125,7 @@ def schedule(plan, kind, root=ROOT, split="test"):
         order = list(plan["groups"][kind])
         rng.shuffle(order)
         cfg = aco.batch_config(
-            str(DATA),
+            DATA.as_posix(),
             split,
             [scale],
             [m],
@@ -347,7 +348,6 @@ def main():
         return status()
     if args.check:
         preflight()
-        log(f"CPU affinity test: {b.pin_performance_core()}")
         return
     with b.writer(ROOT):
         if args.resume and not PROGRESS.exists():

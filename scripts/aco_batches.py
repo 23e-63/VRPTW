@@ -133,9 +133,15 @@ def writer(root, prevent_sleep=True):
             import fcntl
 
             fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        inhibitor = None
+        if sys.platform == "darwin" and prevent_sleep:
+            inhibitor = subprocess.Popen(["/usr/bin/caffeinate", "-i", "-w", str(os.getpid())])
         try:
             yield
         finally:
+            if inhibitor is not None:
+                inhibitor.terminate()
+                inhibitor.wait()
             if os.name == "nt" and prevent_sleep:
                 request(0x80000000)
 
@@ -151,7 +157,7 @@ def environment(affinity):
         git_commit=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
         git_dirty=bool(subprocess.check_output(["git", "status", "--porcelain"])),
         threads=1,
-        sleep_prevention=os.name == "nt",
+        sleep_prevention=os.name == "nt" or sys.platform == "darwin",
     )
 
 
@@ -162,7 +168,7 @@ def audit_batch(batch, cfg, plan):
     seeds = cfg["execution"]["stochastic_seeds"]
     for solver in expected["solvers"]:
         solver["seeds"] = seeds
-    require(meta["batch_id"] == batch.name and meta["config"] == expected, batch)
+    require(meta["batch_id"] == batch.name and aco.batch_paths(meta["config"]) == aco.batch_paths(expected), batch)
     require([i["sha256"] for i in meta["inputs"]] == [plan["maps"][name]["sha256"]], name)
     rows = aco.checked(batch, plan)
     aco.cube(rows, [name], [s["variant"] for s in cfg["solvers"]], seeds)

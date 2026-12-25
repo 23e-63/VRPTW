@@ -66,7 +66,7 @@ def collect_batch(stage, name, gaps):
     before = aco.read(original / "run_meta.json")
     require(meta["batch_id"] == current.name, current)
     for cfg in (meta["config"], before["config"]):
-        cfg["output_root"] = str(target / "batches")
+        cfg["output_root"] = (target / "batches").as_posix()
 
     # Solver ordering can differ after the first round was re-ranked.
     def normalized(cfg):
@@ -74,7 +74,7 @@ def collect_batch(stage, name, gaps):
 
     require(normalized(meta["config"]) == normalized(before["config"]), name)
     cfg = yaml.safe_load((source / "configs" / f"{name}.yaml").read_text(encoding="utf-8"))
-    cfg["output_root"] = str(target / "batches")
+    cfg["output_root"] = (target / "batches").as_posix()
     expected = json.loads(json.dumps(cfg))
     for solver in expected["solvers"]:
         solver["seeds"] = cfg["execution"]["stochastic_seeds"]
@@ -162,7 +162,11 @@ def compare_results():
     for path in paths:
         require(aco.sha256(V2 / path) == aco.sha256(FINAL / path), path)
     lock = aco.locked(LOCK)
-    require(lock == dict(aco.locked(V2 / "aco_lock.json"), study=str(FINAL)), "V2 lock")
+    require(
+        dict(lock, study=aco.portable_path(lock["study"]))
+        == dict(aco.locked(V2 / "aco_lock.json"), study=FINAL.as_posix()),
+        "V2 lock",
+    )
     require(
         lock["params"]["strategy"] == "mmas"
         and lock["ranking"][0]["distance"] == 502.06
@@ -191,10 +195,13 @@ def activate(default, backup, final):
 
 def archive():
     plan = aco.read(V2 / "repair_plan.json")
-    require(plan["source"] == str(V1) and plan["threshold_multiple"] == 2, "repair plan")
+    require(
+        aco.portable_path(plan["source"]) == V1.as_posix() and plan["threshold_multiple"] == 2,
+        "repair plan",
+    )
     old_lock = repair.original_lock()
     require(aco.sha256(old_lock) == plan["original_lock_sha256"], old_lock)
-    require(aco.locked(old_lock)["study"] == str(V1), old_lock)
+    require(aco.portable_path(aco.locked(old_lock)["study"]) == V1.as_posix(), old_lock)
     copy_verified(old_lock, repair.BACKUP)
     for f in ("study_config.json", "candidates.json", "plan.json"):
         require(aco.read(V1 / f) == aco.read(V2 / f), f)
@@ -228,8 +235,8 @@ def archive():
     analyze_study(FINAL)
     hashes = compare_results()
     manifest = dict(
-        source=str(V2),
-        original=str(V1),
+        source=V2.as_posix(),
+        original=V1.as_posix(),
         original_lock_sha256=plan["original_lock_sha256"],
         threshold_multiple=2,
         batch_counts=dict(counts),

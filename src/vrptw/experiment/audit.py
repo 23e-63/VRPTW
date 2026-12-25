@@ -34,10 +34,10 @@ def validate_batch_dir(batch_dir: str | Path) -> BatchAuditSummary:
     from vrptw.core.validator import validate_routes
 
     path = Path(batch_dir)
-    meta = json.loads((path / "run_meta.json").read_text())
+    meta = json.loads((path / "run_meta.json").read_text(encoding="utf-8"))
     instances = {}
     for src in meta["inputs"]:
-        p = Path(src["path"])
+        p = Path(src["path"].replace("\\", "/"))
         if sha256(p) != src["sha256"]:
             raise ValueError(f"Input hash mismatch {p}")
         inst = load_processed_instance(p)
@@ -54,7 +54,7 @@ def validate_batch_dir(batch_dir: str | Path) -> BatchAuditSummary:
 
     runs = {}
     good = invalid = unsolved = traces = bad = 0
-    for line in (path / "runs.jsonl").read_text().splitlines():
+    for line in (path / "runs.jsonl").read_text(encoding="utf-8").splitlines():
         r = json.loads(line)
         inst = instances[r["instance_id"], r["scale"]]
         if r["run_id"] in runs:
@@ -73,7 +73,7 @@ def validate_batch_dir(batch_dir: str | Path) -> BatchAuditSummary:
         else:
             invalid += 1
     last: dict[str, float] = {}
-    for line in (path / "traces.jsonl").read_text().splitlines():
+    for line in (path / "traces.jsonl").read_text(encoding="utf-8").splitlines():
         r = json.loads(line)
         traces += 1
         key = r["run_id"]

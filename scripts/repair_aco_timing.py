@@ -100,7 +100,7 @@ def import_batch(original, folder, cfg):
     meta = aco.read(original / "run_meta.json")
     actual = meta["config"]
     by_name = {s["variant"]: s for s in actual["solvers"]}
-    meta["imported_from"] = str(original)
+    meta["imported_from"] = original.as_posix()
     meta["original_solver_order"] = list(by_name)
     actual["output_root"] = cfg["output_root"]
     actual["solvers"] = [by_name[s["variant"]] for s in cfg["solvers"]]
@@ -140,7 +140,7 @@ def repair(source, target, spec, findings):
     aco.save(
         target / "repair_plan.json",
         {
-            "source": str(source),
+            "source": source.as_posix(),
             "threshold_multiple": 2,
             "timing_outliers": findings,
             "original_lock_sha256": aco.sha256(original_lock()),

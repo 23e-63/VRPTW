@@ -133,6 +133,24 @@ def solver_hashes() -> dict[str, str]:
     }
 
 
+def portable_path(value: str) -> str:
+    """Compare path fields across platforms without changing archived bytes."""
+    return value.replace("\\", "/")
+
+
+def source_map(files: dict[str, str]) -> dict[str, str]:
+    result = {portable_path(k): v for k, v in files.items()}
+    if len(result) != len(files):
+        raise ValueError("Ambiguous archived source path")
+    return result
+
+
+def batch_paths(cfg: Row) -> Row:
+    return {
+        k: portable_path(v) if k in {"dataset_config", "output_root"} else v for k, v in cfg.items()
+    }
+
+
 def fingerprint() -> Row:
     root = Path(__file__).resolve().parents[1]
     return {
@@ -171,7 +189,7 @@ def checked(batch: Path, expected: Row) -> list[Row]:
     meta = read(batch / "run_meta.json")
     cfg = meta["config"]
     if (
-        meta["source_sha256"] != expected["source"]
+        source_map(meta["source_sha256"]) != source_map(expected["source"])
         or meta["dataset_sha256"] != expected["dataset"]
         or not validate_batch_dir(batch).passed
     ):
@@ -207,9 +225,9 @@ def batch_config(
 ) -> Row:
     return dict(
         experiment_name=f"{split}_aco",
-        dataset_config=dataset,
+        dataset_config=portable_path(dataset),
         split=split,
-        output_root=str(output),
+        output_root=output.as_posix(),
         execution=dict(num_threads=1, stochastic_seeds=seeds),
         scales=scales,
         instances=maps,
@@ -271,7 +289,7 @@ def study(root: Path, spec: Row, *, through: int = 3, replay: bool = False) -> R
             actual = meta["config"]
             for entry in actual["solvers"]:
                 entry.pop("seeds")
-            if actual != json.loads(json.dumps(config)) or [
+            if batch_paths(actual) != json.loads(json.dumps(config)) or [
                 item["sha256"] for item in meta["inputs"]
             ] != [info["maps"][m]]:
                 raise ValueError("Batch input or parameter mismatch")
@@ -342,7 +360,7 @@ def freeze(root: Path, dest: Path = LOCK) -> None:
     save(
         dest,
         dict(
-            study=str(root),
+            study=root.as_posix(),
             study_hash=sha256(root / "study_config.json"),
             version=protocol["version"],
             solver_hashes=solver_hashes(),

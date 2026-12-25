@@ -15,6 +15,9 @@ results/published/**/*.jsonl -text whitespace=cr-at-eol
 /data/*.csv text eol=lf
 /data/*.json text eol=lf
 /configs/*.json text eol=lf
+/configs/tuning/aco_search.json text eol=lf
+/scripts/*aco*.py text eol=lf
+results/published/**/aco/**/*.yaml -text whitespace=cr-at-eol
 # Hashed solver and experiment sources use canonical LF.
 /configs/*.csv text eol=lf
 /configs/*.yaml text eol=lf
