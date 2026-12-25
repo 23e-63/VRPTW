@@ -6,7 +6,7 @@
 | --- | --- |
 | [exact/](exact/) | 精确求解、独立求解器交叉核验与限时统计 |
 | [heuristic/](heuristic/) | 最便宜插入与局部搜索的逐次结果 |
-| [aco/](aco/) | 蚁群算法的逐种子结果 |
+| [aco/](aco/) | [蚁群独立验证及跨平台复核指南](aco/README.md) · [调参](tuning/aco/) · [消融](ablations/aco/) |
 | [lns/](lns/) | 大邻域搜索的逐种子结果 |
 | [benchmark/](benchmark/) | 相同预算下的四算法主实验与跨算法汇总 |
 | [ablations/](ablations/) | 配对消融实验，按算法和对照项分组 |

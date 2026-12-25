@@ -78,13 +78,12 @@ python -m vrptw.analysis.lns_report \
 | `ablation.pdf` | 消融分区 80 个批次的 `figures/11_convergence.csv`。以每个完整轮次末的历史最短距离为准。 |
 | `budgets.pdf` | 验证与消融的 `summary/pairs.csv` 按规模、实例编号及共同种子 42、43、44 配对。两个条件均以 IB 为基线计算 MMAS 的改善率，再按实例平均。 |
 
-调参根目录为 `results/tuning/aco_r1g3_final/`，验证与消融根目录分别为 `results/evaluation/aco_r1g3/validation/` 和 `results/evaluation/aco_r1g3/ablation/`。完整批次号、替换关系和指纹见调参根目录及 `results/evaluation/aco_r1g3/` 下各自的 `provenance/replacement_manifest.json`。原始实验输出按仓库约定留在实验机器上。已入稿的 PDF 可直接编译，无需本地批次。
+正式来源分别为[调参](../../results/published/tuning/aco/)、[独立验证](../../results/published/aco/)和[消融](../../results/published/ablations/aco/)。完整批次号、替换关系和指纹见[调参凭据](../../results/published/tuning/aco/provenance/replacement_manifest.json)与[测试凭据](../../results/published/aco/provenance/replacement_manifest.json)。已入稿的 PDF 可直接编译。
 
-在实验机器仓库根目录运行以下命令重新制图。脚本先核对归档哈希，不运行求解器。需要 Matplotlib、Pandas、NumPy 和中文字体（微软雅黑、Noto Sans CJK SC 或黑体）。
+参阅[复核指南](../../results/published/aco/README.md)安装依赖。从仓库根目录执行以下命令，七张中文统计图写入 `results/reproduced/aco/figures/`，已入稿的 PDF 和发布文件保持原样。请安装苹方、微软雅黑或 Noto Sans CJK SC 等中文字体。
 
-```powershell
-python -m scripts.aco_paper_figures
-Push-Location report/figures/aco
-xelatex -halt-on-error flow.tex
-Pop-Location
+```bash
+python -m scripts.verify_aco_results --reproduce
 ```
+
+流程图在 `report/figures/aco/` 目录用 `xelatex -halt-on-error flow.tex` 单独编译。

@@ -29,7 +29,9 @@
 
 ## ACO 实验
 
-[调参与验证指南](configs/tuning/README.md) 和 [JSON 搜索配置](configs/tuning/aco_search.json) 覆盖 IB、GB、MMAS 三种策略。运行 `vrptw-tune-aco --dry-run` 查看预算。主实验使用调参冻结文件，原始信息素消融仍单独运行。
+从仓库根目录安装 `python -m pip install -e ".[analysis,dev,freeze]"` 后，执行 `python -m scripts.verify_aco_results` 即可复核调参、独立验证和消融的 310 批结果。加 `--reproduce` 导出表格与图。两种用法均不调用求解器，结果写入 `results/reproduced/aco/`。
+
+[macOS、Linux 与 Windows 复核指南](results/published/aco/README.md) · [调参与验证设计](configs/tuning/README.md) · [JSON 搜索配置](configs/tuning/aco_search.json)
 
 ## 当前数据与运行入口
 

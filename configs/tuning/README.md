@@ -12,21 +12,21 @@ LNS 默认配置为 `alternating_10`。每图每种子将每个变体与其余�
 
 ### 正式归档
 
-独立验证和主实验共用 `configs/aco_lock.json`，对应 `results/tuning/aco_r1g3_final/`。
-决赛选中 `mmas_a10_b20_g00_r01`，平均距离 502.06，按实例重抽样 10,000 次的当选频率为 99.14%。
-这些数值来自调参集。
+从干净检出复核请参阅[跨平台操作指南](../../results/published/aco/README.md)。以下命令从发布数据复算全部阶段、验证和消融，不启动求解。省略 `--reproduce` 只导出复核报告。
 
-合入主分支 7dcf27b 后，公共模型新增 RESOURCE_LIMIT 枚举和独立的精确路线审计模块。原冻结文件保持不变，加载时仅兼容这两个文件经核对的指定版本，其余求解源码仍须逐项匹配。
-
-在保留原始 V1、补测 V2 和原冻结文件的实验机器上，从仓库根目录运行以下命令可重新归档。
-
-```powershell
-python -m scripts.archive_aco_study --activate
+```bash
+python -m vrptw.datasets verify
+python -m scripts.run_aco_evaluation --check
+python -m scripts.verify_aco_results --reproduce
 ```
 
-脚本逐一校验完成标记、批次哈希、替换前后的配置和配对关系，按原编号收录 137 个沿用批次和 13 个补测批次。
-它只重放已有结果，缺失批次时会报错。三阶段排名、晋级名单、决赛 Bootstrap、汇总及六张图的数据均与 V2 一致后，
-`--activate` 才会切换默认冻结文件。省略此选项只生成并校验归档。请勿并发执行。
+独立验证和主实验共用 `configs/aco_lock.json`。加载前核对[发布清单](../../results/published/tuning/aco/manifest.json)及冻结文件、协议、候选、版次与批次凭据。默认冻结文件中的 Windows 路径标识历史来源，审阅人的机器无需创建该目录。调参决赛选中 `mmas_a10_b20_g00_r01`，平均距离 502.06，胜分 0.8225，按实例重抽 10,000 次的当选频率为 99.14%。
+
+归档保留历史源码指纹。当前加载器仅额外接受已核对的公共模型版本和墙钟截止修复版本。后续求解使用新的求解器指纹，不能与旧批次接续混用。
+
+### 历史归档来源
+
+实验机器上的 `results/tuning/aco_r1g3_final/` 从原始 V1 和补测 V2 归档而来。归档时核对了 137 个沿用批次和 13 个补测批次，复算了三阶段排名、晋级名单、决赛 Bootstrap 和六张图的源数据。原始归档脚本及当时环境见历史提交 `1c580b2`。当前正式复核直接使用[已发布副本](../../results/published/tuning/aco/)，无需再次归档或激活冻结文件。
 
 - `summary/all_runs.csv` 共 9,150 行数据。按 `stage, instance_id, variant, seed` 唯一定位一次求解。
   `action` 为 `import` 或 `rerun`，`source_study` 标识实际求解来源，`original_batch_id` 可追溯 V1。
@@ -69,7 +69,7 @@ vrptw-analyze-aco --study-dir results/tuning/aco_new_study
 
 只用决赛结果整图重抽 10,000 次，种子 50401。第一名当选频率至少 70% 且可行率不低于默认时采用它，否则保留默认。频率只描述决赛候选集合中的排名稳定性。测试集不得回选参数。
 
-### 独立验证和消融
+### 重新求解独立验证和消融（仅用于新实验）
 
 本分支已引入发布提交 `a3a66d8` 的测试分区和 `d029432` 的精确算法测试批次。正式实验从仓库根目录运行。先执行检查，再用一条命令按顺序完成独立验证、三组消融、审计与统计绘图。
 
@@ -79,7 +79,7 @@ python -m scripts.run_aco_evaluation --check
 python -m scripts.run_aco_evaluation --experiment all
 ```
 
-管理脚本使用 [aco_evaluation.json](../aco_evaluation.json)，并核对协议、冻结参数、原消融预算、144 个数据文件对应的实例和精确解证明。单独运行时选择 `--experiment validation` 或 `--experiment ablation`。Windows 上固定一个可用的性能核，阻止空闲自动休眠。接通电源并保持开盖，主动休眠、重启和关机仍会中断实验。
+管理脚本使用 [aco_evaluation.json](../aco_evaluation.json)，并核对协议、冻结参数、原消融预算、144 个数据文件对应的实例和精确解证明。单独运行时选择 `--experiment validation` 或 `--experiment ablation`。Windows 上选择可用的高性能核并阻止空闲自动休眠。macOS 不要求绑核，运行时使用 `caffeinate` 阻止空闲休眠并设置 `VECLIB_MAXIMUM_THREADS=1`。串行写入由 Windows 的 `msvcrt` 或 macOS、Linux 的 `fcntl` 文件锁保护。接通电源并保持开盖，主动休眠、重启和关机仍会中断实验。
 
 | 命令参数 | 作用 |
 |---|---|
@@ -95,7 +95,7 @@ python -m scripts.run_aco_evaluation --experiment all
 
 #### 旧版单批接口
 
-仅用于复现旧的两组消融或独立验证。以下命令没有逐实例恢复功能，不要重复计入上述正式实验。若有同数据集的精确批次，可额外传入 `--exact-batch`，仅对已证最优的地图计算 gap。
+以下 `vrptw-verify-aco` 会重新求解，仅用于旧的两组消融或独立验证。以下命令没有逐实例恢复功能，不要重复计入上述正式实验。若有同数据集的精确批次，可额外传入 `--exact-batch`，仅对已证最优的地图计算 gap。
 
 ```powershell
 vrptw-verify-aco --lock configs/aco_lock.json
@@ -112,4 +112,4 @@ vrptw-analyze-aco --batch-dir results/<ablation_batch>
 - `summary/parameter_results.csv` 记录各阶段生效参数、目标值、失败数和运行统计。`summary/selection.json` 记录选择理由。
 - `figures/` 的 01–03 为粗筛箱线图、边际均值及交互热力图。主效应为同其余参数下与参考水平的配对差，交互效应为差中差。仅解释短预算下的效果。箱体为四分位距，须线为 1.5 倍四分位距内的极值。
 - 04–06 为决赛配对胜分、当选频率和收敛轨迹。横线或竖线为整图重抽的 95% 百分位区间，频率图虚线为 70% 门槛。C1 等短名对应决赛名次，可在配套 CSV 中查到完整参数编号。距离曲线只计当时已有解的地图，同时展示可行率。
-- 07–08 分别位于独立验证和消融批次。图使用 80 或 160 mm 版心、嵌入字体的 PDF 和 300 dpi PNG，来源见 `sources.json`。正式归档遵循 [结果发布约定](../../results/published/README.md)，不将短预算试跑作为正式结论。
+- 07、09、10 位于独立验证，08、11、12 位于消融。图使用 80 或 160 mm 版心、嵌入字体的 PDF 和 300 dpi PNG，来源见 `sources.json`。正式归档遵循 [结果发布约定](../../results/published/README.md)，不将短预算试跑作为正式结论。
