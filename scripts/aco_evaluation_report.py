@@ -10,6 +10,7 @@ import pandas as pd
 from scripts.aco_batches import SCALES, aco, atomic_json
 from vrptw.analysis.aco_plots import STYLE, export, panel
 from vrptw.analysis.aco_statistics import compare
+from vrptw.experiment.aco_trace import validate_traces
 
 LABEL = {"ib": "IB-ACO", "mmas": "MMAS", "fixed": "Fixed"}
 LINES = {
@@ -23,10 +24,13 @@ def records(paths, optima, ablation):
     table = []
     histories = {}
     for m, batch in paths.items():
+        rows = aco.lines(batch / "runs.jsonl")
+        points = aco.lines(batch / "traces.jsonl")
+        validate_traces(rows, points, {r["variant"]: 10 for r in rows})
         if ablation:
-            for pt in aco.lines(batch / "traces.jsonl"):
+            for pt in points:
                 histories.setdefault(pt["run_id"], {})[pt["iteration"]] = pt["objective_int"]
-        for row in aco.lines(batch / "runs.jsonl"):
+        for row in rows:
             md = row["metadata"]
             val = row["validation"]
             d = row["objective_int"]

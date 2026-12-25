@@ -14,6 +14,7 @@ from vrptw.analysis.aco_ranking import Row, cube, rank, select
 from vrptw.core.data_loader import sha256
 from vrptw.solvers.aco.config import ACOConfig
 
+from .aco_trace import validate_traces
 from .audit import validate_batch_dir
 from .runner import inputs, run_experiment_batch
 
@@ -195,16 +196,11 @@ def checked(batch: Path, expected: Row) -> list[Row]:
     ):
         raise ValueError(f"Batch fingerprint or route audit failed: {batch}")
     rows = lines(batch / "runs.jsonl")
-    last: dict[str, int] = {}
-    for point in lines(batch / "traces.jsonl"):
-        key = point["run_id"]
-        if key in last and point["objective_int"] >= last[key]:
-            raise ValueError("Non-improving ACO trace")
-        last[key] = point["objective_int"]
+    ants = {s["variant"]: s["params"]["num_ants"] for s in cfg["solvers"]}
+    validate_traces(rows, lines(batch / "traces.jsonl"), ants)
     for row in rows:
         if (
             row["algorithm"] != "aco"
-            or last.get(row["run_id"]) != row["objective_int"]
             or row["stop_reason"] not in ("TIME_LIMIT", "ITER_LIMIT")
             or row["budget_sec"] != cfg["time_budget_sec_by_scale"][str(row["scale"])]
             or cfg["execution"]["stochastic_seeds"].index(row["seed"]) != row["repeat_idx"]

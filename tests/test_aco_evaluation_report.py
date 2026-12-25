@@ -45,7 +45,7 @@ def synthetic_report(root):
                         routes=None if unsolved else [],
                         stop_reason="TIME_LIMIT" if cut or kind == "validation" else "ITER_LIMIT",
                         budget_sec=15,
-                        solve_time_sec=1.0 + i,
+                        solve_time_sec=15.01 if cut or kind == "validation" else 1.0 + i,
                         iterations=20 if cut else 200,
                         num_vehicles=None if unsolved else 4,
                         objective_int=d,
@@ -63,7 +63,24 @@ def synthetic_report(root):
                     )
                 )
                 if not unsolved:
-                    traces.append(dict(run_id=uid, iteration=1, objective_int=d))
+                    traces.extend(
+                        [
+                            dict(
+                                run_id=uid,
+                                iteration=1,
+                                objective_int=d + 1,
+                                elapsed_sec=0.01,
+                                event="first_feasible",
+                            ),
+                            dict(
+                                run_id=uid,
+                                iteration=1,
+                                objective_int=d,
+                                elapsed_sec=0.1,
+                                event="improvement",
+                            ),
+                        ]
+                    )
             for filename, items in (("runs", rows), ("traces", traces)):
                 (batch / f"{filename}.jsonl").write_text(
                     "".join(json.dumps(x) + "\n" for x in items)
