@@ -95,3 +95,47 @@ def test_constraints_and_failure_budget():
 def test_invalid(config):
     with pytest.raises(ValueError):
         ACOConfig(**config)
+
+
+@pytest.mark.parametrize("when", ["construct", "callback", "reinforce"])
+@pytest.mark.parametrize("finish", [1.0, 1.5])
+def test_clock_wins_even_on_final_iteration(monkeypatch, when, finish):
+    from vrptw.solvers.aco import aco_solver, construction
+
+    now = 0.0
+    events, updates = [], []
+    original = aco_solver.reinforce
+
+    def construct(*args):
+        nonlocal now
+        solution = construction.construct(*args)
+        if when == "construct":
+            now = finish
+        return solution
+
+    def callback(point):
+        nonlocal now
+        events.append(point)
+        if when == "callback":
+            now = finish
+
+    def update(*args):
+        nonlocal now
+        updates.append(True)
+        original(*args)
+        now = finish
+
+    for module in (aco_solver, construction):
+        monkeypatch.setattr(module, "perf_counter", lambda: now)
+    monkeypatch.setattr(aco_solver, "reinforce", update)
+    monkeypatch.setattr(aco_solver, "construct", construct)
+    config = {"num_ants": 1, "max_iterations": 1}
+    res = ACOSolver().solve(example(), 1, 42, config, callback)
+    assert res.stop_reason == StopReason.TIME_LIMIT and res.iterations == 0
+    assert res.metadata["attempts"] == 1 and res.solve_time_sec == finish
+    assert bool(updates) == (when == "reinforce")
+    if when == "construct":
+        assert not events and res.routes is None and res.metadata["interrupted"] == 1
+    else:
+        assert events[0].iteration == 1 and res.objective_int == 8
+        assert res.metadata["interrupted"] == 0
