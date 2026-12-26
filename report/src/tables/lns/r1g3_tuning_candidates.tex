@@ -1,6 +1,6 @@
 \begin{table}[!htbp]
 \centering
-\caption{R1G3 调参候选的距离、配对胜分与可行性}\label{tab:lns:tuning-candidates}
+\caption{R1G3 调参候选的距离、配对得分与可行性}\label{tab:lns:tuning-candidates}
 \small
 \begin{tabular}{@{}lrrrr@{}}
 \toprule
@@ -20,5 +20,5 @@
 \textbf{时空相关 + 30\%} & 62.03\% & 492.51 & 46.74\% & 150/150 \\
 \bottomrule
 \end{tabular}
-\reportnote{配对得分按可获得的总分归一化。平均总距离按逐次可行结果计算。当选率使用协议种子 50401，并列最高分的重抽轮次不计当选。}
+\reportnote{粗体标出正式保留的默认组合（交替移除 10\%）和得分最高的组合（时空相关移除 30\%）。后者当选率 46.74\% 低于 70\% 门槛。配对得分按可获得的总分归一化。当选率使用协议种子 50401，并列最高分的重抽轮次不计当选。}
 \end{table}

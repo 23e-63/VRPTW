@@ -57,7 +57,7 @@ def route(V, output):
     ax.set_aspect("equal")
     ax.set(xlim=(0, 60), ylim=(0, 70), xticks=[0, 20, 40, 60], yticks=[0, 20, 40, 60])
     ax.set_title("(a)  车辆行驶路线", loc="left")
-    tw.set_title("(b)  服务开始时间窗与实际开始时刻", loc="left")
+    tw.set_title("(b)  各客户的时间窗与服务开始时刻", loc="left")
     ids = []
     distance = 0
     for k, rt in enumerate(routes):
@@ -129,8 +129,8 @@ def route(V, output):
         xlim=(0, 185),
         xticks=[0, 40, 80, 120, 160],
         xlabel="时刻",
-        ylabel="客户编号",
     )
+    tw.set_ylabel("客户\n编号", rotation=0, labelpad=12, va="center")
     save(fig, "route", output)
 
 
@@ -139,8 +139,8 @@ def screening(T, output):
     effects = pd.read_csv(T / "figures/02_main_effects.csv")
     fig, (ax, bx) = plt.subplots(1, 2, figsize=(6.08, 2.5))
     fig.subplots_adjust(wspace=0.55)
-    ax.set_title("(a)  其他参数相同时的胜分差", loc="left")
-    bx.set_title("(b)  各策略对蒸发率的响应", loc="left")
+    ax.set_title("(a)  其他参数相同时的得分差", loc="left")
+    bx.set_title("(b)  不同蒸发率下的平均配对得分", loc="left")
     sub = effects[effects.level != effects.reference]
     if len(sub) != 7:
         raise ValueError("screening levels changed")
@@ -160,12 +160,12 @@ def screening(T, output):
             "ρ  0.3 − 0.1",
         ],
         ylim=(6.7, -0.65),
-        xlabel="胜分差及 95% 区间",
+        xlabel="得分差及 95% 区间",
     )
     for k, (name, ls) in enumerate([("mmas", "o-"), ("ib_aco", "s--"), ("gb_aco", "^:")]):
         s = df[df.strategy == name].groupby("evaporation_rate").score.mean()
         bx.plot(s.index, s, ls, c=COLORS[k], mfc="white", ms=4, label=name.split("_")[0].upper())
-    bx.set(xticks=[0.1, 0.2, 0.3], xlabel="蒸发率 ρ", ylabel="平均配对胜分", ylim=(0.3, 0.785))
+    bx.set(xticks=[0.1, 0.2, 0.3], xlabel="蒸发率 ρ", ylim=(0.3, 0.785))
     bx.legend(loc="upper center", ncol=3, handlelength=1.3, columnspacing=0.9, handletextpad=0.4)
     save(fig, "screening", output)
 
@@ -256,7 +256,7 @@ def finalists(T, output):
     scores = pd.read_csv(T / "stage_3/ranking.csv")
     fig, (ax, bx) = plt.subplots(1, 2, figsize=(6.08, 2.46))
     fig.subplots_adjust(wspace=0.4)
-    ax.set_title("(a)  决赛配对胜分", loc="left")
+    ax.set_title("(a)  决赛配对得分", loc="left")
     ax.axvline(0.5, ls=":", c=".55", lw=0.7)
     for j, r in enumerate(scores.itertuples()):
         ax.plot([r.score_low, r.score_high], [j, j], c=INK)
@@ -265,10 +265,10 @@ def finalists(T, output):
         yticks=range(5),
         yticklabels=[f"C{i}" for i in range(1, 6)],
         ylim=(4.6, -0.6),
-        xlabel="配对胜分及 95% 区间",
+        xlabel="配对得分及 95% 区间",
         xlim=(0, 1),
     )
-    bx.set_title("(b)  两个配置的历史最短距离", loc="left")
+    bx.set_title("(b)  历史最短距离的均值", loc="left")
     for k in [0, 3]:
         s = df[df.variant == scores.variant.iloc[k]]
         bx.plot(
@@ -280,7 +280,7 @@ def finalists(T, output):
             c=INK if k == 0 else ".4",
             label="C1  MMAS" if k == 0 else "C4  IB",
         )
-    bx.set(xscale="log", xlabel="运行时间（秒，对数刻度）", ylabel="平均距离")
+    bx.set(xscale="log", xlabel="运行时间（秒，对数刻度）")
     bx.set_xticks([0.5, 1, 2, 5, 10, 20, 60], ["0.5", "1", "2", "5", "10", "20", "60"])
     bx.minorticks_off()
     bx.legend(loc="upper right", ncol=2, columnspacing=0.7, handlelength=1.4)
@@ -290,8 +290,8 @@ def finalists(T, output):
 def validation(V, output):
     comp = pd.read_csv(V / "summary/comparison.csv")
     df = pd.read_csv(V / "summary/instance_summary.csv")
-    fig, (ax, bx) = plt.subplots(1, 2, figsize=(6.12, 2.55))
-    fig.subplots_adjust(wspace=0.46)
+    fig, (ax, bx) = plt.subplots(1, 2, figsize=(6.5, 2.55))
+    fig.subplots_adjust(wspace=0.3)
     ax.set_title("(a)  MMAS 相对 IB 的改善率", loc="left")
     ax.axvline(0, color=".35", ls="--", lw=0.7)
     for j, r in enumerate(comp.itertuples()):
@@ -299,13 +299,12 @@ def validation(V, output):
         ax.plot(r.gain_pct, j, "D" if j == 4 else "o", c=INK, ms=3.5)
     ax.set(
         yticks=range(5),
-        yticklabels=[*SIZES, "总体"],
+        yticklabels=[*(f"{n} 客户" for n in SIZES), "总体"],
         ylim=(4.55, -0.55),
         xlabel="改善率及 95% 区间（%）",
-        ylabel="客户数",
         xticks=[-20, -15, -10, -5, 0, 5],
     )
-    bx.set_title("(b)  与已证最优值的偏差", loc="left")
+    bx.set_title("(b)  相对已证最优值的距离超额（%）", loc="left")
     for j, name in enumerate(["ib", "mmas"]):
         data = [df[(df.variant == name) & (df.scale == n)].gap_pct for n in SIZES]
         bp = bx.boxplot(
@@ -321,7 +320,7 @@ def validation(V, output):
             x.set_facecolor("white" if j == 0 else ".65")
         bp["boxes"][0].set_label(name.upper())
     bx.legend(loc="upper left")
-    bx.set(xticks=range(4), xticklabels=SIZES, xlabel="客户数", ylabel="相对偏差（%）")
+    bx.set(xticks=range(4), xticklabels=SIZES, xlabel="客户数")
     save(fig, "validation", output)
 
 
@@ -330,7 +329,7 @@ def ablation(A, output):
     fig, axes = plt.subplots(2, 2, figsize=(6.12, 3.86))
     fig.subplots_adjust(hspace=0.50, wspace=0.34, bottom=0.2)
     for j, (n, ax) in enumerate(zip(SIZES, axes.flat, strict=True)):
-        ax.set_title(f"({'abcd'[j]})  {n} 个客户", loc="left")
+        ax.set_title(f"({'abcd'[j]})  {n} 客户组的平均距离", loc="left")
         for k, name in enumerate(["fixed", "ib", "mmas"]):
             s = df[(df.variant == name) & (df.scale == n)]
             ax.plot(
@@ -344,8 +343,6 @@ def ablation(A, output):
         ax.set(xticks=[1, 50, 100, 150, 200], xlim=(1, 200))
         if j >= 2:
             ax.set_xlabel("完整迭代轮数")
-        if j % 2 == 0:
-            ax.set_ylabel("平均距离")
     fig.legend(*axes[0, 0].get_legend_handles_labels(), loc="lower center", ncol=3)
     save(fig, "ablation", output)
 
@@ -359,6 +356,8 @@ def budget_comparison(V, A, output):
     matched = matches.merge(fixed, on=keys, validate="one_to_one")
     if len(matched) != 240 or not matched.groupby(keys[:2]).size().eq(3).all():
         raise ValueError("Expected three shared seed pairs on each of 80 instances")
+    if set(matches.seed) != {42, 43, 44} or not matched.groupby("scale").size().eq(60).all():
+        raise ValueError("Expected 20 cases with seeds 42, 43, 44 per scale")
     matched["attempt_gain"] = 100 * (matched.ib - matched.mmas) / matched.ib
     data = matched.groupby(keys[:2])[["attempt_gain", "mmas_gain_pct"]].mean()
     fig, axes = plt.subplots(2, 2, figsize=(6.15, 4.05), sharex=True, sharey="row")
@@ -368,14 +367,14 @@ def budget_comparison(V, A, output):
         d = data.loc[n].sort_index()
         ax.axhline(0, ls="--", lw=0.7, color=".38")
         ax.vlines(x, d.attempt_gain, d.mmas_gain_pct, lw=0.85, color=".60")
-        ax.plot(x, d.attempt_gain, "s", ms=3.1, mfc="white", mec=".35", label="固定 2,000 次构造")
-        ax.plot(x, d.mmas_gain_pct, "o", ms=3.1, color=INK, label="固定时间")
-        ax.set_title(f"({'abcd'[j]})  {n} 个客户", loc="left")
+        ax.plot(
+            x, d.attempt_gain, "s", ms=3.1, mfc="white", mec=".35", label="固定 2 000 次构造尝试"
+        )
+        ax.plot(x, d.mmas_gain_pct, "o", ms=3.1, color=INK, label="按规模限时")
+        ax.set_title(f"({'abcd'[j]})  {n} 客户组的改善率（%）", loc="left")
         ax.set(xlim=(0, 21), xticks=[1, 5, 10, 15, 20])
-        if j % 2 == 0:
-            ax.set_ylabel("改善率（%）")
         if j >= 2:
-            ax.set_xlabel("实例序号")
+            ax.set_xlabel("算例序号")
     fig.legend(*axes[0, 0].get_legend_handles_labels(), loc="lower center", ncol=2)
     save(fig, "budgets", output)
 
@@ -403,7 +402,7 @@ def render_paper(tuning=T, validation_root=V, ablation_root=A, output=OUT):
             "font.family": ["DejaVu Sans", font],
             "font.size": 8.6,
             "axes.titlesize": 9.2,
-            "axes.titlepad": 8,
+            "axes.titlepad": 6,
             "axes.linewidth": 0.6,
             "axes.spines.top": False,
             "axes.spines.right": False,

@@ -5,14 +5,13 @@
 \subfilepreviewheader{蚁群算法}{@Hub-LTXdev}
 \section{蚁群算法}\label{sec:aco}
 
-\subsection{算法原理}\label{sec:aco:principle}
+\subsection{路线构造与反馈}\label{sec:aco:principle}
+蚁群算法（ACO）通过多次构造完整方案来评价一连串选点决策。
+Goss 等观察到阿根廷蚁在信息素反馈下逐渐偏向较短分支\cite{acoGoss1989}，Ant System 将这种反馈用于组合优化\cite{acoDorigo1996}。
+邓丽娟、张纪会\cite{deng2020} 针对总成本和客户满意度两个目标，将蚁群算法与变邻域搜索结合，并自适应调整蒸发率。
+本文只最小化总距离，各配置的蒸发率在运行中固定。两项研究只作方法对照。
 
-若车辆驶向最近的客户后还须等待开窗，其他客户可能在等待期间关窗。蚁群算法
-（Ant Colony Optimization，ACO）让多只人工蚂蚁分别构造完整路线，用方案的总距离评价一系列选点决策。
-Goss 等观察到阿根廷蚁通过信息素反馈逐渐偏向较短分支\cite{acoGoss1989}。
-早期蚁群算法 Ant System 将这类反馈用于组合优化\cite{acoDorigo1996}。
-本文比较三种强化策略，检验按本轮或历史最短方案强化、限制信息素范围等不同配置在各规模的表现。
-
+本文固定候选筛选与选点规则，考察不同的轮间反馈如何影响路线质量。
 如图~\ref{fig:aco:flow} 所示，每轮 10 只蚂蚁共用一张有向弧信息素表，初始值均为 1。
 每只蚂蚁从仓库出发，在满足载重、时间窗和回仓条件的客户中抽取下一站。无法继续时回仓，
 若仍有客户则另开路线。车数用尽或新车也无法服务剩余客户时，本次构造失败，仍计一次尝试。
@@ -22,34 +21,15 @@ Goss 等观察到阿根廷蚁通过信息素反馈逐渐偏向较短分支\cite{
 
 \begin{figure}[htbp]
   \centering
-  \includegraphics[width=.84\linewidth]{aco/flow.pdf}
+  \includegraphics[width=.73\linewidth]{aco/flow.pdf}
   \caption{蚂蚁构造路线与轮间信息素更新。虚线表示轮内超时。}
   \label{fig:aco:flow}
 \end{figure}
 
 \subsection{算法设计与实现}\label{sec:aco:design}
-\subsubsection{解的编码与目标函数}
-记 $K$ 为车数上限，非空路线数为 $k\le K$。方案 $S=(R_1,\ldots,R_k)$ 中，
-路线 $R_a$ 按访问顺序存储 $m_a$ 个客户，每位客户在方案中恰好出现一次。
-补上仓库端点 $v^a_0=v^a_{m_a+1}=0$，按逐弧取整的欧氏距离 $d_{ij}$ 计算目标
-\begin{equation}
-  \min D(S)=\sum_{a=1}^{k}\sum_{h=0}^{m_a} d_{v^a_h,v^a_{h+1}}.
-  \label{eq:aco:cost}
-\end{equation}
-等待和服务占用时间，不计入距离。车数只受上限约束，同距时不按车数排序。
-
-在实例 \texttt{R1G3TEST010001A01} 上，本轮最优强化（Iteration Best，IB）按种子 42 得到
-表~\ref{tab:aco:routes} 的三条路线。总距离 $114+83+72=269$，恰好命中整数路线搜索已证最优值。
-\begin{table}[htbp]
-  \centering\small
-  \caption{示例解的路线、载重与回仓时刻}\label{tab:aco:routes}
-  \begin{tabular*}{.93\linewidth}{@{\extracolsep{\fill}}clrrr@{}}
-    \toprule 车辆 & 含仓库的访问顺序 & 载重 & 距离 & 回仓时刻\\\midrule
-    1 & $0\to7\to8\to6\to0$ &44&114&170\\
-    2 & $0\to10\to4\to3\to2\to0$ &66&83&161\\
-    3 & $0\to9\to1\to5\to0$ &51&72&132\\\bottomrule
-  \end{tabular*}
-\end{table}
+\subsubsection{时间窗与路线代价}
+10 客户组第 1 例中，本轮最优强化（IB）在种子 42 下得到三条路线，
+载重依次为 44、66、51，回仓时刻为 170、161、132。总距离 $114+83+72=269$，命中 IR 已证最优值。
 
 \begin{figure}[htbp]
   \centering\includegraphics[width=.87\linewidth]{aco/route.pdf}
@@ -62,12 +42,12 @@ Goss 等观察到阿根廷蚁通过信息素反馈逐渐偏向较短分支\cite{
 到达客户 2 时恰逢时间窗 $[61,121]$ 的右端点，仍可开始服务。
 
 \subsubsection{可行候选集与概率转移}
-设车辆离开节点 $i$ 的时刻为 $t_i+s_i$，已服务的需求量为 $q$，待服务客户集为 $U$。
+设车辆离开节点 $i$ 的时刻为 $t_i+s_i$，已服务的需求量为 $q$，待服务客户集为 $V_{\rm rem}$。
 新车从 $t_0=a_0$、$s_0=0$、$q=0$ 开始。弧 $(i,j)$ 的行驶时间为 $\tau_{ij}=d_{ij}$，
 故客户 $j$ 的最早服务开始时刻为 $t_j=\max\{a_j,t_i+s_i+\tau_{ij}\}$。
 程序只保留服务后仍可直接回仓的客户，候选集为
 \begin{equation}
- \mathcal F=\{j\in U\mid q+q_j\leq Q,\ t_j\leq b_j,\ t_j+s_j+\tau_{j0}\leq b_0\}.
+ \mathcal F=\{j\in V_{\rm rem}\mid q+q_j\leq Q,\ t_j\leq b_j,\ t_j+s_j+\tau_{j0}\leq b_0\}.
  \label{eq:aco:feasible}
 \end{equation}
 这一步检查当前路线，尚不能保证剩余车辆足以服务其余客户。
@@ -79,166 +59,85 @@ Goss 等观察到阿根廷蚁通过信息素反馈逐渐偏向较短分支\cite{
 \end{equation}
 $\alpha$、$\beta$、$\gamma$ 分别控制信息素、距离和时间窗紧迫度的权重。
 独立验证的两组配置均取 $\gamma=0$，时间窗只参与式~\eqref{eq:aco:feasible} 的可行性筛选。
-选中 $j$ 后，从 $U$ 中删去该客户，更新累计需求量和离开时刻。
+选中 $j$ 后，从 $V_{\rm rem}$ 中删去该客户，更新累计需求量和离开时刻。
 
 \subsubsection{三种信息素更新策略}
-记第 $r$ 轮最短可行方案为 $S_r$，截至该轮的历史最短方案为 $S_r^*$。首次找到可行方案前跳过更新。
-设强化方案为 $B$，$A(B)$ 为其有向弧集，含出仓与回仓弧。每轮先按比例 $\rho$ 蒸发，
-再按方案距离的倒数强化经过的弧。用示性函数表示这一更新，
+记第 $h$ 轮最短可行方案为 $S_h$，截至该轮的历史最短方案为 $S_h^*$。首次找到可行方案前跳过更新。
+设强化方案为 $S^+$，$A(S^+)$ 为其有向弧集，含出仓与回仓弧。每轮先按比例 $\rho$ 蒸发，
+再按方案距离的倒数强化经过的弧。更新式为
 \begin{equation}
  \widetilde{\phi}_{ij}=(1-\rho)\phi_{ij}
- +\frac{\mathbf{1}\{(i,j)\in A(B)\}}{\max\{1,D(B)\}}.
+ +\frac{\mathbf{1}\{(i,j)\in A(S^+)\}}{\max\{1,D(S^+)\}}.
  \label{eq:aco:deposit}
 \end{equation}
 
-\noindent\textbf{本轮最优强化（IB）}\quad
-取 $B=S_r$。即使本轮方案长于历史最短方案，其经过的弧仍获强化。
-若先前已有可行解而本轮构造全部失败，则只执行蒸发。
+\textbf{本轮最优强化（IB）}取 $S^+=S_h$。若先前已有可行解而本轮全部失败，则只蒸发。
+\textbf{历史最优强化（GB）}取 $S^+=S_h^*$，可能连续多轮强化同一组弧。
+两者均设数值下限，取 $\phi_{ij}\leftarrow\max\{10^{-12},\widetilde{\phi}_{ij}\}$。
 
-\medskip
-\noindent\textbf{历史最优强化（Global Best，GB）}\quad
-取 $B=S_r^*$。若历史记录未被刷新，连续多轮都可能强化同一组弧。
-IB 和 GB 均设数值下限，取 $\phi_{ij}\leftarrow\max\{10^{-12},\widetilde{\phi}_{ij}\}$。
-
-\medskip
-\noindent\textbf{最大最小蚁群系统（MAX--MIN Ant System，MMAS）}\quad
-该方法为信息素设置上下界\cite{acoStuetzle2000}。为说明上界的取值，假设历史最短距离固定为 $D^*>0$，
-某弧每轮均获强化。暂不截断，记该弧第 $r$ 轮后的信息素为 $\phi^{(r)}$。由式~\eqref{eq:aco:deposit} 得
+\textbf{最大最小蚁群系统（MMAS）}限制信息素范围\cite{acoStuetzle2000}。
+本文取 $S^+=S_h^*$，按当轮历史最短距离更新上限 $H_h$，下限设为其 5\%。
 \begin{equation}
- \phi^{(r+1)}=(1-\rho)\phi^{(r)}+\frac{1}{D^*},
- \qquad \lim_{r\to\infty}\phi^{(r)}=\frac{1}{\rho D^*}\quad(0<\rho<1).
- \label{eq:aco:1}
-\end{equation}
-本文取 $B=S_r^*$，按当轮历史最短距离更新上限 $H_r$，下限设为其 5\%。
-\begin{equation}
- H_r=\frac{1}{\rho\max\{1,D(S_r^*)\}},\qquad
- \phi_{ij}\leftarrow\min\{H_r,\max\{0.05H_r,\widetilde{\phi}_{ij}\}\}.
+ H_h=\frac{1}{\rho\max\{1,D(S_h^*)\}},\qquad
+ \phi_{ij}\leftarrow\min\{H_h,\max\{0.05H_h,\widetilde{\phi}_{ij}\}\}.
  \label{eq:aco:bound}
 \end{equation}
-首次有界更新前先将全部信息素置为 $H_r$，再执行蒸发、强化与截断。
+首次有界更新前先将全部信息素置为 $H_h$，再执行蒸发、强化与截断。
 截断后任意两弧的信息素之比至多为 20。该界只约束信息素，选点概率还取决于候选集与距离。
 
-\medskip
-\noindent\textbf{计算代价}\quad
-一次选点扫描未服务客户。每只蚂蚁至多成功选点 $n$ 次，另作至多 $n$ 次回仓前检查。
-每轮 $m$ 只蚂蚁的构造时间上界为 $O(mn^2)$，逐弧更新为 $O(n^2)$。
-不计改进轨迹，距离矩阵与信息素表占用 $O(n^2)$ 空间。
+每次选点扫描尚未服务的客户。每轮蚂蚁数固定时，构造与逐弧更新的时间上界均为 $O(n^2)$。
 
-\subsection{参数调优实验}\label{sec:aco:tune}
-\subsubsection{实验设计与参数空间}
-本实验使用 50 个 R1G3 调参实例，每例含 25 位客户。先从 72 组配置中选出 12 组进入复筛，
-再保留 5 组参加决赛，最终冻结 1 组用于独立验证。各阶段逐步延长求解时间，
-始终使用同一批实例。另行生成的 80 个测试实例不参与筛选。
+\subsection{在 25 客户组选择配置}\label{sec:aco:tune}
+在 50 个调参算例上，分别对 IB、GB 和 MMAS 穷举
+$\alpha\in\{1,1.5\}$、$\beta\in\{2,4\}$、$\gamma\in\{0,1\}$ 和 $\rho\in\{0.1,0.2,0.3\}$，
+共 72 组。基线 IB 取 $(\alpha,\beta,\gamma,\rho)=(1,2,0,0.2)$。
+表~\ref{tab:aco:race} 的三个阶段使用相同的算例。每次求解都重新初始化路线和信息素。
 
-\medskip
-\noindent\textbf{候选配置}\quad
-每轮使用 10 只蚂蚁，初始信息素为 1。对 IB、GB 和 MMAS 分别穷举信息素指数 $\alpha$、距离指数 $\beta$、时间窗指数 $\gamma$ 与蒸发率 $\rho$ 的组合。
-\[
- \alpha\in\{1,1.5\},\quad \beta\in\{2,4\},\quad
- \gamma\in\{0,1\},\quad \rho\in\{0.1,0.2,0.3\}.
-\]
-每种策略有 $2\times2\times2\times3=24$ 组配置，三种策略共 72 组。原始 IB 基线取
-$(\alpha,\beta,\gamma,\rho)=(1,2,0,0.2)$，已计入其中。MMAS 的信息素下限固定为动态上限的 5\%。
-
-\subsubsection{实例与随机种子}
-三个阶段均按实例和种子配对。晋级只保留参数，每次求解重新初始化信息素和路线。
-表~\ref{tab:aco:race} 列出各阶段的单次时限和样本量。
-
-\begin{table}[!ht]
+\begin{table}[!htbp]
 \centering\small
-\caption{调参阶段的候选数与求解次数。每个阶段使用相同的 50 张调参图。}
+\caption{调参阶段的候选数与求解次数。每个阶段使用相同的 50 个调参算例。}
 \label{tab:aco:race}
 \begin{tabular*}{.99\linewidth}{@{\extracolsep{\fill}}llrcrrr@{}}
-\toprule 阶段 & 实例序号 & 配置数 & 求解种子 & 单次时限（秒） & 每例次数 & 总次数\\\midrule
+\toprule 阶段 & 算例序号 & 配置数 & 求解种子 & 单次时限（秒） & 每例次数 & 总次数\\\midrule
 初筛 &001--050&72&142、143&1.5&144&7\,200\\
 复筛 &001--050&12&142、143&10&24&1\,200\\
 决赛 &001--050&5&142、143、144&60&15&750\\\bottomrule
 \end{tabular*}
 \end{table}
 
-三阶段共完成 $7\,200+1\,200+750=9\,150$ 次求解，均得到可行解。
-种子 7301 用于排列实例和图内各配置，50401 用于重抽样。制样种子见 \texttt{data/seeds/tune.json}。
+三阶段最终纳入 9\,150 次求解，均得到可行解。调参时若单次耗时超过预算的两倍，
+则按原条件整批补测同一阶段同一算例的全部配置与种子。共替换 13 批、849 条记录，原批次不重复计入。
 
-\subsubsection{评价指标与排名晋级规则}
-设某阶段有 $N$ 个实例、$R$ 个求解种子和 $M$ 组配置。记 $D_{is}^{c}$ 为配置 $c$ 在实例 $i$、种子 $s$ 下找到的最短可行距离。各实例的距离尺度不同，排名以同一实例、同一种子下的比较为基础。
+\subsubsection{配对得分与入选规则}
+在同一算例、同一种子下，配置 $c$ 与其余配置逐一配对。仅一方找到可行解则该方胜，
+双方均可行则距离短者胜，同距或双方均未找到可行解记平。胜、平、负分别计 1、0.5、0 分。
+配对得分为所得分数除以配对数。初筛、复筛、决赛每个配置分别有 7\,100、1\,100、600 对。
+各阶段的对手不同，得分只用于阶段内排名。
 
-\medskip
-\noindent\textbf{可行率与配对胜分}\quad
-可行率为获得可行解的次数占 $NR$ 次求解的比例。配置 $c$ 与 $k$ 配对时，距离较短者得 1 分，较长者得 0 分，平局各得 0.5 分。仅一方可行则该方胜，均不可行则记平。记单对得分为 $w_{is}(c,k)$，配对胜分为
-\begin{equation}
- W_c=\frac{1}{NR(M-1)}\sum_{i=1}^{N}\sum_{s=1}^{R}\sum_{k\ne c}w_{is}(c,k).
- \label{eq:aco:win}
-\end{equation}
-初筛时，每组与其余 71 组逐一配对，共 $50\times2\times71=7\,100$ 对。复筛每组有 $50\times2\times11=1\,100$ 对，决赛为 $50\times3\times4=600$ 对。对手随阶段变化，胜分只在同一阶段内用于排名。
-
-\medskip
-\noindent\textbf{相对偏差与稳定性}\quad
-$\bar D_{ic}$ 和 $\sigma_{ic}$ 为配置 $c$ 在实例 $i$ 上跨种子的距离均值和样本标准差。$D_i^{\min}$ 为本阶段所有配置和种子在该实例上观测到的最短距离。相对百分比偏差（relative percentage deviation，RPD）和变异系数（coefficient of variation，CV）均先逐实例计算，再等权平均。
+记算例 $i$ 上配置 $c$ 的跨种子距离均值和样本标准差为 $\bar D_{ic}$、$\sigma_{ic}$，
+本阶段所有配置和种子在该例的最短距离为 $D_i^{\min}$，算例数为 $N$。
+相对百分比偏差（relative percentage deviation，RPD）和变异系数（coefficient of variation，CV）分别为
 \begin{equation}
  \mathrm{RPD}_c=\frac{1}{N}\sum_{i=1}^{N}\frac{\bar D_{ic}-D_i^{\min}}{D_i^{\min}}\times100\%,\qquad
  \mathrm{CV}_c=\frac{1}{N}\sum_{i=1}^{N}\frac{\sigma_{ic}}{\bar D_{ic}}\times100\%.
  \label{eq:aco:rpd}
 \end{equation}
-RPD 越低，距离越接近本阶段观测到的最好值。CV 越低，跨种子的相对波动越小。例如，在决赛实例 001 上，按种子 142、143、144 排列，获选 MMAS 的距离为 $(487,483,481)$，基线为 $(534,488,523)$。MMAS 三对全胜，均值为 483.67，样本标准差为 3.06。以 481 为参照，该例 RPD 为 0.55\%，CV 为 0.63\%。
+得分并列时依次优先选择可行率高、RPD 低、CV 低的配置，仍相同则基线优先，其余按标识符排序。
+初筛每种策略保留 4 组（含 IB 基线）。复筛保留基线和各策略第一名，去重后按总排名补足 5 组。
+决赛以算例为单位作自助重抽样\cite{efron1979}，每次有放回抽取 50 例，保留全部配置与种子，重复 10\,000 次。
+新配置须在决赛中排名第一、可行率不低于基线且重抽当选率至少为 70\%，否则仍采用基线。
 
-\medskip
-\noindent\textbf{改善率与辅助指标}\quad
-设 $B$ 为原始 IB 基线，$\mathcal P_c$ 为配置 $c$ 与基线均可行的实例与种子组合。配对改善率为
-\begin{equation}
- I_c=\frac{1}{|\mathcal P_c|}\sum_{(i,s)\in\mathcal P_c}\frac{D_{is}^{B}-D_{is}^{c}}{D_{is}^{B}}\times100\%.
- \label{eq:aco:tunegain}
-\end{equation}
-正值表示距离缩短。例如，实例 001 在种子 142 下的改善率为 $(534-487)/534\approx8.80\%$。收敛曲线取各时点历史最短距离的均值。初筛时，固定其他参数，计算某一因素两个水平的胜分差，再对所有组合取平均。改善率、平均距离与平均胜分差均不参与排名。
+\subsubsection{决赛与参数冻结}
+表~\ref{tab:aco:final} 中五组均取 $\beta=2,\gamma=0$，各运行 150 次。
+配置名后缀为初筛时的策略内名次。改善率按式~\eqref{eq:aco:gain} 计算，以 C4 为对照。
 
-\medskip
-\noindent\textbf{排名与晋级}\quad
-按胜分降序排名。并列时依次优先选择可行率高、RPD 低、CV 低的配置，仍相同则基线优先，其余按配置标识符的字典序排列。初筛每种策略各留 4 组，IB 名额包含基线。复筛保留基线和各策略第一名，去重后按总排名补足 5 组。
-
-\medskip
-\noindent\textbf{区间估计与冻结}\quad
-以整图为单位进行自助重抽样（bootstrap）。每次有放回抽取 50 个完整实例，保留全部配置与种子，重复 $10\,000$ 次。以第 2.5 和 97.5 百分位数为 95\% 置信区间，当选频率为某配置在决赛重抽样中排名第一的次数占比。只有新配置在决赛排名第一、可行率不低于基线且当选频率至少为 70\% 时才选用，否则沿用基线。
-
-\clearpage
-\begingroup
-\ctexset{paragraph={runin=false,beforeskip=6pt,afterskip=5pt}}
-\edef\acoPrevDepth{\number\value{secnumdepth}}
-\setcounter{secnumdepth}{4}
-\subsubsection{筛选结果}
-\paragraph{初筛与复筛}
-初筛给三种更新策略各保留 4 个名额。入选的 12 组中，9 组取 $\rho=0.1$，10 组取 $\beta=2$，
-10 组取 $\gamma=0$。图~\ref{fig:aco:screen} 中，$\alpha$ 从 1 增至 1.5 时平均胜分下降 0.0233，
-但 MMAS 组内前两名均取 $\alpha=1.5$。因此按完整配置的排名晋级，单个参数的平均效应只作描述。
-
-\begin{figure}[!ht]
-\centering\includegraphics[width=.84\linewidth]{aco/screening.pdf}
-\caption{全部 72 组配置的初筛结果。左图为胜分差及 95\% 区间，右图各点汇总 8 组配置。}
-\label{fig:aco:screen}
-\end{figure}
-
-图~\ref{fig:aco:progression} 以初筛的策略内名次给配置编号。复筛先保留原始基线 IB-3 和
-各策略的第一名 MMAS-2、IB-1、GB-1。四组互不重复，最后一个名额按总排名给 MMAS-3。
-复筛第 3、4 名也属于 MMAS，未能晋级。保留基线和各策略代表使决赛仍能比较三种强化规则。
-
-\begin{figure}[!ht]
-\centering\includegraphics[width=.94\linewidth]{aco/progression.pdf}
-\caption{配置在三个阶段的去向。初筛只列晋级者，数字为当阶段总名次。实线连接决赛配置，虚线表示复筛后淘汰，粗线标出最终获选配置。}
-\label{fig:aco:progression}
-\end{figure}
-
-图~\ref{fig:aco:progression} 中，初筛第一名 MMAS-1 在复筛排第 4。MMAS-3 的总名次则依次为第 4、第 2 和第 1。
-各阶段的时限、对手和 RPD 参考值均有变化，故不能将名次变化单独归因于延长时限。
-
-\clearpage
-\paragraph{决赛阶段}
-决赛增加种子 144，单次限时 60 秒。五组均取 $\beta=2,\gamma=0$，每组运行 150 次，共 750 次。表~\ref{tab:aco:final} 按决赛名次将五组配置依次记为 C1 至 C5。
-
-\begin{table}[!ht]
+\begin{table}[!htbp]
 \centering\small
-\caption{决赛按胜分排序。改善率以 C4 为基线，当选频率为重抽样中居首的比例。}
+\caption{决赛按得分排序。改善率以 C4 为基线，当选率为重抽样中居首的比例。}
 \label{tab:aco:final}
 \setlength{\tabcolsep}{3pt}
 \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}clrrrrrrr@{}}
-\toprule 编号 & 配置 & $\alpha$ & $\rho$ & 胜分 & RPD（\%） & CV（\%） & 改善率（\%） & 当选频率（\%）\\\midrule
+\toprule 编号 & 配置 & $\alpha$ & $\rho$ & 得分 & RPD（\%） & CV（\%） & 改善率（\%） & 当选率（\%）\\\midrule
 C1 & MMAS-3 &1.0&0.1&\textbf{0.8225}&1.12&0.87&$+3.74$&99.14\\
 C2 & MMAS-2 &1.5&0.2&0.7600&1.54&1.31&$+3.35$&0.86\\
 C3 & IB-1 &1.0&0.1&0.4200&3.79&1.50&$+1.22$&0\\
@@ -247,135 +146,48 @@ C5 & GB-1 &1.0&0.1&0.2283&5.73&2.78&$-0.63$&0\\\bottomrule
 \end{tabular*}
 \end{table}
 
-\noindent\textbf{决赛胜分}\quad
-表~\ref{tab:aco:final} 中，C1 对其余四组取得 473 胜、41 平、86 负，
-胜分为 $(473+41/2)/600=0.8225$。单独对基线 C4，C1 取得 138 胜、2 平、10 负。
-按式~\eqref{eq:aco:tunegain} 计算，平均改善率为 3.74\%。
-对排名第二的 C2，C1 取得 74 胜、27 平、49 负。
+C1 对四组对手取得 473 胜、41 平、86 负，得分为 $(473+41/2)/600=0.8225$。
+对基线 C4，C1 取得 138 胜、2 平、10 负，平均改善率为 3.74\%。
+在 10\,000 次重抽中，C1 有 9\,914 次居首，可行率与基线同为 100\%，故冻结 C1 用于独立验证。
 
-\begin{figure}[!ht]
+\begin{figure}[!htbp]
 \centering\includegraphics[width=.82\linewidth]{aco/finalists.pdf}
-\caption{决赛胜分及 95\% 置信区间（左）与平均历史最短距离随时间的变化（右，对数时间轴）。}
+\caption{决赛得分及 95\% 重抽区间（左）与平均历史最短距离随时间的变化（右，对数时间轴）。}
 \label{fig:aco:final}
 \end{figure}
 
-图~\ref{fig:aco:final} 中，0.5 秒时 C1 的平均距离为 536.27，长于 C4 的 531.52。到 60 秒时，C1 的平均距离为 502.06，短于 C4 的 521.85。
+图~\ref{fig:aco:final} 显示，0.5 秒时 C1 的平均距离为 536.27，长于 C4 的 531.52。到 60 秒时，C1 的平均距离为 502.06，短于 C4 的 521.85。
 
-\medskip
-\noindent\textbf{冻结依据}\quad
-在 10\,000 次重抽样中，
-C1 有 9\,914 次居首，C2 有 86 次居首。C1 当选频率 99.14\% 超过 70\% 门槛，可行率与基线同为 100\%，故冻结 C1（表~\ref{tab:aco:lock}）。当选频率仅衡量调参集上的排名稳定性。
+\subsection{独立验证与跨规模表现}\label{sec:aco:validation}
+\subsubsection{配对设计与评价量}
+将调参选出的 C1（MMAS，$\rho=0.1$）与 C4（IB，$\rho=0.2$）用于四个规模组，不再调参。
+两者均取 $(\alpha,\beta,\gamma)=(1,2,0)$，每轮 10 只蚂蚁。每组 20 例，每例按种子 42、43、44 各运行一次，
+同一算例和种子的两次结果组成一对。每组 120 次求解形成 60 对，四组合计 480 次求解、240 对。
+验证与消融在同一台 Intel Core i9-14900HX 计算机上用 Python 3.12.10 单线程串行执行，绑定同一性能核。
+验证的单次时限依次为 30、60、120 和 300 秒。
 
-\begin{table}[!ht]
-\centering\small
-\caption{独立验证前冻结的参数与原始基线。两组初始信息素均为 1。}\label{tab:aco:lock}
-\begin{tabular*}{.97\linewidth}{@{\extracolsep{\fill}}llccccccl@{}}
-\toprule 配置 & 强化对象 & 蚂蚁数 & $\alpha$ & $\beta$ & $\gamma$ & $\rho$ & 信息素范围 & 用途\\\midrule
-C1（MMAS）&历史最优&10&1&2&0&0.1&$[0.05H_r,H_r]$&待验证\\
-C4（IB）&本轮最优&10&1&2&0&0.2&仅数值下限&基线\\\bottomrule
-\end{tabular*}
-\end{table}
-
-\clearpage
-\subsection{独立验证实验}\label{sec:aco:validation}
-\subsubsection{实验设计}
-独立验证考察两个问题。首先，MMAS 在 25 客户调参集上当选后，能否在相同规模的新实例上继续优于 IB。其次，直接将该配置用于 10、50 和 100 客户实例时，原有优势能否保留。
-
-\medskip
-\noindent\textbf{对照与预算}\quad
-采用表~\ref{tab:aco:lock} 中的两组配置。两组每轮均用 10 只蚂蚁，取 $(\alpha,\beta,\gamma)=(1,2,0)$。IB 强化本轮最优，$\rho=0.2$。MMAS 强化历史最优并限制信息素范围，$\rho=0.1$。参数在读取测试结果前冻结。两组在同一规模下使用相同的墙钟时限，保留每次独立求解的结果。精确算法给出的最优值仅用于事后评价。
-
-\medskip
-\noindent\textbf{运行环境}\quad
-验证与消融均在同一台 Intel Core i9-14900HX 计算机上使用 Python 3.12.10 单线程串行执行，绑定同一性能核，以种子 7301 安排运行顺序。独立验证的单次求解时限按规模依次为 30、60、120 和 300 秒。每档包含 20 个实例、2 组配置与 3 个种子共 120 次运行，故各档累计预算上限分别为 1、2、4 和 10 小时，合计 17 小时。该上限按单次时限与运行次数相乘，实际求解用时另据日志统计。
-
-\subsubsection{实例与随机种子的对照}
-测试集分为四个规模，每个规模独立抽取 20 个实例，序号均为 001 至 020。相同序号在不同规模下代表不同实例。例如，表~\ref{tab:aco:testdesign} 上半部分列出的四个 001 使用不同的制样种子，不能按序号跨规模配对。
-
-\begin{table}[!ht]
-\centering\small
-\caption{独立验证的实例与种子对照。上表节选各规模首例的制样种子前 10 位，下表列出同规模全部实例共用的求解种子与时限。}
-\label{tab:aco:testdesign}
-\begin{tabular*}{.99\linewidth}{@{\extracolsep{\fill}}lccc@{}}
-\toprule 实例编号（节选） & 位置 \texttt{xy} & 需求 \texttt{demand} & 开窗 \texttt{windows}\\\midrule
-\texttt{R1G3TEST010001A01} & \texttt{632a55aa57} & \texttt{1fa49476fb} & \texttt{d375fd3123}\\
-\texttt{R1G3TEST025001A01} & \texttt{681972fcd0} & \texttt{33a22cbf53} & \texttt{5a08d9eec7}\\
-\texttt{R1G3TEST050001A01} & \texttt{28d3bdc73a} & \texttt{c4d6a73580} & \texttt{e634bdd1c7}\\
-\texttt{R1G3TEST100001A01} & \texttt{787c2d6dfa} & \texttt{748a4a3d53} & \texttt{373c9e317b}\\\bottomrule
-\end{tabular*}
-
-\medskip
-\begin{tabular*}{.99\linewidth}{@{\extracolsep{\fill}}rlrcrrr@{}}
-\toprule 客户数 & 序号 & 实例数 & 求解种子 & 单次时限（秒） & 求解次数 & 配对数\\\midrule
-10 &001--020&20&42、43、44&30&120&60\\
-25 &001--020&20&42、43、44&60&120&60\\
-50 &001--020&20&42、43、44&120&120&60\\
-100 &001--020&20&42、43、44&300&120&60\\\bottomrule
-\end{tabular*}
-\end{table}
-
-全部制样种子见 \texttt{data/seeds/test.json}。测试集的 240 个制样种子与调参集的 150 个制样种子无重复，求解种子也与调参阶段分开。
-
-每个实例上，IB 和 MMAS 分别以 42、43、44 各运行一次，产生 6 条记录，按种子组成 3 对。80 个实例共完成 $80\times2\times3=480$ 次求解，得到 240 对结果。同一实例的三对记录共享客户数据，因此区间估计以实例为抽样单位。
-
-\clearpage
-\subsubsection{评价指标}
-\noindent\textbf{可行率、胜平负与配对胜分}\quad
-可行率为得到可行解的求解次数占比。以 MMAS 为待评组、IB 为基线，沿用式~\eqref{eq:aco:win} 的单对计分规则。若胜、平、负次数分别为 $n_w,n_t,n_l$，则
-\begin{equation}
- W=\frac{n_w+0.5n_t}{n_w+n_t+n_l}.
+对算例 $i$ 和种子 $s$，记对照与待评配置的距离为 $D_{is}^{\rm ref}$ 和 $D_{is}^{c}$，最优值为 $O_i$。
+配对改善率 $I$ 和距离超额 $E$ 的单位均为 \%。
+\begin{equation}\label{eq:aco:gain}
+ I_{is}=100\frac{D_{is}^{\rm ref}-D_{is}^{c}}{D_{is}^{\rm ref}},\qquad
+ E_{is}^{c}=100\frac{D_{is}^{c}-O_i}{O_i}.
 \end{equation}
-$W>0.5$ 表示胜多于负。胜分只计胜负方向，距离改善率进一步衡量差异幅度。
+$I$ 仅在双方可行时计算，正值表示待评配置距离较短。验证阶段以 IB 为对照。
+$E=0$ 表示命中已证最优值，证明来自 IR。调参使用的 RPD 则以本阶段观测到的最短距离为参照。
+例如，25 客户组第 1 例的 $O_i=523$，MMAS 三次均得到 528，CV 为零，距离超额仍为 0.96\%。
+同例 IB 三次距离为 528、538、542，故 MMAS 得分为 $2.5/3$，三次配对改善率均值为 1.48\%。
 
-\medskip
-\noindent\textbf{配对改善率与最优性偏差}\quad
-记实例 $i$、种子 $s$ 下基线与待评配置的距离为 $D_{is}^{B}$ 和 $D_{is}^{C}$，
-由整数路线搜索证明的最优距离为 $O_i$。定义配对改善率 $I$ 和最优性偏差 $G$ 为
-\begin{equation}
- I_{is}=100\frac{D_{is}^{B}-D_{is}^{C}}{D_{is}^{B}},\qquad
- G_{is}^{C}=100\frac{D_{is}^{C}-O_i}{O_i}.
- \label{eq:aco:gain}
-\end{equation}
-两者均以百分数表示。$I_{is}$ 是式~\eqref{eq:aco:tunegain} 中单个配对的改善率，验证阶段的基线为 IB。$I$ 仅对双方可行的配对计算，正值表示待评配置距离更短。
-$G$ 越小表示越接近最优值，$G=0$ 表示命中最优值。
-命中数按求解次数统计。同距表明命中已知最优值，证明仍来自精确方法。调参时 RPD 的参照值来自参赛配置，验证时 $G$ 的参照值来自精确算法，二者不能直接比较。
+验证与消融均先在算例内按种子平均，再对组内算例等权平均，总体相对指标对四组等权汇总。
+以种子 80401 在每个规模内有放回抽取 20 个算例，保留各自所有种子和对照组。重复 $10\,000$ 次，以第 2.5 和 97.5 百分位数构造 95\% 重抽区间。只有总体可行率不降低且得分区间下界大于 0.5，才支持总体改善。
 
-\begin{table}[!ht]
+\subsubsection{分规模结果}
+表~\ref{tab:aco:validation} 中，两组可行率均为 100\%。
+
+\begin{table}[!htbp]
 \centering\small
-\caption{配对计算示例。实例 \texttt{R1G3TEST025001A01} 的已证最优距离为 523。}
-\label{tab:aco:example}
-\begin{tabular*}{.97\linewidth}{@{\extracolsep{\fill}}rrrrrrr@{}}
-\toprule 种子 & IB 距离 & MMAS 距离 & 得分 & $I$（\%） & $G^{\rm IB}$（\%） & $G^{\rm MMAS}$（\%）\\\midrule
-42 & 528 & 528 & 0.5 & 0.00 & 0.96 & 0.96\\
-43 & 538 & 528 & 1 & 1.86 & 2.87 & 0.96\\
-44 & 542 & 528 & 1 & 2.58 & 3.63 & 0.96\\\bottomrule
-\end{tabular*}
-\end{table}
-
-表~\ref{tab:aco:example} 中，MMAS 两胜一平，胜分为 $2.5/3\approx0.8333$。例如，种子 43 下的改善率为 $(538-528)/538\approx1.86\%$。将三个种子的改善率等权平均，得到该实例的平均改善率 $1.48\%$。
-
-MMAS 三次距离相同，按式~\eqref{eq:aco:rpd} 计算的 CV 为零，但都比最优值多 5，最优性偏差仍为 $5/523\approx0.96\%$。CV 衡量重复运行的稳定性，不能代替最优性偏差。
-
-\medskip
-\noindent\textbf{距离、车辆与搜索开销}\quad
-平均距离和平均车数分别统计最终方案的总行驶距离与非空路线数。构造尝试数包括成功与失败的尝试，构造失败率为失败次数占尝试数的比例。$t_{\rm first}$ 是首次找到可行解的时间，$t_{\rm best}$ 是首次达到该次运行最终最短距离的时间，实际耗时从求解开始计至停止。
-
-\medskip
-\noindent\textbf{汇总与判定}\quad
-验证与消融均先在实例内对种子的配对结果取均值，再在规模内对实例等权平均。总体相对指标对四个规模等权汇总，绝对距离仅在同一规模内报告。各规模另统计实例平均改善率为正的个数、中位数和范围，用于判断少数实例是否主导了结果。
-
-
-以种子 80401 在每个规模内有放回抽取 20 个实例，保留各自所有种子和对照组。重复 $10\,000$ 次，以第 2.5 和 97.5 百分位数构造 95\% 置信区间。只有总体可行率不降低且胜分区间下界大于 0.5，才支持总体改善。
-
-\clearpage
-\subsubsection{独立验证结果}
-\paragraph{分规模结果与总体判定}
-两组可行率均为 100\%。表~\ref{tab:aco:validation} 按规模列出距离和配对结果。\par
-\begin{table}[!ht]
-\centering\small
-\caption{独立验证的平均距离与配对结果。胜、平、负从 MMAS 角度统计，每层 60 对。}\label{tab:aco:validation}
+\caption{独立验证的平均距离与配对结果。胜、平、负从 MMAS 角度统计，每组 60 对。}\label{tab:aco:validation}
 \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}rrrrcrr@{}}
-\toprule 客户数 & IB 距离 & MMAS 距离 & 改善率（\%） & 胜/平/负 & 胜分 & 胜分 95\% 区间\\\midrule
+\toprule 客户数 & IB 距离 & MMAS 距离 & 改善率（\%） & 胜/平/负 & 得分 & 得分 95\% 区间\\\midrule
 10 &280.78&278.57&$+0.76$&24/34/2 &0.6833&$[0.5917,0.7750]$\\
 25 &519.88&502.67&$+3.23$&50/5/5 &0.8750&$[0.7833,0.9500]$\\
 50 &879.37&886.20&$-0.88$&22/1/37 &0.3750&$[0.2417,0.5167]$\\
@@ -383,43 +195,32 @@ MMAS 三次距离相同，按式~\eqref{eq:aco:rpd} 计算的 CV 为零，但都
 总体 &---&---&$-3.70$&96/40/104 &0.4833&$[0.4375,0.5292]$\\\bottomrule
 \end{tabular*}
 \end{table}
-\noindent\textbf{总体结果}\quad
-MMAS 的胜分为 $(96+40/2)/240=0.4833$，
-总体胜分的 95\% 置信区间下界为 0.4375，未超过 0.5，
-故未达到预设的总体改善标准。平均改善率为 $-3.70\%$，95\% 置信区间为
-$[-4.24\%,-3.20\%]$。胜分统计胜负频次，改善率还计入每次变化的幅度。
+
+MMAS 总体得分为 $\frac{96+40/2}{240}=0.4833$，
+95\% 重抽区间下界为 0.4375，未超过 0.5，
+故未达到预设的总体改善标准。平均改善率为 $-3.70\%$，95\% 重抽区间为
+$[-4.24\%,-3.20\%]$。得分统计胜负频次，改善率还计入每次变化的幅度。
 100 客户组的距离增幅足以抵消两个小规模组的收益。
 
-\begin{figure}[!ht]
+\begin{figure}[!htbp]
 \centering\includegraphics[width=.87\linewidth]{aco/validation.pdf}
-\caption{左图为配对改善率及 95\% 置信区间，菱形表示总体估计。右图为最优性偏差，每个箱体汇总 20 个实例各自的三种子平均偏差。}
+\caption{左图为配对改善率及 95\% 重抽区间，菱形表示总体估计。右图为距离超额，每箱汇总 20 个算例的三种子均值，箱内横线为中位数。}
 \label{fig:aco:validation}
 \end{figure}
 
-\noindent\textbf{同规模验证}\quad
-25 客户时，MMAS 在 60 对中胜出 50 对，平均改善率为 3.23\%，
-95\% 置信区间为 $[2.27\%,4.19\%]$。将三个种子合并到实例层面，20 个实例中有 19 个平均改善率为正，
-中位数为 3.23\%。调参集上的优势在同规模的新实例中仍然可见。
+图~\ref{fig:aco:validation} 左侧显示，25 客户组的平均改善率为 3.23\%，区间为 $[2.27\%,4.19\%]$，
+20 例中有 19 例的平均改善率为正。50 客户组恰有 10 例为正，改善率区间 $[-2.22\%,0.45\%]$ 包含零。
+100 客户组每例的平均改善率均为负。该组所有重抽得分均为零，经验区间退化为单点，不能据此断定未来算例上也必然落败。
 
-\medskip
-\noindent\textbf{跨规模验证}\quad
-10 客户时，两组有 34 对距离相同，平均改善率为 0.76\%，区间为 $[0.29\%,1.32\%]$。
-50 客户时，20 个实例中平均改善率为正、为负的各有 10 个，区间为 $[-2.22\%,0.45\%]$，
-差异方向尚不明确。100 客户时，MMAS 的 60 对结果全部落后，平均改善率为 $-17.93\%$，
-区间为 $[-19.09\%,-16.82\%]$。该层所有重抽样的胜分均为零，经验区间因而退化为单点，
-不能据此断定未来实例上也必然落败。
+\subsubsection{解质量与搜索开销}
+表~\ref{tab:aco:diagnostics} 中 $t_{\rm first}$ 为首次找到可行解的用时，$t_{\rm best}$ 为首次达到该次运行最终最短距离的用时。
+二者均从求解开始计时。构造尝试数含构造失败的次数。
 
-\clearpage
-\paragraph{最优性、稳定性与搜索开销}
-平均距离随客户数增加而上升。为比较不同规模下的解质量，表~\ref{tab:aco:diagnostics}
-采用已证最优距离作为参照，另列出最优值命中次数、跨种子波动与搜索开销。
-
-
-\begin{table}[!ht]
+\begin{table}[!htbp]
 \centering\small
 \caption{独立验证的最优性与搜索开销。每行 60 次求解，除命中数外均列均值。}\label{tab:aco:diagnostics}
 \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}rlrrrrrrr@{}}
-\toprule 客户数 & 策略 & $G$（\%） & 命中数 & CV（\%） & 车数 & 尝试数 & $t_{\rm first}$（毫秒） & $t_{\rm best}$（秒）\\\midrule
+\toprule 客户数 & 策略 & $E$（\%） & 命中数 & CV（\%） & 车数 & 尝试数 & $t_{\rm first}$（毫秒） & $t_{\rm best}$（秒）\\\midrule
 10 &IB   &1.29&31&0.41&2.97&359\,750&0.19&0.06\\
    &MMAS &0.50&50&0.15&2.87&380\,830&0.20&1.70\\
 25 &IB   &5.77&0&1.69&5.40&138\,920&0.51&6.87\\
@@ -430,68 +231,21 @@ $[-4.24\%,-3.20\%]$。胜分统计胜负频次，改善率还计入每次变化�
    &MMAS &37.03&0&1.61&19.13&63\,771&7.19&163.31\\\bottomrule
 \end{tabular*}
 \end{table}
-\noindent\textbf{最优性与随机波动}\quad
-图~\ref{fig:aco:validation} 中，10 客户组的两种算法均接近最优值。
-MMAS 命中最优值 50 次，IB 命中 31 次。25 客户组仅有 3 次命中，均来自 MMAS。
-在这一规模上，平均最优性偏差从 5.77\% 降至 2.28\%，CV 从 1.69\% 降至 1.36\%，
-表明 MMAS 在缩短路线的同时也减小了种子间的波动。
 
-100 客户时，MMAS 的 CV 仍低于 IB，但平均最优性偏差高出 20.77 个百分点。
-该层 20 个实例的平均改善率介于 $-23.13\%$ 与 $-12.54\%$ 之间，
-说明观察到的总体劣势分布在整组实例中。较低的 CV 只说明同一实例的多次结果更接近，
-不能据此推断这些结果更接近最优解。
+在 25 客户组，MMAS 的平均距离超额和 CV 均低于 IB。100 客户组中，MMAS 的 CV 仍较低，
+平均超额却高出 20.77 个百分点。跨种子波动小，只说明多次结果相近。
+该组 MMAS 平均尝试 63\,771 次，多于 IB 的 60\,852 次，所得路线仍较长。
+两者首次达到最终最短距离平均用时分别为 163.31 秒和 150.89 秒，随后均继续搜索至时限。
 
-\medskip
-\noindent\textbf{车辆使用与行驶距离}\quad
-在 100 客户组，MMAS 平均使用 19.13 辆车，比 IB 多 2.35 辆。
-每增加一条路线都要增加一次离仓和一次回仓，但也会改变客户间的连接。
-因此车辆数提供了路线结构上的线索，单凭车数尚无法解释两组平均距离相差 269.78 的原因。
-本实验始终以总行驶距离评价方案。
+\subsection{信息素消融与预算对照}\label{sec:aco:ablation}
+\subsubsection{固定尝试次数的消融}
+在同一批 80 例上增加固定信息素组，令 $\phi_{ij}=1$，关闭蒸发和强化，保留距离启发与随机选择。
+IB 和 MMAS 沿用独立验证配置，分别与固定组按种子 42 至 46 配对，每项比较有 400 对。
+各组每次运行 200 轮，每轮 10 次尝试，失败也计入。四个规模组的保护时限为 15、30、60、120 秒。
+全部 $80\times5\times3=1\,200$ 次求解均在时限内完成 2\,000 次尝试，且至少找到一个可行解。
+表~\ref{tab:aco:ablation} 以固定组为式~\eqref{eq:aco:gain} 的对照。
 
-\medskip
-\noindent\textbf{计算预算与搜索进展}\quad
-100 客户时，IB 与 MMAS 平均只需 7.97 和 7.19 毫秒就能找到首个可行解，但首次达到最终最短距离平均需要 150.89 和 163.31 秒。两组的平均构造失败率分别为 0.19\% 和 0.44\%，均在找到首个可行解后继续改进。
-
-25 客户时，IB 平均在 6.87 秒首次达到该次运行的最终最短距离，MMAS 为 21.67 秒。
-这一时刻反映最后一次改进发生的时间，不能将其直接当作算法停止时间。
-两组实际均按 60 秒预算运行。
-
-50 客户时，MMAS 的平均构造尝试数少于 IB。到 100 客户时，MMAS 平均尝试
-63\,771 次，超过 IB 的 60\,852 次，最终距离仍更长。
-因此，单用限时内完成的尝试数难以解释差异。下一节固定每次运行的构造尝试数，
-考察信息素更新相对于固定信息素的贡献。
-
-\clearpage
-\subsection{信息素消融实验}\label{sec:aco:ablation}
-\subsubsection{实验设计}
-独立验证限定计算时间，算法完成的构造次数不同。本节固定构造次数，考察相对于只用距离启发的随机选点，加入信息素更新能否缩短路线。
-
-\medskip
-\noindent\textbf{实例与配对}\quad
-沿用表~\ref{tab:aco:testdesign} 的 80 个测试实例，每组均使用种子 42、43、44、45、46。每个规模每组完成 $20\times5=100$ 次求解。
-
-\medskip
-\noindent\textbf{固定组与更新组}\quad
-三组共用式~\eqref{eq:aco:feasible} 的候选集，均取 $\alpha=1,\beta=2,\gamma=0$。
-固定组关闭蒸发和强化，所有弧始终取 $\phi_{ij}=1$，于是式~\eqref{eq:aco:prob} 简化为
-\[
- P_{ij}=\frac{1/\max\{1,d_{ij}\}^{2}}{\sum_{\ell\in\mathcal F}1/\max\{1,d_{i\ell}\}^{2}}.
-\]
-固定组仍保留距离启发和随机选择。IB 按本轮最优方案更新，$\rho=0.2$。
-MMAS 按历史最优方案更新并限制信息素范围，$\rho=0.1$。
-两种更新组分别与同一个固定组配对，每项比较均有 400 对。
-
-\medskip
-\noindent\textbf{相同构造预算}\quad
-每组运行 200 轮，每轮 10 次尝试，构造失败也计入预算。
-10、25、50、100 客户组分别设 15、30、60、120 秒保护时限。
-全部 $80\times5\times3=1\,200$ 次求解均在时限内完成 2\,000 次尝试，
-共计 240 万次构造尝试。没有运行被提前截断，每次求解都至少找到一个可行解。
-
-\subsubsection{消融结果}
-\paragraph{信息素更新对解质量的影响}
-按式~\eqref{eq:aco:gain} 分别计算 IB 和 MMAS 相对固定组的改善率。正值表示更新后距离缩短。\par
-\begin{table}[!ht]
+\begin{table}[!htbp]
 \centering\small
 \caption{消融实验的平均距离与配对改善率。两项改善率均以固定组为基线。}\label{tab:aco:ablation}
 \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}rrrrrr@{}}
@@ -503,29 +257,29 @@ MMAS 按历史最优方案更新并限制信息素范围，$\rho=0.1$。
 总体&---&---&---&14.25&8.41\\\bottomrule
 \end{tabular*}
 \end{table}
-表~\ref{tab:aco:ablation} 中，IB 相对固定组取得 331 胜、51 平、18 负，胜分为 0.8913，
-95\% 置信区间为 $[0.8663,0.9163]$。
-MMAS 取得 325 胜、57 平、18 负，胜分为 0.8838，区间为 $[0.8625,0.9038]$。
-两组总体改善率的 95\% 置信区间分别为 $[13.87\%,14.63\%]$ 和 $[8.12\%,8.71\%]$。
+
+表~\ref{tab:aco:ablation} 中，IB 相对固定组取得 331 胜、51 平、18 负，得分为 0.8913，
+95\% 重抽区间为 $[0.8663,0.9163]$。
+MMAS 取得 325 胜、57 平、18 负，得分为 0.8838，区间为 $[0.8625,0.9038]$。
+两组总体平均改善率的 95\% 重抽区间分别为 $[13.87\%,14.63\%]$ 和 $[8.12\%,8.71\%]$。
 
 10 客户时，两组改善率区间分别为 $[-0.24\%,0.71\%]$ 和 $[-0.05\%,0.49\%]$，
 均包含零。在其余三个规模上，IB 与 MMAS 在各自的 300 对比较中均胜过固定组。
-两组在 25 客户时收益接近，到了 100 客户时，两项改善率相差 15.55 个百分点。
+两组在 25 客户时收益接近，到了 100 客户组中，两项改善率相差 15.55 个百分点。
 
-\clearpage
-\paragraph{收敛过程与计算代价}
-\begin{figure}[!ht]
+\subsubsection{搜索过程与计算代价}
+
+\begin{figure}[!htbp]
 \centering\includegraphics[width=.86\linewidth]{aco/ablation.pdf}
-\caption{各轮历史最短距离的均值。每条曲线汇总 100 次求解，各图纵轴范围不同。}\label{fig:aco:ablation}
+\caption{各轮历史最短距离的均值。每条曲线汇总 100 次求解，各面板纵轴范围不同。}\label{fig:aco:ablation}
 \end{figure}
 
-\noindent\textbf{收敛过程}\quad
 图~\ref{fig:aco:ablation} 中，100 客户组首轮信息素相同，平均距离均为 2279.85。
 第 10 轮，MMAS 的 2151.05 短于 IB 的 2179.56。第 50 轮，IB 已降至 1853.56，
 MMAS 为 1950.57。从第 100 轮到第 200 轮，IB 又缩短 57.75，MMAS 缩短 26.67。
 缺少逐轮信息素分布与路线多样性记录，尚不能断定 MMAS 发生了早熟收敛。
 
-\begin{table}[!ht]
+\begin{table}[!htbp]
 \centering\small
 \caption{每次求解的平均耗时与构造失败率。每个规模每组累计尝试 20 万次。}
 \label{tab:aco:cost}
@@ -539,27 +293,24 @@ MMAS 为 1950.57。从第 100 轮到第 200 轮，IB 又缩短 57.75，MMAS 缩�
 100&10.469&11.926&11.832&34.22&5.04&2.42\\\bottomrule
 \end{tabular*}
 \end{table}
-\noindent\textbf{构造失败与最终可行率}\quad
-100 客户时，固定组、IB 和 MMAS 分别失败 68\,437、10\,073 和 4\,832 次。
+
+100 客户组中，固定组、IB 和 MMAS 分别失败 68\,437、10\,073 和 4\,832 次。
 单次构造可能在用满 25 辆车后仍有客户未服务。构造失败率统计的是单次尝试，求解可行率统计的是整次运行。
 以 IB 为例，$10\,073/200\,000\approx5.04\%$ 的尝试失败，
 但 100 次求解均至少成功一次，最终可行率仍为 100\%。
 
-\medskip
-\noindent\textbf{耗时与解质量}\quad
-表~\ref{tab:aco:cost} 中固定组耗时最短。失败尝试可能提前结束，耗时差异还包含构造工作量的变化。100 客户时，MMAS 失败最少，IB 的平均距离却更短，差值为 326.08。
+表~\ref{tab:aco:cost} 中固定组耗时最短。失败尝试可能提前结束，耗时差异还包含构造工作量的变化。100 客户组中，MMAS 失败最少，IB 的平均距离却更短，差值为 326.08。
 
-\clearpage
-\paragraph{共同种子下的两种预算比较}
+\subsubsection{共同种子下的两种预算比较}
 取两项实验共有的种子 42、43、44，统一以 IB 为基线，
-按式~\eqref{eq:aco:gain} 重算 MMAS 的改善率。每个规模有 60 对，表~\ref{tab:aco:ablation} 的消融主分析仍保留五个种子。
+按式~\eqref{eq:aco:gain} 重算 MMAS 的改善率。每个规模组有 60 对，表~\ref{tab:aco:ablation} 的消融主分析仍保留五个种子。
 
-\begin{table}[!ht]
+\begin{table}[!htbp]
 \centering\small
-\caption{共同种子下 MMAS 相对 IB 的表现。胜、平、负按同实例、同种子统计。}
+\caption{共同种子下 MMAS 相对 IB 的表现。胜、平、负按同一算例和种子配对统计。}
 \label{tab:aco:matched}
 \begin{tabular*}{.96\linewidth}{@{\extracolsep{\fill}}rcrrcr@{}}
-\toprule &\multicolumn{2}{c}{固定 2\,000 次构造尝试}&\multicolumn{3}{c}{固定时间}\\
+\toprule &\multicolumn{2}{c}{固定 2\,000 次构造尝试}&\multicolumn{3}{c}{按规模限时}\\
 \cmidrule(lr){2-3}\cmidrule(lr){4-6}
 客户数 & 胜/平/负 & 改善率（\%） & 时限（秒） & 胜/平/负 & 改善率（\%）\\\midrule
 10 &8/38/14&$-0.42$&30&24/34/2&$+0.76$\\
@@ -569,54 +320,21 @@ MMAS 为 1950.57。从第 100 轮到第 200 轮，IB 又缩短 57.75，MMAS 缩�
 \end{tabular*}
 \end{table}
 
-\begin{figure}[!ht]
+\begin{figure}[!htbp]
 \centering\includegraphics[width=.88\linewidth]{aco/budgets.pdf}
-\caption{同一实例在两种预算下的平均改善率。每个点为三个共同种子的均值，竖线连接同一实例的两项结果。虚线以上表示 MMAS 距离较短，上下两行的纵轴范围不同。}
+\caption{同一算例在两种预算下的平均改善率。每个点为三个共同种子的均值，竖线连接同一算例的两项结果。虚线以上表示 MMAS 距离较短，上下两行的纵轴范围不同。}
 \label{fig:aco:budgets}
 \end{figure}
 
 25 客户时，固定尝试次数下双方各胜 29 对。改用 60 秒时限，MMAS 胜出 50 对。
-图~\ref{fig:aco:budgets} 显示，该规模有 19 个实例在限时实验中的平均改善率高于固定尝试次数时的结果。
-50 客户组的 20 个实例也均出现相对改善，但限时条件下仍只有 10 个实例的平均改善率为正。
+图~\ref{fig:aco:budgets} 显示，该规模有 19 个算例在限时实验中的平均改善率高于固定尝试次数时的结果。
+50 客户组的 20 个算例也均出现相对改善，但限时条件下仍只有 10 个算例的平均改善率为正。
 
-百客组在两种条件下均为 60 对全负。以同图同种子的 IB 距离为分母，MMAS 的距离在固定 2\,000 次尝试时平均增加 20.95\%，在单次限时 300 秒时平均增加 17.93\%（表~\ref{tab:aco:matched}）。停止条件与尝试数同时改变，故这项事后比较仅作描述，不参与参数筛选和总体判定。
-
-\setcounter{secnumdepth}{\acoPrevDepth}
-\endgroup
-\subsection{实验总结与结论}\label{sec:aco:conclusion}
-\noindent\textbf{参数选择与同规模验证}\quad
-在 50 个 25 客户实例上，三阶段筛选从 72 组配置中选出 MMAS。每轮使用 10 只蚂蚁，
-$(\alpha,\beta,\gamma,\rho)=(1,2,0,0.1)$，信息素下限为动态上限的 5\%。
-其决赛当选频率为 99.14\%。相对 IB，决赛平均改善 3.74\%，同规模独立验证平均改善 3.23\%。当选频率衡量调参集上的排名稳定性，独立验证的改善率反映同规模新实例上的收益。
-
-\medskip
-\noindent\textbf{跨规模表现}\quad
-10 客户时，MMAS 平均改善 0.76\%。50 客户时，改善率区间包含零。百客组每次限时 300 秒，MMAS 的距离在 20 图、每图 3 种子的 60 对中均长于 IB，逐对相对增幅平均为 17.93\%。四个规模等权时，平均改善率为 $-3.70\%$，胜分为 0.4833，未达预设的总体改善标准。因此，25 客户组的优势不足以支持在所有规模上统一替换 IB。
-
-\medskip
-\noindent\textbf{信息素更新与实验边界}\quad
-在相同的 $2\,000$ 次构造尝试下，IB 和 MMAS 相对固定信息素组分别平均改善 14.25\% 和 8.41\%。这一结果支持信息素更新在本组实例上的总体作用。IB 与 MMAS 之间还同时存在强化对象、蒸发率和信息素范围的差异，无法单独归因于其中一项。若要按规模选择策略，应另设多规模调参集，再用新的测试实例验证。
-
-\medskip
-\noindent\textbf{数据来源与复核}\quad
-调参的最小批次为同一阶段、同一实例的全部配置及种子。单次耗时超过预算两倍时，
-在配置、种子和预算不变的条件下整批补测。初筛、复筛、决赛分别替换 5、1、7 批，
-合计 $5\times144+1\times24+7\times15=849$ 条。最终归档由 137 个沿用批次和 13 个补测批次组成，
-原批次未重复计入。独立验证与消融各完成 80 个批次，均无重复记录、非法路线或超出两倍预算的计时异常。
-
-\begin{table}[!ht]
-\centering\small
-\caption{各项统计对应的归档文件。路径相对于各自的实验目录。}\label{tab:aco:source}
-\begin{tabular*}{.96\linewidth}{@{\extracolsep{\fill}}lll@{}}
-\toprule 实验 & 文件 & 核对内容\\\midrule
-调参 & \texttt{summary/parameter\_results.csv} & 分阶段配置与排名指标\\
- & \texttt{stage\_3/ranking.csv} & 决赛胜分与当选频率\\
-独立验证 & \texttt{summary/pairs.csv} & 配对距离与胜负\\
- & \texttt{summary/scale\_summary.csv} & 分规模偏差与耗时\\
-消融 & \texttt{summary/comparison.csv} & 两项配对比较及区间\\
- & \texttt{figures/11\_convergence.csv} & 分轮最短距离与覆盖数\\\bottomrule
-\end{tabular*}
-\end{table}
+在 100 客户组，表~\ref{tab:aco:matched} 的两种停止规则下 MMAS 均为 60 对全负。以每对中 IB 的距离为分母，
+固定 2\,000 次尝试和单次限时 300 秒时，MMAS 的距离分别平均增加 20.95\% 和 17.93\%，即表中改善率的相反数。
+若改用限时实验的均距之比 $1781.95/1512.17-1$，结果为 17.84\%，其权重随 IB 距离而变。
+停止条件与实际尝试数同时改变，不能把两项增幅之差归因于某一因素。
+两种配置还同时改变强化对象、蒸发率和信息素范围，消融结果不足以单独识别其中任何一项的作用。
 
 \subfilebib
 \end{document}

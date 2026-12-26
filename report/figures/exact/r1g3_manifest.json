@@ -4,7 +4,7 @@
     "DejaVu Sans",
     "Heiti SC"
   ],
-  "generator_sha256": "958fa28d35fe2fb6e80b3f3a6ccb69489160f153cfa748bf3478a5fe0f832b4e",
+  "generator_sha256": "a6f408184001a24b103bcdc782fc48246c6e4087a12353bb9262579c86dff002",
   "inputs_sha256": {
     "paired.csv": "b428d4702cc6f5d0218448a74075cec91d3676901f73afe7cf16bec8c44753db",
     "standard/checksums.json": "f396ec764b2f53571cf91c1fac4dcd0b00ecfb7aaa005b8494ca2d4727e9c92b",
@@ -14,17 +14,17 @@
   "matplotlib": "3.11.2",
   "outputs": [
     {
-      "description": "各规模随时间累计证优的实例数。横轴为以 10 为底的对数刻度。每组 20 例，未证优的实例保留在分母中。",
+      "description": "各规模随时间累计证优的算例数。横轴为以 10 为底的对数刻度。每组 20 例，未证优的算例保留在分母中。",
       "file": "r1g3_proofs.pdf",
       "height_mm": 60.0,
-      "sha256": "e793a5fdc4986f6aa930ab78baec22781fb8511dcfcfb92e667b2526015fb2db",
+      "sha256": "c368aaa31ae3acdc17d2d040345ad38d358d98e30925b5eed60c800c86c7b866",
       "width_mm": 160.0
     },
     {
-      "description": "求解间隙和路线可缩短比例均以独立端的可行距离为分母。50 和 100 位客户两组按实例编号排列，外圈标记计时异常的运行。",
+      "description": "求解间隙和路线可缩短比例均以独立端的可行距离为分母。50 和 100 位客户两组按算例编号排列，外圈标记计时异常的运行。",
       "file": "r1g3_gaps.pdf",
       "height_mm": 71.0,
-      "sha256": "a2cc519eb62fb7db82a3a9c8fbeded3142f26fb2f30f4802c815f56ce57944c9",
+      "sha256": "36844c29b4918d57ca9a51668110c688f3bead1a6df5bd136eb626d166d923d4",
       "width_mm": 160.0
     },
     {

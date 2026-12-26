@@ -8,6 +8,8 @@ The inputs are archived runs. This script never invokes a solver.
 from __future__ import annotations
 
 import argparse
+import csv
+import math
 from fractions import Fraction
 from pathlib import Path
 from statistics import mean
@@ -27,6 +29,15 @@ def series(root: Path) -> Series:
     runs = {**ca.load_heuristic(root), **ca.load_lns(root), **ca.load_aco(root)}
     table = root / "report/src/tables/common/r1g3_cross_algorithm.tex"
     rows = [line.split(" & ") for line in table.read_text(encoding="utf8").splitlines()]
+    # Compare the entire ACO boxplot input with the runs, not just its four group means.
+    summary = root / "results/published/aco/summary/instance_summary.csv"
+    with summary.open(encoding="utf8") as stream:
+        rows_aco = list(csv.DictReader(stream))
+    box = {(r["instance_id"], "aco_" + r["variant"]): float(r["gap_pct"]) for r in rows_aco}
+    if len(rows_aco) != 160 or len(box) != 160 or any(
+        sizes.get(r["instance_id"]) != int(r["scale"]) for r in rows_aco
+    ):
+        raise ValueError("Expected one correctly grouped ACO summary per variant and instance")
     result: Series = {}
     for key, label in CONFIGS.items():
         (row,) = [cells for cells in rows if cells[0] == label]
@@ -37,6 +48,10 @@ def series(root: Path) -> Series:
                 distances = [r.objective_int for r in runs[key][i]]
                 reference = optima[i] * len(distances)
                 points.append(Fraction(100 * (sum(distances) - reference), reference))
+                if key.startswith("aco_") and not math.isclose(
+                    box[i, key], float(points[-1]), abs_tol=1e-8
+                ):
+                    raise ValueError(f"ACO boxplot excess differs from raw runs for {key} {i}")
             printed = row[3 * col + 3].rstrip(" \\")
             value = float(mean(points))
             if len(points) != 20 or f"{value:.2f}" != printed:
@@ -58,21 +73,20 @@ def draw(data: Series, output: Path) -> None:
     if len(fonts) < 2:
         raise RuntimeError("Install a Chinese font such as Noto Sans CJK SC to redraw the figure")
     mpl.rcParams.update({"font.family": fonts, "font.size": 9, "axes.unicode_minus": False})
-    fig, axes = plt.subplots(2, 2, figsize=(7.5, 4.72), sharey=True)
-    fig.subplots_adjust(left=0.092, right=0.997, bottom=0.105, top=0.858, wspace=0.09, hspace=0.57)
-    fig.text(0.015, 0.483, "相对 IR 已证最优值的距离超额（%）", rotation=90, va="center")
-    dots = Line2D([], [], ls="", marker="o", color="0.32", ms=2.4)
+    fig, axes = plt.subplots(2, 2, figsize=(7.5, 4.95), sharey=True)
+    fig.subplots_adjust(left=0.05, right=0.997, bottom=0.105, top=0.858, wspace=0.09, hspace=0.57)
+    dots = Line2D([], [], ls="", marker="o", color="0.25", ms=2.7)
     avg = Line2D([], [], ls="", marker="D", color="black", ms=4)
     fig.legend(
         [dots, avg],
-        ["单图均值（图内按种子平均）", "20 张图的等权均值（数值列于下方）"],
+        ["算例均值（按种子平均）", "20 个算例的等权均值（数值列于下方）"],
         loc="upper center",
         ncols=2,
         frameon=False,
         handletextpad=0.15,
     )
     for ax, n in zip(axes.flat, ca.SCALES, strict=True):
-        ax.set_title(f"{n} 客户", fontsize=10, pad=2)
+        ax.set_title(f"{n} 客户组的距离超额（%）", fontsize=10, pad=2)
         ax.set_axisbelow(True)
         ax.grid(axis="y", lw=0.48, color="0.81")
         ax.spines[:].set_visible(False)
@@ -83,9 +97,9 @@ def draw(data: Series, output: Path) -> None:
         for j, (key, label) in enumerate(CONFIGS.items()):
             values = data[n, key]
             # All methods use the same instance order. Keep repeated zeros distinguishable.
-            xs = [j - 0.295 + k * 0.037 for k in range(20)]
-            ax.scatter(xs, values, s=3.4, color="0.32", linewidths=0)
-            ax.scatter(j - 0.39, mean(values), s=19, color="black", marker="D", linewidths=0)
+            xs = [j - 0.305 + k * 0.040 for k in range(20)]
+            ax.scatter(xs, values, s=6.6, color="0.25", edgecolor="white", linewidths=0.24)
+            ax.scatter(j - 0.425, mean(values), s=22, color="black", marker="D", linewidths=0)
             labels.append(f"{label}\n{mean(values):.2f}")
         ax.set_xticks(range(4), labels)
     output.parent.mkdir(parents=True, exist_ok=True)
@@ -99,7 +113,7 @@ def main() -> None:
     parser.add_argument("--check", action="store_true", help="check the data without rendering")
     args = parser.parse_args()
     data = series(ROOT)
-    print(f"Verified {sum(map(len, data.values()))} per-map points and {len(data)} means")
+    print(f"Verified {sum(map(len, data.values()))} per-instance points and {len(data)} means")
     if not args.check:
         draw(data, args.output)
 

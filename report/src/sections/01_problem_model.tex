@@ -11,19 +11,19 @@
 从仓库出发并返回仓库。每位客户的需求由一辆车一次送达。唯一目标是最小化总行驶距离，同距时不比较车数。
 
 设节点 $i$ 的坐标为 $(X_i,Y_i)$。对每条弧 $(i,j)$，将欧氏距离四舍五入为整数 $d_{ij}$，
-行驶时间 $\tau_{ij}$ 取相同数值。记 $E(r)$ 为路线 $r$ 的有向弧序列，含出仓和回仓两段。
+行驶时间 $\tau_{ij}$ 取相同数值。记 $\mathcal E(r)$ 为路线 $r$ 的有向弧序列，含出仓和回仓两段。
 \begin{equation}\label{eq:model:metric}
 \begin{aligned}
  &d_{ij}=\left\lfloor\sqrt{(X_i-X_j)^2+(Y_i-Y_j)^2}+\tfrac12\right\rfloor,\\
  &\tau_{ij}=d_{ij},\\
- &c_r=\sum_{(i,j)\in E(r)}d_{ij}.
+ &c_r=\sum_{(i,j)\in \mathcal E(r)}d_{ij}.
 \end{aligned}
 \end{equation}
 式~\eqref{eq:model:metric} 对每段距离取整后再求和，取整后的距离可能不满足三角不等式。
 
 \ifdefined\vrptwexactstudyonly\else
 \paragraph{与公开基准的口径差异}
-SINTEF 的 Solomon 百客基准先最小化车辆数，再最小化总距离，行驶时间和距离均按双精度计算\cite{sintef}。
+SINTEF 的 Solomon 100 客户基准先最小化车辆数，再最小化总距离，行驶时间和距离均按双精度计算\cite{sintef}。
 逐弧取整还可能改变路线的可行性。以 R101 的路线片段 $0\to92\to14$ 为例，两段距离约为
 $18.385$ 和 $13.892$。客户 92 的时间窗为 $[18,28]$，服务时长为 10。
 逐弧取整后，车辆在时刻 18 开始服务，抵达客户 14 时恰为 $18+10+14=42$，可在关窗时开始服务。
@@ -67,51 +67,71 @@ R101 的公开路线用车 19 辆，原距离为 1650.80，按本文口径复算
 \end{alignedat}
 \end{equation}
 
+\ifdefined\vrptwexactstudyonly\else
+\paragraph{距离和比较量的约定}
+以 $r$ 表示路线，$k$ 表示用车数。记完整方案 $S$ 的总距离为 $D(S)$，初解和终解距离分别简记为 $D_0$ 和 $D$。
+在同一算例上，$O$ 为已证最优值，$z$ 与 $\ell$ 为独立端的可行距离和下界。
+\begin{center}
+\small
+\begin{tabular*}{.97\linewidth}{@{\extracolsep{\fill}}lll@{}}
+\toprule
+比较量 & 计算式 & 含义与方向 \\
+\midrule
+距离超额 $E$（\%） & $100(D-O)/O$ & 以最优值为基准，越小越好 \\
+初解降幅（\%） & $100(D_0-D)/D_0$ & 正值表示比初解短 \\
+配对改善率 $I$（\%） & $100(D^{\rm ref}-D)/D^{\rm ref}$ & 正值表示比指定对照短 \\
+最优性间隙 $G$ & $(z-\ell)/z$ & 以独立端自身可行距离为分母 \\
+两端相对差 $\Delta$ & $(z_{\rm IR}-z)/z$ & 负值表示 IR 的可行距离较短 \\
+\bottomrule
+\end{tabular*}
+\end{center}
+各比值均在分母为正时计算。$D^{\rm ref}$ 指相同算例和种子下对照配置的距离，$z_{\rm IR}$ 为 IR 的可行距离。
+\fi
 \studybreak
-\subsection{随机实例与固定窗宽}
+\subsection{随机算例与固定窗宽}
 随机数据集 R1G3 参考 Solomon R1 系列的短时域设置\cite{solomon1987}。
 仓库位于 $(35,35)$，时域为 $[0,230]$，最多用 25 辆车，每车容量 100，服务每位客户需 10 个时间单位。
 将 $[2,67]\times[3,77]$ 的整数点分为 $10\times10$ 格。若某轴有 $m$ 个整数点，第 $j$ 条分界在第 $\lfloor jm/10\rfloor$ 个点之后。
-等概率无放回抽取 $n$ 格，按抽取顺序为客户编号，每格等概率选一个非仓库点。百客组每格恰有一客。
+等概率无放回抽取 $n$ 格，按抽取顺序为客户编号，每格等概率选一个非仓库点。100 客户组每格恰有一客。
 需求独立于坐标，从 R101 的 100 个客户需求值中有放回抽取。
 
-记 $d=d_{0i}$。若一辆车只服务客户 $i$，其可行的服务开始区间为 $[d,220-d]$。
-制样时要求整个时间窗落在该区间内，使闭窗时才开始服务也能按时回仓。
+若一辆车只服务客户 $i$，其可行的服务开始区间为 $[d_{0i},220-d_{0i}]$。
+制样时要求整个时间窗落在该区间内，即使在关窗时开始服务，车辆也能按时回仓。
 \begin{equation}\label{eq:model:window}
 \begin{aligned}
- &a_i\sim\operatorname{Unif}\{d,d+1,\ldots,160-d\},\\
+ &a_i\sim\operatorname{Unif}\{d_{0i},d_{0i}+1,\ldots,160-d_{0i}\},\\
  &b_i=a_i+60,\\
- &b_i+10+d\le 230.
+ &b_i+10+d_{0i}\le 230.
 \end{aligned}
 \end{equation}
 式~\eqref{eq:model:window} 固定端点之差为 60，含 61 个整数开始时刻。以时间窗和单客可行区间的交集长度
-除以 $220-2d$，得到有效窗宽占比。随机组该比值为 $60/(220-2d)$，随仓距增加。
-百客测试组均值为 0.369。原题 R109 有 7 个窗口须取交集后再计长，均值为 0.350，仅供量级比较。
+除以 $220-2d_{0i}$，得到有效窗宽占比。随机组该比值为 $60/(220-2d_{0i})$，随仓距增加。
+100 客户测试组均值为 0.369。原题 R109 有 7 个窗口须取交集后再计长，均值为 0.350，仅供量级比较。
 
 \subsection{样本分区与重复检查}
-表~\ref{tab:model:data} 按地图汇总输入特征。精确求解的整数路线搜索与独立端事先锁定参数，
-未用 50 张调参图选型。\ifdefined\vrptwexactstudyonly\else
-三类近似方法在这 50 张图上选型。\fi
-独立测试每档另取 20 张图，四档等权。
+表~\ref{tab:model:data} 按算例汇总输入特征。精确求解的整数路线搜索与独立端事先锁定参数，
+未用 50 个调参算例选型。\ifdefined\vrptwexactstudyonly\else
+三类近似方法在这 50 个算例上选型。\fi
+独立测试每组另取 20 个算例，四组等权。
 \begin{table}[H]
 \centering
-\caption{随机实例的分层统计（各层内每张地图等权）}\label{tab:model:data}
+\caption{随机算例的分层统计（组内各算例等权）}\label{tab:model:data}
 \small
 \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrrr@{}}
 \toprule
-分区 & 客户数 & 图数 & 平均需求 & 平均仓距 & 最近邻距离 & 总需求/$Q$ & 双客可行率 \\
+分区 & 客户数 & 例数 & 平均需求 & 平均仓距 & 最近邻距离 & 总需求/$Q$ & 双客可行率 \\
 \midrule
 \input{\subfix{../tables/exact/r1g3_inputs}}\\
 \bottomrule
 \end{tabular*}
 \reportnote{最近邻仅在客户之间计算。双客可行率为一辆车能按指定次序服务两位客户并按时回仓的有序客户对占比。
-25 客户测试组共 12\,000 对，其中 7150 对可行。}
+25 客户测试组共 12\,000 对，其中 7\,150 对可行。}
 \end{table}
-每图分别为坐标、需求和开窗时间派生种子，390 个种子互异。
-130 张图共作 8\,385 次两两比较，未发现点集相同或包含关系，个别坐标可重合。
+每个算例分别为坐标、需求和开窗时间派生种子，390 个种子互异。
+130 个算例共作 8\,385 次两两比较，未发现点集相同或包含关系，个别坐标可重合。
 
-\subsection{容量选择与整图可行性}
-\href{https://github.com/23e-63/VRPTW/blob/d029432c0d14604c94608c8d58b3a079b7c599a7/docs/decisions/capacity.csv}{容量预试}每层另取 6 张图，均不进入正式样本。记容量为 $Q$ 时的距离下界为 $L_Q$，
+\subsection{容量选择与样本可行性}
+\href{https://github.com/23e-63/VRPTW/blob/d029432c0d14604c94608c8d58b3a079b7c599a7/docs/decisions/capacity.csv}{容量预试}每组另取 6 例，均不进入正式样本。记容量为 $Q$ 时的距离下界为 $L_Q$，
 容量放宽至总需求后的可行上界为 $U_0$。若 $L_Q/U_0-1\ge1\%$，则最优距离至少增加 1\%。
 要求 24 例均可行，且 50、100 客户组各至少 3 例达标，取满足条件的最大容量。
 容量 200、150、100 的两组达标数依次为 $(0,0)$、$(1,1)$、$(5,6)$，故取 100。

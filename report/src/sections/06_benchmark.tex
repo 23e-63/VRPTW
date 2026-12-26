@@ -1,129 +1,75 @@
 % !TEX program = xelatex
 % !TEX encoding = UTF-8 Unicode
 \documentclass[../main.tex]{subfiles}
-% 独立预览只载入本章，跨算法部分依赖总稿的章节和表格。
-\ifSubfilesClassLoaded{\def\vrptwexactstudyonly{1}}{}
 \begin{document}
-\subfilepreviewheader{独立测试结果}{@23e-63}
-\section{独立测试结果}\label{sec:benchmark}
+\subfilepreviewheader{跨方法解质量比较}{@23e-63}
+\section{跨方法解质量比较}\label{sec:benchmark}
 
-\subsection{首解速度、质量与终止状态}
-IR 与独立端均在 80 例上找到可行解。表~\ref{tab:exact:r1g3:times} 对照首解和终止时的表现。
-记首个可行距离为 $z_1$，已证最优值为 $O$。首解超额按 $(z_1-O)/O$ 逐例计算，反映首解比最优值长多少。
-
-\begin{table}[H]
-\centering
-\caption{独立测试的首解与终止情况}\label{tab:exact:r1g3:times}
-\small
-\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}rlrrrrrr@{}}
-\toprule
-客户数 & 方法 & 首解（ms） & 首解超额（\%） & 终止（s） & 平均车数 & 证优 & 限时 \\
-\midrule
-\input{\subfix{../tables/exact/r1g3_test}}\\
-\bottomrule
-\end{tabular*}
-\reportnote{用时和首解超额取中位数，车数取最终方案的均值。限时表示因时限停止且未证优。
-首解超额为事后统计。终止用时含限时记录，不能估计完成证明还需多久。}
-\end{table}
-25 客户组的 IR 用每车一客构造首解，中位用时仅 0.13 毫秒，首解超额中位数达 170.89\%。
-100 客户组的独立端较早得到首解，首解超额中位数也高于 IR。
-
-\subsection{最终距离的来源与配对差异}
-独立端 80 例首解均来自 Routing，55 例在该阶段已达到最终距离，另 25 例由 CP-SAT
-继续改进。表~\ref{tab:exact:r1g3:evidence} 比较 IR 与独立端的最终可行距离 $z_{\mathrm{IR}}$ 和 $z$。
-\begin{equation}\label{eq:exact:metrics}
-\begin{aligned}
- &D_z=z_{\mathrm{IR}}-z,\\
- &\Delta=\frac{D_z}{z}.
-\end{aligned}
-\end{equation}
-\begin{table}[H]
-\centering
-\caption{独立端首次达到最终距离的阶段及两端距离比较}\label{tab:exact:r1g3:evidence}
-\small
-\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}rrrrr>{$}r<{$}r>{$}r<{$}@{}}
-\toprule
-客户数 & Routing & CP-SAT & IR 较短 & 同距 & \multicolumn{1}{r}{$D_z$ 均值} & $D_z$ 标准差 & \multicolumn{1}{r@{}}{$\Delta$ 均值（\%）}\\
-\midrule
-\input{\subfix{../tables/exact/r1g3_evidence}}\\
-\bottomrule
-\end{tabular*}
-\reportnote{同值沿用首次记录。标准差按层内 20 对样本计算。相对差先逐例求比值再取平均。}
-\end{table}
-\input{\subfix{../tables/exact/r1g3_contrast}}
-
-\ifdefined\vrptwexactstudyonly\else
-\subsection{按已证最优值比较解质量}\label{sec:benchmark:cross}
-IR 在 80 张测试图上均已证优，因而可以逐图度量其余方法的解质量。
-独立端证优 40 例，另有两例同距但未证优。以 50 客户组第 3 例为例，
-两端的可行距离均为 754，独立端停止时下界为 682，仅凭自身的上下界仍不能排除更短方案。
-
-\paragraph{分母与统计单位}
-记一次运行的最终整数总距离为 $D$，同一实例上 IR 证明的最优值为 $O$。定义相对最优值的距离超额（下称偏差，单位为 \%）
+\subsection{用已证最优值衡量距离超额}\label{sec:benchmark:cross}
+整数路线搜索（IR）为全部 80 个独立测试算例给出了已证最优值。
+记算例 $i$ 的最优值为 $O_i$，某配置在种子 $s$ 下的最终距离为 $D_{is}$，种子集为 $\mathcal S_i$。
+在含 20 个算例的规模组 $\mathcal I$ 内，平均距离超额（\%）为
 \begin{equation}\label{eq:benchmark:gap}
- G=100\frac{D-O}{O}.
+ \bar E_{\mathcal I}=\frac{1}{20}\sum_{i\in\mathcal I}
+ \frac{1}{|\mathcal S_i|}\sum_{s\in\mathcal S_i}100\frac{D_{is}-O_i}{O_i}.
 \end{equation}
-同一张图保留全部种子，先在图内取均值，再对每档 20 张图等权平均。总体结果对四档等权平均。偏差先逐例计算，直接用两组均距相除会使最优距离较大的图获得更高权重。
+每例保留全部种子。总体对四个规模组等权平均。
+直接以组内均距相除会给最优距离较大的算例更高权重。
 
-独立端百客组可说明分母的影响。设该端的最终可行距离及下界为 $z,\ell$。
-自身间隙 $(z-\ell)/z$ 平均为 19.69\%，其中路线可缩短比例 $(z-O)/z$ 平均为 6.39\%，
-其余 13.30 个百分点来自下界低于最优值。本批 $z_{\mathrm{IR}}=O$，
-故式~\eqref{eq:exact:metrics} 中 $\Delta$ 的平均值为 $-6.39\%$。
-若按式~\eqref{eq:benchmark:gap} 以 $O$ 为分母，该端平均超额为 6.88\%。
+以 100 客户组的独立端为例，设其最终可行距离和下界分别为 $z,\ell$。
+自身最优性间隙 $G=(z-\ell)/z$ 平均为 19.69\%，其中路线可缩短比例 $(z-O)/z$ 平均为 6.39\%，
+其余 13.30 个百分点来自下界低于最优值。本批 $z_{\rm IR}=O$，
+故两端相对差 $\Delta=(z_{\rm IR}-z)/z$ 平均为 $-6.39\%$。
+按式~\eqref{eq:benchmark:gap} 改用 $O$ 作分母，独立端平均距离超额为 6.88\%。
 
 \input{\subfix{../tables/common/r1g3_cross_algorithm.tex}}
 
-\begin{figure}[H]
+\subsection{平均距离与单次命中}
+表~\ref{tab:common:cross} 中，四组等权的平均距离超额依次为 IR 0\%、独立端 2.24\%、启发式 11.59\%、
+LNS 2.41\%、ACO-MMAS 12.99\%、ACO-IB 8.65\%。独立端在前两组全部证优，
+在 50 和 100 客户组的平均超额则高于 LNS。总体均值掩盖了这一规模差异。
+
+\begin{figure}[!htbp]
 \centering
 \includegraphics[width=.99\linewidth]{common/r1g3_cross_excess.pdf}
-\caption{四个非精确配置相对 IR 已证最优值的距离超额}\label{fig:common:excess}
-\reportnote{每组圆点按实例编号从左到右排列，纵坐标为该图的平均超额。启发式每图一次，LNS、ACO-MMAS 与 ACO-IB 每图各三次。菱形与配置名下的数值表示 20 张图的等权均值，单位为 \%。}
+\caption{四个非精确配置相对已证最优值的距离超额}\label{fig:common:excess}
+\reportnote{各配置的圆点按算例编号从左到右排列，纵坐标为算例平均超额。启发式每例一次，另三组各三次。
+菱形与配置名下的数值为 20 例的等权均值（\%）。\ifSubfilesClassLoaded{}{两种蚁群配置与图~\ref{fig:aco:validation}（b）使用相同的算例均值。}}
 \end{figure}
 
-\paragraph{分规模结果}
-在表~\ref{tab:common:cross} 和图~\ref{fig:common:excess} 的四个非精确配置中，10 客户组 ACO-MMAS 的平均偏差最低，
-60 次中有 50 次命中最优值，覆盖 17 张图。此时 LNS 的均距为 295.80，启发式为 296.25，
-逐图比较 LNS 有 6 胜、9 平、5 负。25 客户组 LNS 在 19 张图上短于启发式，在 15 张图上严格短于其余三个非精确配置。
-例如该组第 15 例，LNS 的均距为 512.67，长于启发式的 512 和 ACO-MMAS 的 501。
+\paragraph{10 和 25 客户组}
+图~\ref{fig:common:excess} 中，10 客户组以 ACO-MMAS 的平均超额最低，60 次运行命中 50 次，覆盖 17 例。
+LNS 的均距为 295.80，启发式为 296.25，逐例比较 LNS 有 6 胜、9 平、5 负。
+两列最高的圆点来自同一算例 \texttt{R1G3TEST010013A01}。插入初解距离为 389，局部搜索达到邻域内最优，LNS 的三个种子均运行至时限，四次终解距离仍为 389，
+相对已证最优值 293 的超额均为 $(389-293)/293\approx32.76\%$。
+这一例分别为两种配置的组均值贡献约 1.64 个百分点。现有记录不足以判定两种搜索未改进初解的原因。
 
-50 和 100 客户组各有 20 张图，LNS 在每张图上的三种子均距均严格短于其余三个非精确配置，
-并分别在 18 和 20 张图上短于独立端。两档的平均偏差分别为 0.46\% 和 1.09\%。
-按单次运行计，50 客户组有 21/60 次命中最优值，覆盖 12 张图。
-百客组仅命中 1/60 次，即第 4 例种子 44 得到的 1208。该组最大单次偏差为 2.43\%。
-逐图平均距离最短反映配置间的相对表现，命中次数则衡量单次运行达到已证最优值的频率。
+25 客户组中，LNS 在 19 例上短于启发式，在 15 例上严格短于其余三个非精确配置。
+第 15 例是反例，LNS 的均距为 512.67，长于启发式的 512 和 ACO-MMAS 的 501。
 
-\paragraph{总体结果与配对口径}
-四档等权的平均超额依次为 IR 0\%、独立端 2.24\%、启发式 11.59\%、LNS 2.41\%、ACO-MMAS 12.99\%、
-ACO-IB 8.65\%。独立端在前两档全部证优，后两档平均超额均高于 LNS。总体均值掩盖了这一规模差异。
-
-以 IB 为基线，百客组的 20 张图各按种子 42、43、44 配成三对。按表~\ref{tab:aco:matched} 的共同种子口径，
-MMAS 在固定 2\,000 次构造尝试和单次限时 300 秒两种条件下均为 60 对全负。
-逐对以 IB 距离作分母，MMAS 的距离分别平均增加 20.95\% 和 17.93\%。
-后者若改用均距之比 $1781.95/1512.17-1$ 则为 17.84\%。
-两项实验的配对单位与分母相同，停止规则和实际尝试数不同。
+\paragraph{50 和 100 客户组}
+LNS 在两组各 20 例上的种子平均距离均严格短于其余三个非精确配置，并分别在 18 和 20 例上短于独立端。
+两组平均超额分别为 0.46\% 和 1.09\%。按单次运行计，50 客户组有 21/60 次命中最优值，覆盖 12 例。
+100 客户组仅命中 1/60 次，即第 4 例种子 44 得到的 1208。该组最大单次超额为 2.43\%。
+逐例均距最短反映配置之间的相对表现，命中次数衡量单次运行达到已证最优值的频率。
 
 \subsection{计算预算与复核范围}
-表~\ref{tab:common:protocol} 中IR、启发式、LNS 和 ACO-MMAS 分别运行 80、80、240 和 240 次，共 640 次。
-另计独立端 80 次与 ACO-IB 240 次，共 960 次。限时结束且路线通过复核的运行计入可行次数和距离均值。
-本批无缺失解，单次方法每档的分母为 20，三种子方法为 60，独立实例数均为 20。
-
+表~\ref{tab:common:protocol} 区分四种主要配置与两个对照。限时结束且路线通过复核的运行计入可行次数和距离均值。
+本批无缺失解，单次方法和三种子方法每组的运行数分别为 20 和 60，每组独立算例数均为 20。
 \input{\subfix{../tables/common/r1g3_cross_protocol.tex}}
 
-\paragraph{时限与实耗}
-启发式达到局部最优即停，四档终止用时中位数分别为 0.70、11.18、106.77、851.09 毫秒。
-IR 证优即停，独立端在后两档均因时限结束。LNS 的 240 次和 ACO 的 480 次独立测试全部达到时限。
-ACO 每档共 $20\times2\times3=120$ 次运行，累计预算上限依次为 1、2、4、10 小时。
-这 480 次的归档求解用时之和约为 61\,200.09 秒，未计入离线复核等开销。
+启发式达到局部最优即停，IR 证优即停。独立端在后两组均记录为限时停止，LNS 的 240 次和 ACO 的 480 次独立测试也都达到时限。
+ACO 每组共 $20\times2\times3=120$ 次运行，累计预算上限依次为 1、2、4、10 小时。
+这 480 次的归档求解用时之和约为 61\,200.09 秒，未计入离线复核。
+\ifSubfilesClassLoaded{}{固定构造次数的消融另计，两种预算的共同种子对照见表~\ref{tab:aco:matched}。}
 
-独立端有三次运行的 UTC 跨度与单调时钟用时相差超过 1 秒。百客组第 9 例的两者分别为 840.22 和 34.87 秒。
-主分析保留首次记录。即使假设这三例的独立端均命中最优值，IR 的平均胜分也仅由 0.7375 降至 0.71875，
+独立端有三次运行的协调世界时（UTC）跨度与单调时钟用时相差超过 1 秒。100 客户组第 9 例的两者分别为 840.22 和 34.87 秒。
+主分析保留首次记录。即使假设这三例的独立端均命中最优值，IR 的平均配对得分也仅由 0.7375 降至 0.71875，
 平均相对差由 $-2.11\%$ 变为 $-1.95\%$。
 
-\paragraph{复核边界}
 四个模块在四台机器上运行。精确与启发式的测试归档记录工作区干净，
 LNS 测试与 ACO 全部 80 个验证批次均记录 \texttt{git\_dirty=true}。
-这两类记录的提交号不能单独确定当时的源码，复现时还须核对归档的源码指纹与配置。
-结合 Python 版本、重复次数及停止规则差异，本文只比较给定条件下的解质量，不作跨机器速度排名。
-随附图表可由归档重新计算，未对四个非精确配置的所有逐图差异进行显著性检验。
-\fi
+这两类记录的提交号不能单独确定当时的源码，复现还须核对归档的源码指纹与配置。
+鉴于硬件、Python 版本、重复次数及停止规则有差异，本文只比较给定条件下的解质量，不作跨机器速度排名。
+非精确配置间的逐例差异属于描述性比较，未作全面的显著性检验。
 \end{document}

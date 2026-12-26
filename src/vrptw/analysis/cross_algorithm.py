@@ -643,6 +643,14 @@ def check_report_claims(
 
     ir = runs["exact_ir"]
     independent = runs["exact_independent"]
+    outlier = "R1G3TEST010013A01"
+    _require(
+        optima[outlier] == 293
+        and [x.objective_int for x in runs["heuristic"][outlier]] == [389]
+        and {x.seed: x.objective_int for x in runs["lns"][outlier]}
+        == dict.fromkeys(TEST_SEEDS, 389),
+        "the two scale-10 outliers no longer match the paper",
+    )
     proven = sum(group[0].status == "OPTIMAL" for group in independent.values())
     same = sum(independent[i][0].objective_int == ir[i][0].objective_int for i in ir)
     same_unproven = [
@@ -787,15 +795,6 @@ def _seeds(seeds: list[int]) -> str:
     return "、".join(str(seed) for seed in sorted(seeds))
 
 
-def _tex_path(path: str) -> str:
-    normalized = path.replace("\\", "/").rstrip("/")
-    escaped = (
-        normalized.replace("_", r"\_\allowbreak ")
-        .replace("/", r"/\allowbreak ")
-    )
-    return rf"\texttt{{{escaped}}}"
-
-
 def _runs_per_instance(runs: dict[str, list[Run]], label: str) -> int:
     counts = {len(group) for group in runs.values()}
     _require(len(counts) == 1, f"{label}: uneven run counts per instance")
@@ -808,9 +807,9 @@ def render_tables(
     env: dict[str, str],
 ) -> tuple[str, str]:
     lines = [
-        r"\begin{table}[H]",
+        r"\begin{table}[!htbp]",
         r"\centering",
-        r"\caption{R1G3 独立测试的四类算法分层对比（每档 20 例）}"
+        r"\caption{R1G3 独立测试的四类算法分层对比（每组 20 例）}"
         r"\label{tab:common:cross}",
         r"\small",
         r"\setlength{\tabcolsep}{2pt}",
@@ -819,8 +818,8 @@ def render_tables(
         r"\multirow{2}{*}{方法} & \multicolumn{3}{c}{10 客户} & \multicolumn{3}{c}{25 客户}"
         r" & \multicolumn{3}{c}{50 客户} & \multicolumn{3}{c}{100 客户}\\",
         r"\cmidrule(lr){2-4}\cmidrule(lr){5-7}\cmidrule(lr){8-10}\cmidrule(l){11-13}",
-        r" & 距离 & 车数 & 偏差 & 距离 & 车数 & 偏差 & 距离 & 车数 & 偏差"
-        r" & 距离 & 车数 & 偏差\\",
+        r" & 距离 & 车数 & 超额 & 距离 & 车数 & 超额 & 距离 & 车数 & 超额"
+        r" & 距离 & 车数 & 超额\\",
         r"\midrule",
     ]
     for key, label in METHODS:
@@ -839,32 +838,24 @@ def render_tables(
         [
             r"\bottomrule",
             r"\end{tabular*}",
-            r"\reportnote{距离为整数总距离，车数为非空路线数。偏差按式~\eqref{eq:benchmark:gap}"
-            r" 逐次计算，以百分数表示。三项指标先在图内按种子平均，再对每档 20 张图等权平均。}",
+            r"\reportnote{距离为整数总距离，车数为非空路线数。超额按式~\eqref{eq:benchmark:gap}"
+            r" 逐次计算，以百分数表示。三项指标先在算例内按种子平均，再对每组 20 例等权平均。}",
             r"\end{table}",
             "",
         ]
     )
     metrics_table = "\n".join(lines)
 
-    sources = {
-        "exact_ir": "exact/test",
-        "exact_independent": "exact/test",
-        "heuristic": "heuristic/r1g3_independent_test",
-        "lns": "lns/test-shared-init",
-        "aco_mmas": "aco/batches/*validation*",
-        "aco_ib": "aco/batches/*validation*",
-    }
     lines = [
-        r"\begin{table}[H]",
+        r"\begin{table}[!htbp]",
         r"\centering",
         r"\caption{独立测试的运行次数与累计预算上限（每行覆盖 80 例）}"
         r"\label{tab:common:protocol}",
         r"\small",
         r"\setlength{\tabcolsep}{3pt}",
-        r"\begin{tabularx}{\linewidth}{@{}l >{\raggedright\arraybackslash}X c r r r@{}}",
+        r"\begin{tabular*}{.95\linewidth}{@{\extracolsep{\fill}}lcrrr@{}}",
         r"\toprule",
-        r"方法 & 数据来源（归档路径） & 种子 & 每例次数 & 可行/总次 & 上限（秒） \\",
+        r"方法 & 种子 & 每例次数 & 可行/总次 & 上限（秒） \\",
         r"\midrule",
     ]
     for key, label in METHODS:
@@ -874,7 +865,7 @@ def render_tables(
         seeds = _seeds(sorted({r.seed for group in runs[key].values() for r in group}))
         count = _runs_per_instance(runs[key], key)
         cells = [
-            label, _tex_path(sources[key]), seeds, str(count), f"{feasible}/{total}", str(budget)
+            label, seeds, str(count), f"{feasible}/{total}", f"{budget:,}".replace(",", r"\,")
         ]
         lines.append(" & ".join(cells) + r" \\")
     total_runs = sum(
@@ -887,9 +878,9 @@ def render_tables(
     lines.extend(
         [
             r"\bottomrule",
-            r"\end{tabularx}",
+            r"\end{tabular*}",
             r"\reportnote{单次时限按 10、25、50、100 客户依次为 30、60、120、300 秒，四份归档相同。"
-            r"各路径均相对于 \texttt{results/published/}，上限为各次时限之和。"
+            r"累计预算上限为各次时限之和。"
             rf"六行合计 {total_runs} 次运行，其中 IR、启发式、LNS、ACO-MMAS 合计 {main_runs} 次。"
             r"\par 四台机器均单线程运行。精确模块使用 "
             + env["exact"]
@@ -902,7 +893,7 @@ def render_tables(
             + (
                 "。"
                 if env["aco_python"] == env["protocol_python"]
-                else r"，与 \texttt{configs/protocol.json} 指定的 Python "
+                else r"，与实验协议指定的 Python "
                 + env["protocol_python"]
                 + " 不同。"
             )

@@ -184,7 +184,7 @@ def gap_comparison(plt, rows):
                 marked.append(i)
         top = max(30, 5 * math.ceil(max(limit) / 5))
         panel = "a" if n == 50 else "b"
-        ax.set_title(f"({panel})  {n} 位客户  ·  {len(group)} 个实例", fontsize=9, pad=6)
+        ax.set_title(f"({panel})  {n} 位客户  ·  {len(group)} 个算例", fontsize=9, pad=6)
         ax.set(xlim=(0.3, 20.7))
         ax.set_xticks([1, 5, 10, 15, 20])
         ax.set_ylim(-1.1, max(top + 1.1, ax.get_ylim()[1]))
@@ -229,7 +229,7 @@ def gap_comparison(plt, rows):
         fontsize=8,
         handlelength=1.0,
     )
-    fig.text(0.54, 0.035, "组内实例编号", ha="center", fontsize=8, color=INK)
+    fig.text(0.54, 0.035, "组内算例编号", ha="center", fontsize=8, color=INK)
     return fig
 
 
@@ -712,15 +712,15 @@ def main():
                 solved_by_time(plt, test),
                 "r1g3_proofs",
                 args.figures,
-                "各规模随时间累计证优的实例数。横轴为以 10 为底的对数刻度。"
-                "每组 20 例，未证优的实例保留在分母中。",
+                "各规模随时间累计证优的算例数。横轴为以 10 为底的对数刻度。"
+                "每组 20 例，未证优的算例保留在分母中。",
             ),
             render(
                 gap_comparison(plt, test),
                 "r1g3_gaps",
                 args.figures,
                 "求解间隙和路线可缩短比例均以独立端的可行距离为分母。"
-                "50 和 100 位客户两组按实例编号排列，外圈标记计时异常的运行。",
+                "50 和 100 位客户两组按算例编号排列，外圈标记计时异常的运行。",
             ),
             render(
                 equal_cost(plt, args.root),

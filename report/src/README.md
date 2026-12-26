@@ -9,7 +9,7 @@
 | 模块 | 章节源文件 | 图表目录 | 表格片段目录 | 负责成员 |
 | :--- | :--- | :--- | :--- | :--- |
 | 公共（摘要/建模/总对比/结论） | `sections/00_*.tex`、`01_*.tex`、`06_*.tex`、`07_*.tex` | `report/figures/common/` | `tables/common/` | `@23e-63`（统筹） |
-| 精确算法（整数路线搜索 / Routing 与 CP-SAT 独立验证） | `sections/02_exact.tex` | `report/figures/exact/` | `tables/exact/` | `@23e-63` |
+| 精确算法（整数路线搜索 / Routing 与 CP-SAT 独立验证） | `sections/02_exact.tex` 与 `sections/exact_results.tex` | `report/figures/exact/` | `tables/exact/` | `@23e-63` |
 | 确定性启发式 | `sections/03_heuristic.tex` | `report/figures/heuristic/` | `tables/heuristic/` | `@yummyGiveEnergy` |
 | 蚁群算法（ACO） | `sections/04_aco.tex` | `report/figures/aco/` | `tables/aco/` | `@Hub-LTXdev` |
 | 大邻域搜索（LNS） | `sections/05_lns.tex` | `report/figures/lns/` | `tables/lns/` | `@Tr1kz7` |
@@ -67,4 +67,7 @@ make report-clean
 
 ## R1G3 精确求解专项
 
-`study.tex` 复用建模、精确算法和独立测试三个区块，补充标准题、复核方法和同成本路线实例。它比较整数路线搜索与 Routing、CP-SAT 组成的独立求解流程。附录 A 说明剪枝依据和复核入口，附录 B 保留独立端 40 次未证优测试的上下界与计时。`make report-study` 编译专项报告，`make report` 仍生成包含全部团队章节的总稿，未实现的章节由各自负责人继续维护。请先按 [结果说明](../../results/published/exact/) 重放数据。图与数值表重建入口见 [图表来源](../figures/README.md)。
+`study.tex` 复用 01 建模和 02 精确求解。两端独立测试结果由 02 载入，在专项稿中单独成章。06 仅作跨方法比较，专项稿不加载。专项稿补充标准题、复核方法和同成本路线实例。它比较整数路线搜索与 Routing、CP-SAT 组成的独立求解流程。附录 A 说明剪枝依据和复核入口，附录 B 保留独立端 40 次未证优测试的上下界与计时。`make report-study` 编译专项报告，`make report` 仍生成包含全部团队章节的总稿。请先按 [结果说明](../../results/published/exact/) 重放数据。图与数值表重建入口见 [图表来源](../figures/README.md)。
+
+
+各表的分母、复核入口与冻结环境的版本要求见[复核说明](../复核说明.md)。

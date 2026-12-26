@@ -84,6 +84,13 @@ def export_tuning_tables(batch: Path, tables: Path, sensitivity_csv: Path) -> No
     if len(leaders) != 1 or selection["highest_scoring_variants"] != [variants[leaders[0]]]:
         raise ValueError("Raw route scores and the official leading candidate differ")
     leader = int(leaders[0])
+    if not (
+        selection["selected_variant"] == selection["default_variant"] == "alternating_10"
+        and selection["stability_threshold"] == 0.70
+        and variants[leader] == "related_30"
+        and by_variant[variants[leader]]["selected_bootstrap_count"] == "4674"
+    ):
+        raise ValueError("The selected and top-scoring configurations differ from the table note")
     official_seed = protocol["seeds"]["bootstrap_tune"]
     repetitions = protocol["bootstrap_reps"]
     bootstrap_rows = []
@@ -143,24 +150,25 @@ def export_tuning_tables(batch: Path, tables: Path, sensitivity_csv: Path) -> No
     tables.mkdir(parents=True, exist_ok=True)
     (tables / "r1g3_tuning_candidates.tex").write_text(
         _table(
-            "R1G3 调参候选的距离、配对胜分与可行性",
+            "R1G3 调参候选的距离、配对得分与可行性",
             "tab:lns:tuning-candidates",
             "lrrrr",
             "候选组合 & 配对得分 & 平均总距离 & 协议重抽当选率 & 合法解数",
             candidate_rows,
-            "配对得分按可获得的总分归一化。平均总距离按逐次可行结果计算。"
+            "粗体标出正式保留的默认组合（交替移除 10\\%）和得分最高的组合（时空相关移除 30\\%）。"
+            "后者当选率 46.74\\% 低于 70\\% 门槛。配对得分按可获得的总分归一化。"
             "当选率使用协议种子 50401，并列最高分的重抽轮次不计当选。",
         ),
         encoding="utf-8",
     )
     (tables / "r1g3_tuning_bootstrap.tex").write_text(
         _table(
-            r"时空相关移除 + 30\% 的整图重抽结果",
+            r"时空相关移除 + 30\% 的按算例重抽结果",
             "tab:lns:tuning-bootstrap",
             "lrrr",
             "类型 & 重抽种子 & 独占第一次数/重抽轮数 & 当选率",
-            bootstrap_rows,
-            "六组重抽使用同一批 50 张调参图，保留每张图的全部候选和运行种子。"
+            [row.replace(",", r"\,") for row in bootstrap_rows],
+            "六组重抽使用同一批 50 个调参算例，保留每例的全部候选和运行种子。"
             "种子 50401 的当选率用于正式选型，另五组用于检查重抽种子的影响。",
         ),
         encoding="utf-8",
@@ -212,8 +220,8 @@ def export_test_tables(test: Path, ablation: Path, tables: Path) -> None:
         f"{row['scale']} & {row['alternating_wins']}/{row['ties']}/{row['random_wins']} & "
         f"{float(row['alternating_mean_distance']):.2f} & "
         f"{float(row['random_mean_distance']):.2f} & "
-        f"{float(row['mean_distance_delta']):+.2f} & "
-        rf"{float(row['mean_distance_delta_pct']):+.2f}\%"
+        f"${float(row['mean_distance_delta']):+.2f}$ & "
+        rf"${float(row['mean_distance_delta_pct']):+.2f}\%$"
         for row in ablation_rows
     ]
 
@@ -223,10 +231,10 @@ def export_test_tables(test: Path, ablation: Path, tables: Path) -> None:
             "R1G3 独立测试的可行性、距离和首次达到最终最短距离的时间",
             "tab:lns:independent-test",
             "rrrrrrr",
-            "客户数 & 可行次数 & 平均初解 & 平均终解 & 平均降幅 & 平均车数 & 达最好时间（秒）",
+            "客户数 & 可行次数 & 平均初解 & 平均终解 & 平均降幅 & 平均车数 & 首次达终值用时（秒）",
             test_cell_rows,
-            "距离、降幅和车数先在每图内对三个种子平均，再对地图等权平均。"
-            "达最好时间取各层 60 次运行的中位数，从求解开始计时。",
+            "距离、降幅和车数先在算例内对三个种子平均，再对算例等权平均。"
+            "首次达终值用时取各组 60 次运行的中位数，从求解开始计时。",
         ),
         encoding="utf-8",
     )
@@ -238,7 +246,7 @@ def export_test_tables(test: Path, ablation: Path, tables: Path) -> None:
             "客户数 & 交替胜/平/负 & 交替均距 & 随机均距 & 平均距离差 & 平均相对差",
             ablation_cell_rows,
             "差值为交替组减纯随机组。每对的相对差以纯随机组距离为分母。"
-            "距离和差值先在每图内对五个种子平均，再对地图等权平均。",
+            "距离和差值先在算例内对五个种子平均，再对算例等权平均。",
         ),
         encoding="utf-8",
     )

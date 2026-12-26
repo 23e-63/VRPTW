@@ -5,6 +5,13 @@
 \usepackage{amsmath, amssymb}
 \usepackage{graphicx}
 \usepackage{float}
+\usepackage[section]{placeins}
+\renewcommand{\topfraction}{.9}
+\renewcommand{\bottomfraction}{.8}
+\renewcommand{\textfraction}{.1}
+\renewcommand{\floatpagefraction}{.75}
+\setlength{\textfloatsep}{12pt plus 2pt minus 2pt}
+\setlength{\intextsep}{10pt plus 2pt minus 2pt}
 \usepackage{subcaption}
 \usepackage{booktabs}
 \usepackage{multirow}
@@ -12,6 +19,18 @@
 \usepackage[ruled,linesnumbered,vlined]{algorithm2e}
 \usepackage[sort&compress]{gbt7714}
 \usepackage[hidelinks]{hyperref}
+
+% 部分中文 DOI 经通用解析器会转到旧地址。保留原刊 DOI 文本，直接链接期刊的 DOI 页面。
+\expandafter\def\csname journal:10.12011/1000-6788(2012)2-319\endcsname{sysengi.cjoe.ac.cn}
+\expandafter\def\csname journal:10.13306/j.1672-3813.2020.04.009\endcsname{fzkx.qdu.edu.cn}
+\expandafter\def\csname journal:10.11772/j.issn.1001-9081.2023060760\endcsname{www.joca.cn}
+\newcommand{\reportdoi}[1]{%
+  \ifcsname journal:#1\endcsname
+    \href{https://\csname journal:#1\endcsname/CN/#1}{\nolinkurl{#1}}%
+  \else
+    \href{https://doi.org/#1}{\nolinkurl{#1}}%
+  \fi}
+\AddToHook{cmd/bibitem/before}{\let\doi\reportdoi}
 
 % 论文正文和链接沿用黑色，页脚仅保留居中页码。
 \pagestyle{plain}
@@ -40,6 +59,9 @@
 \SetAlgorithmName{算法}{算法}{算法列表}
 \SetKwInput{KwIn}{输入}
 \SetKwInput{KwOut}{输出}
+\SetKwIF{If}{ElseIf}{Else}{若}{则}{否则若}{否则}{结束}
+\SetKwFor{While}{当}{时重复}{结束}
+\DontPrintSemicolon
 
 % 统一图片路径（兼容整篇编译与单模块独立预览）
 \graphicspath{{../figures/}{../../figures/}}
