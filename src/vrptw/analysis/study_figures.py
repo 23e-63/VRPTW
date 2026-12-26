@@ -86,8 +86,11 @@ def solved_by_time(plt, rows):
     require(all(t > 0 and math.isfinite(t) for t in raw_times), "Nonpositive or missing time")
     start = min(1e-4, 10 ** math.floor(math.log10(min(raw_times))))
     fig, axes = plt.subplots(1, 4, figsize=(WIDTH_MM / 25.4, 60 / 25.4), sharey=True)
-    fig.subplots_adjust(left=0.086, right=0.99, bottom=0.245, top=0.748, wspace=0.14)
-    axes[0].set_ylabel("累计证优数（共 20 例）", fontsize=8, color=INK)
+    fig.subplots_adjust(left=0.055, right=0.99, bottom=0.245, top=0.748, wspace=0.14)
+    axes[0].set_ylabel(
+        "累计证优数（共 20 例）", rotation=0, ha="left", va="center", fontsize=8, color=INK
+    )
+    axes[0].yaxis.set_label_coords(0.02, 0.942, transform=fig.transFigure)
     for n, ax in zip(SCALES, axes, strict=True):
         part = [r for r in rows if r["scale"] == n]
         require(len(part) == 20, "Wrong number of maps")
@@ -152,7 +155,7 @@ def solved_by_time(plt, rows):
         ncol=3,
         handlelength=2.5,
         fontsize=8.5,
-        bbox_to_anchor=(0.5, 1.02),
+        bbox_to_anchor=(0.61, 1.02),
     )
     fig.text(
         0.53, 0.035, "求解时间（秒，以 10 为底的对数刻度）", ha="center", fontsize=8, color=INK
@@ -165,7 +168,7 @@ def gap_comparison(plt, rows):
     from matplotlib.lines import Line2D
 
     fig, axes = plt.subplots(1, 2, figsize=(WIDTH_MM / 25.4, 71 / 25.4), sharey=True)
-    fig.subplots_adjust(left=0.094, right=0.986, bottom=0.21, top=0.775, wspace=0.075)
+    fig.subplots_adjust(left=0.055, right=0.986, bottom=0.21, top=0.775, wspace=0.075)
     for ax, n in zip(axes, (50, 100), strict=True):
         group = sorted((r for r in rows if r["scale"] == n), key=lambda r: r["instance_id"])
         require(len(group) == 20, "Incomplete group")
@@ -206,7 +209,10 @@ def gap_comparison(plt, rows):
             color=INK,
             mfc="none",
         )
-    axes[0].set_ylabel("占独立端可行距离的比例（%）", color=INK, fontsize=8)
+    axes[0].set_ylabel(
+        "占独立端可行距离的比例（%）", rotation=0, ha="left", va="center", fontsize=8, color=INK
+    )
+    axes[0].yaxis.set_label_coords(0.02, 0.942, transform=fig.transFigure)
     fig.legend(
         handles=[
             Line2D(
@@ -225,7 +231,7 @@ def gap_comparison(plt, rows):
         frameon=False,
         ncol=3,
         loc="upper center",
-        bbox_to_anchor=(0.5, 1.005),
+        bbox_to_anchor=(0.63, 1.005),
         fontsize=8,
         handlelength=1.0,
     )

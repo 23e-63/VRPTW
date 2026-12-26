@@ -72,6 +72,7 @@ def test_scales_and_proofs_at_deadline():
         assert fig.get_figwidth() * 25.4 == pytest.approx(WIDTH_MM)
         assert len({a.get_xlim() for a in fig.axes}) == 1
         assert "累计证优" in fig.axes[0].get_ylabel()
+        assert fig.axes[0].yaxis.label.get_rotation() == 0
         assert "对数刻度" in fig.texts[0].get_text()
         assert [t.get_text() for t in fig.legends[0].texts] == ["IR", "独立端", "求解时限"]
         for n, ax in zip(SCALES, fig.axes, strict=True):
@@ -106,7 +107,8 @@ def test_gap_endpoints_use_the_same_denominator():
         assert_print_colors(fig)
         assert len({a.get_ylim() for a in fig.axes}) == 1
         assert "独立端可行距离" in fig.axes[0].get_ylabel()
-        assert fig.texts[0].get_text() == "组内实例编号"
+        assert fig.axes[0].yaxis.label.get_rotation() == 0
+        assert fig.texts[0].get_text() == "组内算例编号"
         assert [t.get_text() for t in fig.legends[0].texts] == [
             "独立端求解间隙",
             "路线可缩短比例",

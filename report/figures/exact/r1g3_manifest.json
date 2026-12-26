@@ -4,7 +4,7 @@
     "DejaVu Sans",
     "Heiti SC"
   ],
-  "generator_sha256": "a6f408184001a24b103bcdc782fc48246c6e4087a12353bb9262579c86dff002",
+  "generator_sha256": "1e66a32fe8f47131b09ae5a781a655359641c4b09fde5aa65fe0434c3e7f43ca",
   "inputs_sha256": {
     "paired.csv": "b428d4702cc6f5d0218448a74075cec91d3676901f73afe7cf16bec8c44753db",
     "standard/checksums.json": "f396ec764b2f53571cf91c1fac4dcd0b00ecfb7aaa005b8494ca2d4727e9c92b",
@@ -17,14 +17,14 @@
       "description": "各规模随时间累计证优的算例数。横轴为以 10 为底的对数刻度。每组 20 例，未证优的算例保留在分母中。",
       "file": "r1g3_proofs.pdf",
       "height_mm": 60.0,
-      "sha256": "c368aaa31ae3acdc17d2d040345ad38d358d98e30925b5eed60c800c86c7b866",
+      "sha256": "0b423cb7be700ca271eddf8cd79d06802e8466f40714fcd190386f38dd83efa2",
       "width_mm": 160.0
     },
     {
       "description": "求解间隙和路线可缩短比例均以独立端的可行距离为分母。50 和 100 位客户两组按算例编号排列，外圈标记计时异常的运行。",
       "file": "r1g3_gaps.pdf",
       "height_mm": 71.0,
-      "sha256": "36844c29b4918d57ca9a51668110c688f3bead1a6df5bd136eb626d166d923d4",
+      "sha256": "87ccaec3aa9f277c30732d2c5e9f12db8473678f22153faabbc4336b65bfcb43",
       "width_mm": 160.0
     },
     {
