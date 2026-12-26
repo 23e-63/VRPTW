@@ -10,6 +10,14 @@
 
 图表须列出对应数据版本、批次编号、源码提交和重现命令。不得使用其他数据版本的示例图作为正式实验结果。
 
+## R1G3 四算法横向对比（common）
+
+| 表格 | 数据来源与归档 | 生成脚本 |
+|---|---|---|
+| `r1g3_cross_algorithm.tex`、`r1g3_cross_protocol.tex` | 精确 `R1G3-exact-v1-test`（[归档](../../results/published/exact/test/)）；启发式 `r1g3_heuristic_test`（[归档](../../results/published/heuristic/r1g3_independent_test/)）；LNS `lns-r1g3-test-1w-shared-init-20261217-131954`（[归档](../../results/published/lns/test-shared-init/)）；ACO 验证 80 批（[归档](../../results/published/aco/)，汇总见 [summary](../../results/published/aco/summary/)）。 | `src/vrptw/analysis/cross_algorithm.py`（`python -m vrptw.analysis.cross_algorithm`） |
+
+两张表从上述四份已发布归档逐例重算：先校验实例集合、每档 20 例、种子与单次时限，再核对启发式、LNS 与 ACO 的已发布汇总 CSV，以及 IR 80 例全部证优、独立端 40 例证优，最后写出 `report/src/tables/common/` 下的表格片段。四份归档的单次时限均为 30/60/120/300 秒；ACO 验证每档 120 次运行（IB 与 MMAS 各使用种子 42、43、44），每档合计墙钟 1、2、4、10 小时。
+
 ## R1G3 精确求解专项
 
 图中的“独立端”包含前后两个阶段。Routing 构造并改进可行解，CP-SAT 使用其提示继续搜索和证明。两阶段共用一个时限。记录中的 `cp_` 字段对应这套完整流程。
