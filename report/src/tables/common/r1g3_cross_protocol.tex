@@ -1,0 +1,19 @@
+\begin{table}[H]
+\centering
+\caption{R1G3 横向对比的数据来源、种子与单次时限}\label{tab:common:protocol}
+\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabularx}{\linewidth}{@{}l c >{\raggedright\arraybackslash}X c c l@{}}
+\toprule
+方法 & 可行率（10/25/50/100，\%） & 数据来源（数据端） & 种子 & 每例次数 & 单次时限（秒） \\
+\midrule
+精确 IR & 100/100/100/100 & \texttt{results/\allowbreak published/\allowbreak exact/\allowbreak test}（IR 侧） & 42 & 1 & 30/60/120/300 \\
+精确独立端 & 100/100/100/100 & \texttt{results/\allowbreak published/\allowbreak exact/\allowbreak test}（Routing+CP-SAT 侧） & 42 & 1 & 30/60/120/300 \\
+启发式 & 100/100/100/100 & \texttt{results/\allowbreak published/\allowbreak heuristic/\allowbreak r1g3\_\allowbreak independent\_\allowbreak test} & 42 & 1 & 30/60/120/300 \\
+LNS & 100/100/100/100 & \texttt{results/\allowbreak published/\allowbreak lns/\allowbreak test-shared-init} & 42、43、44 & 3 & 30/60/120/300 \\
+ACO-MMAS & 100/100/100/100 & \texttt{results/\allowbreak published/\allowbreak aco/\allowbreak batches/\allowbreak *validation*}（MMAS） & 42、43、44 & 3 & 30/60/120/300 \\
+ACO-IB & 100/100/100/100 & \texttt{results/\allowbreak published/\allowbreak aco/\allowbreak batches/\allowbreak *validation*}（IB） & 42、43、44 & 3 & 30/60/120/300 \\
+\bottomrule
+\end{tabularx}
+\reportnote{单次时限按 10、25、50、100 客户依次为 30、60、120、300 秒。精确两端与启发式每例各运行一次（记录种子 42）；LNS 与 ACO 每个配置每例运行 3 次（种子 42、43、44）。ACO 验证每档 120 次运行（20 例 $\times$ 2 配置 $\times$ 3 种子），每档合计墙钟 1、2、4、10 小时；第~\ref{sec:aco:validation} 节所列档级小时数即此合计，不是单次时限。停止条件：IR 证优后停止，独立端证优或时限停止，启发式在局部最优停止，LNS 与 ACO 验证全部达到时限。}
+\end{table}
