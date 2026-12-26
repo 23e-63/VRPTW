@@ -16,7 +16,7 @@
 |---|---|---|
 | `r1g3_cross_algorithm.tex`、`r1g3_cross_protocol.tex` | 精确 `R1G3-exact-v1-test`（[归档](../../results/published/exact/test/)）；启发式 `r1g3_heuristic_test`（[归档](../../results/published/heuristic/r1g3_independent_test/)）；LNS `lns-r1g3-test-1w-shared-init-20261217-131954`（[归档](../../results/published/lns/test-shared-init/)）；ACO 验证 80 批（[归档](../../results/published/aco/)，汇总见 [summary](../../results/published/aco/summary/)）。 | `src/vrptw/analysis/cross_algorithm.py`（`python -m vrptw.analysis.cross_algorithm`） |
 
-两张表从上述四份已发布归档逐例重算：先校验实例集合、每档 20 例、种子与单次时限，再核对启发式、LNS 与 ACO 的已发布汇总 CSV，以及 IR 80 例全部证优、独立端 40 例证优，最后写出 `report/src/tables/common/` 下的表格片段。四份归档的单次时限均为 30/60/120/300 秒；ACO 验证每档 120 次运行（IB 与 MMAS 各使用种子 42、43、44），每档合计墙钟 1、2、4、10 小时。
+两张表从上述四份已发布归档逐例重算：先校验实例集合、每档 20 例、种子、单次时限与逐条路线校验标记，再核对精确独立端的 OPTIMAL 标记与上下界闭合、启发式、LNS 与 ACO 的已发布汇总 CSV（要求覆盖全部规模与 ACO 两种配置）、归档记录的硬件与 Python 版本一致性，以及 960 次运行（主方法 640 次）、证优计数、逐图胜平负与命中数等正文口径，最后写出 `report/src/tables/common/` 下的表格片段。四份归档的单次时限均为 30/60/120/300 秒；ACO 验证每档 120 次运行（IB 与 MMAS 各使用种子 42、43、44），每档名义累计预算为 1、2、4、10 小时，不是单次时限。归档记录显示四份测试分属四台不同机器，ACO 使用 Python 3.12.10，精确、启发式与 LNS 使用 3.13.18（协议目标为 3.13.18），这些信息已写入协议表注。`--check` 会比较生成文本与磁盘片段，并把汇总缺行、独立端证优标记/下界不一致、路线校验失败或表格改动判为错误。
 
 ## R1G3 精确求解专项
 

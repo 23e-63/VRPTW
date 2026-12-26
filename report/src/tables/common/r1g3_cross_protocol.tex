@@ -5,7 +5,7 @@
 \setlength{\tabcolsep}{3pt}
 \begin{tabularx}{\linewidth}{@{}l c >{\raggedright\arraybackslash}X c c l@{}}
 \toprule
-方法 & 可行率（10/25/50/100，\%） & 数据来源（数据端） & 种子 & 每例次数 & 单次时限（秒） \\
+方法 & 可行率（10/25/50/100，\%） & 数据来源（归档路径） & 种子 & 每例次数 & 单次时限（秒） \\
 \midrule
 精确 IR & 100/100/100/100 & \texttt{results/\allowbreak published/\allowbreak exact/\allowbreak test}（IR 侧） & 42 & 1 & 30/60/120/300 \\
 精确独立端 & 100/100/100/100 & \texttt{results/\allowbreak published/\allowbreak exact/\allowbreak test}（Routing+CP-SAT 侧） & 42 & 1 & 30/60/120/300 \\
@@ -15,5 +15,5 @@ ACO-MMAS & 100/100/100/100 & \texttt{results/\allowbreak published/\allowbreak a
 ACO-IB & 100/100/100/100 & \texttt{results/\allowbreak published/\allowbreak aco/\allowbreak batches/\allowbreak *validation*}（IB） & 42、43、44 & 3 & 30/60/120/300 \\
 \bottomrule
 \end{tabularx}
-\reportnote{单次时限按 10、25、50、100 客户依次为 30、60、120、300 秒。精确两端与启发式每例各运行一次（记录种子 42）；LNS 与 ACO 每个配置每例运行 3 次（种子 42、43、44）。ACO 验证每档 120 次运行（20 例 $\times$ 2 配置 $\times$ 3 种子），每档合计墙钟 1、2、4、10 小时；第~\ref{sec:aco:validation} 节所列档级小时数即此合计，不是单次时限。停止条件：IR 证优后停止，独立端证优或时限停止，启发式在局部最优停止，LNS 与 ACO 验证全部达到时限。}
+\reportnote{单次时限按 10、25、50、100 客户依次为 30、60、120、300 秒，四份归档相同。精确两端与启发式每例各运行一次（记录种子 42）；LNS 与 ACO 每个配置每例运行 3 次（种子 42、43、44）。六行合计 960 次运行，其中主方法 IR、启发式、LNS、ACO-MMAS 合计 640 次；全部返回可行解。ACO 验证每档 120 次运行（20 例 $\times$ 2 配置 $\times$ 3 种子），每档名义累计预算为 1、2、4、10 小时（120 次 $\times$ 单次上限）；第~\ref{sec:aco:validation} 节所列档级小时数即此合计，不是单次时限。停止条件：IR 证优后停止，独立端证优或时限停止，启发式在局部最优停止，LNS 与 ACO 验证全部达到时限。运行环境据各归档 \texttt{run\_meta.json}：Apple M6（macOS 27.0，12 核，32 GiB，Python 3.13.18）；启发式 AMD64 Family 25 Model 68 Stepping 1, AuthenticAMD（Windows，Python 3.13.18）；LNS AMD64 Family 25 Model 97 Stepping 2, AuthenticAMD（Windows，Python 3.13.18）；ACO Intel64 Family 6 Model 183 Stepping 1, GenuineIntel（Windows，Python 3.12.10；偏离 \texttt{configs/protocol.json} 的 3.13.18 目标）；均单线程。}
 \end{table}
