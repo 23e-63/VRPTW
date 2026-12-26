@@ -10,8 +10,8 @@
 若车辆驶向最近的客户后还须等待开窗，其他客户可能在等待期间关窗。蚁群算法
 （Ant Colony Optimization，ACO）让多只人工蚂蚁分别构造完整路线，用方案的总距离评价一系列选点决策。
 Goss 等观察到阿根廷蚁通过信息素反馈逐渐偏向较短分支\cite{acoGoss1989}。
-蚁群系统的早期方法 Ant System 将这类反馈用于组合优化\cite{acoDorigo1996}。
-本文比较三种强化策略，考察选取哪一轮的方案、是否限制信息素范围对不同规模实例的影响。
+早期蚁群算法 Ant System 将这类反馈用于组合优化\cite{acoDorigo1996}。
+本文比较三种强化策略，检验按本轮或历史最短方案强化、限制信息素范围等不同配置在各规模的表现。
 
 如图~\ref{fig:aco:flow} 所示，每轮 10 只蚂蚁共用一张有向弧信息素表，初始值均为 1。
 每只蚂蚁从仓库出发，在满足载重、时间窗和回仓条件的客户中抽取下一站。无法继续时回仓，
@@ -102,7 +102,7 @@ IB 和 GB 均设数值下限，取 $\phi_{ij}\leftarrow\max\{10^{-12},\widetilde
 
 \medskip
 \noindent\textbf{最大最小蚁群系统（MAX--MIN Ant System，MMAS）}\quad
-该方法限制信息素的上下界\cite{acoStuetzle2000}。为说明上界的取值，假设历史最短距离固定为 $D^*>0$，
+该方法为信息素设置上下界\cite{acoStuetzle2000}。为说明上界的取值，假设历史最短距离固定为 $D^*>0$，
 某弧每轮均获强化。暂不截断，记该弧第 $r$ 轮后的信息素为 $\phi^{(r)}$。由式~\eqref{eq:aco:deposit} 得
 \begin{equation}
  \phi^{(r+1)}=(1-\rho)\phi^{(r)}+\frac{1}{D^*},
@@ -140,25 +140,14 @@ IB 和 GB 均设数值下限，取 $\phi_{ij}\leftarrow\max\{10^{-12},\widetilde
 每种策略有 $2\times2\times2\times3=24$ 组配置，三种策略共 72 组。原始 IB 基线取
 $(\alpha,\beta,\gamma,\rho)=(1,2,0,0.2)$，已计入其中。MMAS 的信息素下限固定为动态上限的 5\%。
 
-\medskip
-\noindent\textbf{分阶段比较}\quad
-初筛给三种策略相同的晋级名额，让三种策略都能在更长时限下接受比较。复筛和决赛延长单次时限，考察候选配置能否持续改进。每次求解均重新初始化信息素，晋级只保留参数，不继承路线和搜索状态。
-
-\subsubsection{实例与随机种子的对照}
-同一实例的客户位置、需求和时间窗在三个阶段保持不变。每个配置依次使用本阶段全部求解种子，种子控制蚂蚁的随机选点。比较时将实例编号和求解种子都相同的记录配成一对。
+\subsubsection{实例与随机种子}
+三个阶段均按实例和种子配对。晋级只保留参数，每次求解重新初始化信息素和路线。
+表~\ref{tab:aco:race} 列出各阶段的单次时限和样本量。
 
 \begin{table}[!ht]
 \centering\small
-\caption{调参实例与随机种子对照。制样种子节选前 10 位十六进制字符，求解种子列出完整取值。}
+\caption{调参阶段的候选数与求解次数。每个阶段使用相同的 50 张调参图。}
 \label{tab:aco:race}
-\begin{tabular*}{.99\linewidth}{@{\extracolsep{\fill}}lccc@{}}
-\toprule 实例编号（节选） & 位置 \texttt{xy} & 需求 \texttt{demand} & 开窗 \texttt{windows}\\\midrule
-\texttt{R1G3TUNE025001A01} & \texttt{f8d7f3ae90} & \texttt{d7cfc49f45} & \texttt{f62c6ab3a1}\\
-\texttt{R1G3TUNE025002A01} & \texttt{1a4c39c5e5} & \texttt{5f9880d78d} & \texttt{0084fdc6e0}\\
-\texttt{R1G3TUNE025050A01} & \texttt{1185895d7b} & \texttt{a70109b997} & \texttt{bc350c5156}\\\bottomrule
-\end{tabular*}
-
-\medskip
 \begin{tabular*}{.99\linewidth}{@{\extracolsep{\fill}}llrcrrr@{}}
 \toprule 阶段 & 实例序号 & 配置数 & 求解种子 & 单次时限（秒） & 每例次数 & 总次数\\\midrule
 初筛 &001--050&72&142、143&1.5&144&7\,200\\
@@ -167,12 +156,9 @@ $(\alpha,\beta,\gamma,\rho)=(1,2,0,0.2)$，已计入其中。MMAS 的信息素�
 \end{tabular*}
 \end{table}
 
-表~\ref{tab:aco:race} 中，\texttt{025} 表示客户数，随后三位是实例序号，\texttt{A01} 表示首次制样。50 个实例的完整制样种子见 \texttt{data/seeds/tune.json}。
-种子 7301 用于打乱实例及实例内各配置的运行顺序，50401 用于调参阶段的重抽样。
+三阶段共完成 $7\,200+1\,200+750=9\,150$ 次求解，均得到可行解。
+种子 7301 用于排列实例和图内各配置，50401 用于重抽样。制样种子见 \texttt{data/seeds/tune.json}。
 
-以实例 001 为例，初筛时每组配置分别用 142 和 143 求解，得到 $72\times2=144$ 条记录。复筛仍用这两个种子，决赛增加种子 144。每个实例三阶段合计 $144+24+15=183$ 次求解，50 个实例共计 $9\,150$ 次，均得到可行解。
-
-\clearpage
 \subsubsection{评价指标与排名晋级规则}
 设某阶段有 $N$ 个实例、$R$ 个求解种子和 $M$ 组配置。记 $D_{is}^{c}$ 为配置 $c$ 在实例 $i$、种子 $s$ 下找到的最短可行距离。各实例的距离尺度不同，排名以同一实例、同一种子下的比较为基础。
 
@@ -217,36 +203,11 @@ RPD 越低，距离越接近本阶段观测到的最好值。CV 越低，跨种�
 \ctexset{paragraph={runin=false,beforeskip=6pt,afterskip=5pt}}
 \edef\acoPrevDepth{\number\value{secnumdepth}}
 \setcounter{secnumdepth}{4}
-\subsubsection{实验过程分析}
-\paragraph{初筛阶段}
-初筛完成 $7\,200$ 次求解。表~\ref{tab:aco:promoted} 列出实际晋级的 12 组配置。下文按初筛组内名次编号，MMAS-3 始终指 MMAS 初筛第 3 名。
-
-\begin{table}[!ht]
-\centering\small
-\caption{三种策略各自晋级的 4 组配置。粗体为组内最高胜分，$^{*}$ 标记原始基线。}
-\label{tab:aco:promoted}
-\setlength{\tabcolsep}{3pt}
-\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lcrccccrrr@{}}
-\toprule 策略 & 组内排名 & 总排名 & $\alpha$ & $\beta$ & $\gamma$ & $\rho$ & 配对胜分 & RPD（\%） & CV（\%）\\\midrule
-\multirow{4}{*}{IB} & 1 & 3 & 1.0 & 2 & 0 & 0.1 & \textbf{0.7214} & 4.03 & 1.42\\
- & 2 & 16 & 1.5 & 2 & 0 & 0.1 & 0.6309 & 5.27 & 1.85\\
- & 3\rlap{$^{*}$} & 19 & 1.0 & 2 & 0 & 0.2 & 0.6213 & 5.14 & 1.70\\
- & 4 & 28 & 1.0 & 2 & 1 & 0.1 & 0.5710 & 5.89 & 1.87\\\midrule
-\multirow{4}{*}{GB} & 1 & 29 & 1.0 & 2 & 0 & 0.1 & \textbf{0.5654} & 5.78 & 2.40\\
- & 2 & 31 & 1.5 & 2 & 0 & 0.1 & 0.5373 & 6.31 & 2.59\\
- & 3 & 33 & 1.0 & 4 & 1 & 0.1 & 0.5118 & 6.72 & 2.10\\
- & 4 & 34 & 1.0 & 4 & 0 & 0.1 & 0.5110 & 6.84 & 1.92\\\midrule
-\multirow{4}{*}{MMAS} & 1 & 1 & 1.5 & 2 & 0 & 0.1 & \textbf{0.7594} & 3.58 & 1.83\\
- & 2 & 2 & 1.5 & 2 & 0 & 0.2 & 0.7489 & 3.78 & 2.20\\
- & 3 & 4 & 1.0 & 2 & 0 & 0.1 & 0.7102 & 4.33 & 1.91\\
- & 4 & 5 & 1.0 & 2 & 0 & 0.2 & 0.6913 & 4.69 & 1.71\\\bottomrule
-\end{tabular*}
-\end{table}
-
-\noindent\textbf{分策略保留的影响}\quad
-MMAS 占据总榜前五名中的四席。总排名第 6 的配置在 MMAS 内排第 5，因名额已满而淘汰。
-GB 的首位配置虽排总榜第 29 名，仍可在复筛中接受更长预算的检验。
-基线 IB-3 排在组内第 3，保留基线未改变本次初筛名单。
+\subsubsection{筛选结果}
+\paragraph{初筛与复筛}
+初筛给三种更新策略各保留 4 个名额。入选的 12 组中，9 组取 $\rho=0.1$，10 组取 $\beta=2$，
+10 组取 $\gamma=0$。图~\ref{fig:aco:screen} 中，$\alpha$ 从 1 增至 1.5 时平均胜分下降 0.0233，
+但 MMAS 组内前两名均取 $\alpha=1.5$。因此按完整配置的排名晋级，单个参数的平均效应只作描述。
 
 \begin{figure}[!ht]
 \centering\includegraphics[width=.84\linewidth]{aco/screening.pdf}
@@ -254,43 +215,9 @@ GB 的首位配置虽排总榜第 29 名，仍可在复筛中接受更长预算�
 \label{fig:aco:screen}
 \end{figure}
 
-\noindent\textbf{参数组合的选择}\quad
-12 组晋级配置中，9 组取 $\rho=0.1$，10 组取 $\beta=2$，10 组取 $\gamma=0$。
-图~\ref{fig:aco:screen} 中，$\alpha$ 从 1 增至 1.5 时，平均胜分下降 0.0233，
-但 MMAS 组内前两名均取 $\alpha=1.5$。因此，晋级依据是完整配置的排名，
-各参数的平均效应仅用于解释结果。
-
-\clearpage
-\paragraph{复筛阶段}
-复筛将单次时限增至 10 秒，沿用原有实例及种子，完成 $12\times50\times2=1\,200$ 次求解。表~\ref{tab:aco:refinement} 按复筛胜分排序。
-配置编号沿用初筛组内名次，四个参数取值见表~\ref{tab:aco:promoted}。
-
-\begin{table}[!ht]
-\centering\small
-\caption{复筛的 12 组配置及入选依据。初筛名次和复筛名次分别对应 72 组与 12 组配置。}
-\label{tab:aco:refinement}
-\setlength{\tabcolsep}{4pt}
-\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrl@{}}
-\toprule 配置 & 初筛名次 & 复筛名次 & 胜分 & RPD（\%） & CV（\%） & 入选依据\\\midrule
-\textbf{MMAS-2} & 2 & 1 & 0.7514 & 2.22 & 1.67 & 策略第一\\
-\textbf{MMAS-3} & 4 & 2 & 0.7327 & 2.30 & 1.32 & 总榜补位\\
-MMAS-4 & 5 & 3 & 0.7223 & 2.51 & 1.38 & ---\\
-MMAS-1 & 1 & 4 & 0.7041 & 2.61 & 1.69 & ---\\\midrule
-\textbf{IB-1} & 3 & 5 & 0.5445 & 3.71 & 1.47 & 策略第一\\
-\textbf{IB-3} & 19 & 6 & 0.4182 & 4.94 & 1.67 & 原始基线\\
-IB-2 & 16 & 7 & 0.4132 & 4.93 & 1.73 & ---\\
-IB-4 & 28 & 8 & 0.3950 & 5.69 & 1.80 & ---\\\midrule
-\textbf{GB-1} & 29 & 9 & 0.3814 & 5.47 & 2.30 & 策略第一\\
-GB-2 & 31 & 10 & 0.3245 & 6.24 & 2.44 & ---\\
-GB-4 & 34 & 11 & 0.3077 & 6.31 & 2.11 & ---\\
-GB-3 & 33 & 12 & 0.3050 & 6.38 & 2.14 & ---\\\bottomrule
-\end{tabular*}
-\end{table}
-
-\noindent\textbf{五个名额的确定}\quad
-先保留基线 IB-3，再保留三种策略各自的第一名 MMAS-2、IB-1 和 GB-1。
-四组互不重复，按总排名将最后一个名额给尚未入选的最高分配置 MMAS-3。
-复筛第 3、4 名同属 MMAS，未获得额外名额。
+图~\ref{fig:aco:progression} 以初筛的策略内名次给配置编号。复筛先保留原始基线 IB-3 和
+各策略的第一名 MMAS-2、IB-1、GB-1。四组互不重复，最后一个名额按总排名给 MMAS-3。
+复筛第 3、4 名也属于 MMAS，未能晋级。保留基线和各策略代表使决赛仍能比较三种强化规则。
 
 \begin{figure}[!ht]
 \centering\includegraphics[width=.94\linewidth]{aco/progression.pdf}
@@ -441,7 +368,7 @@ MMAS 三次距离相同，按式~\eqref{eq:aco:rpd} 计算的 CV 为零，但都
 以种子 80401 在每个规模内有放回抽取 20 个实例，保留各自所有种子和对照组。重复 $10\,000$ 次，以第 2.5 和 97.5 百分位数构造 95\% 置信区间。只有总体可行率不降低且胜分区间下界大于 0.5，才支持总体改善。
 
 \clearpage
-\subsubsection{实验过程分析}
+\subsubsection{独立验证结果}
 \paragraph{分规模结果与总体判定}
 两组可行率均为 100\%。表~\ref{tab:aco:validation} 按规模列出距离和配对结果。\par
 \begin{table}[!ht]
@@ -561,7 +488,7 @@ MMAS 按历史最优方案更新并限制信息素范围，$\rho=0.1$。
 全部 $80\times5\times3=1\,200$ 次求解均在时限内完成 2\,000 次尝试，
 共计 240 万次构造尝试。没有运行被提前截断，每次求解都至少找到一个可行解。
 
-\subsubsection{实验过程分析}
+\subsubsection{消融结果}
 \paragraph{信息素更新对解质量的影响}
 按式~\eqref{eq:aco:gain} 分别计算 IB 和 MMAS 相对固定组的改善率。正值表示更新后距离缩短。\par
 \begin{table}[!ht]
