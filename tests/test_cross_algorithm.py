@@ -339,7 +339,7 @@ def test_check_cli_rejects_stale_tables(tmp_path: Path, suffix: str) -> None:
     root = _copy_published_root(tmp_path)
     target = root / f"report/src/tables/common/r1g3_cross_{suffix}.tex"
     original = target.read_text(encoding="utf-8")
-    value = "1315.00" if suffix == "algorithm" else r"30\,600"
+    value = r"1\,315.00" if suffix == "algorithm" else r"30\,600"
     assert value in original
     target.write_text(original.replace(value, "99999", 1), encoding="utf-8")
     with pytest.raises(ValueError, match="missing or stale"):
