@@ -10,13 +10,13 @@
 初始下界为各客户最短出弧长度之和加 $K_{\min}$ 倍的仓库最短出弧长度。10 客户组据此进行阈值搜索。
 较大实例采用列生成\cite{desrochers1992}。HiGHS 从受限主问题给出候选价格和路线组合，全局下界还须覆盖未生成的路线。
 
-定价与阈值公式采用缩放因子 $D=10^5$，客户价 $P_i$ 与车辆价 $\lambda$ 均为整数。
+取价格缩放因子 $\kappa=10^5$，客户价 $P_i$ 与车辆价 $\lambda$ 均为整数。
 对启用的客户三元组 $A\in\mathcal A$，若路线 $r$ 访问其中至少两人，令 $h_{Ar}=1$，否则为零。
 因客户不重复，费用 $F_A\in\mathbb Z_{\ge0}$ 至多触发一次\cite{jepsen2008}。
 记 $j(r)$ 为首位客户，$g_r$ 为约化成本，$\delta_j\in\mathbb Z$ 为首客修正量。
 \begin{equation}\label{eq:exact:pricing}
 \begin{aligned}
- &g_r=Dc_r-\sum_{i\in V(r)}P_i-\lambda+\sum_{A\in\mathcal A}F_A h_{Ar},\\
+ &g_r=\kappa c_r-\sum_{i\in V(r)}P_i-\lambda+\sum_{A\in\mathcal A}F_A h_{Ar},\\
  &\delta_j\le\min\bigl(\{0\}\cup\{g_r:r\in\mathcal R,\,j(r)=j\}\bigr).
 \end{aligned}
 \end{equation}
@@ -32,20 +32,20 @@
 每位客户恰好出现一次，各条路线的首客互异。将约化成本求和并代入式~\eqref{eq:exact:bound} 得
 \begin{equation}\label{eq:exact:identity}
 \begin{split}
- DC-B &= \sum_{r\in\mathcal S}\bigl(g_r-\delta_{j(r)}\bigr)
+ \kappa C-B &= \sum_{r\in\mathcal S}\bigl(g_r-\delta_{j(r)}\bigr)
           +\bigl(\lvert\mathcal S\rvert\lambda-\Lambda\bigr)\\
       &\quad {}+\sum_{A\in\mathcal U}F_A
           -\sum_{j\in V\setminus J}\delta_j \ge 0.
 \end{split}
 \end{equation}
 因 $g_r\ge\delta_{j(r)}$、$\lvert\mathcal S\rvert\in\mathcal K$、$F_A\ge0$ 且 $\delta_j\le0$，
-右端四项均非负。因此 $C\ge\lceil B/D\rceil$。
+右端四项均非负。因此 $C\ge\lceil B/\kappa\rceil$。
 
 \subsection{阈值搜索与最优性证明}
 若上下界尚未闭合，IR 在当前下界与可行上界减一之间选取整数阈值 $T$。
 由式~\eqref{eq:exact:identity}，若 $C\le T$，每条入选路线都满足
 \begin{equation}\label{eq:exact:threshold}
- g_r\le DT-B+\delta_{j(r)}.
+ g_r\le \kappa T-B+\delta_{j(r)}.
 \end{equation}
 前向搜索记录已访问客户、末位客户、离开时刻、载重和约化成本。仅当加入后缀下界后严格超出式~\eqref{eq:exact:threshold}
 的限值时才按成本剪枝。合格路线覆盖相同客户集时只保留最短者，替换后车数不变，总距离不会增加。
@@ -96,7 +96,7 @@
 \input{\subfix{../tables/exact/r1g3_review}}
 
 限时内取得全局证明且上下界闭合，事后路线复核通过，才记该端证优。两端各自证优且同距记为双证。
-与已证最优值同距可确认解最优，仍须区分该端是否独立证优。设独立端的可行距离为 $z$、下界为 $\ell$，其相对最优性间隙为 $(z-\ell)/z$。
+命中已证最优值可确认解最优，不能代替该端的证明。设独立端的可行距离为 $z$、下界为 $\ell$，其相对最优性间隙为 $(z-\ell)/z$。
 已知最优值 $O$ 时，可缩短比例为 $(z-O)/z$，相对最优值的超额为 $(z-O)/O$。
 
 \subsection{运行条件}

@@ -150,16 +150,14 @@ LNS 与确定性启发式共用最便宜可行插入法。两种搜索分别从�
 
 结果反映固定 500 轮下的表现。两组在 100 客户档的求解用时中位数分别为 0.528 秒和 0.493 秒。模拟退火按实际用时更新温度，两组在同一轮数上的温度可能不同。
 
-\begin{samepage}
 \subsection{归档与复现}\label{sec:lns:reproduction}
 
 三批结果为统一初解后的全量复跑。公共初解来自启发式分支 \texttt{f8dd9a7}，运行工作区基准为 \texttt{fdd01f1}，实际执行源码的 SHA-256 记录在各批次 \texttt{run\_meta.json}。调参使用 \texttt{tune} 分区，独立测试与消融读取 \texttt{a3a66d8} 解封后的 \texttt{test} 分区。归档保留逐次路线、轨迹、参数与复核结果。
 
-以下命令离线核验三批路线并重建四张表及补充重抽 CSV。在仓库根目录执行。
-
 \begin{quote}
 \begin{minipage}{\linewidth}
 \small
+在仓库根目录执行以下命令，可离线核验三批路线并重建四张表及补充重抽 CSV。
 \begin{verbatim}
 python -m vrptw.analysis.lns_report \
   --batch-dir results/published/tuning/lns/r1g3-shared-init \
@@ -169,7 +167,6 @@ python -m vrptw.analysis.lns_report \
 \end{verbatim}
 \end{minipage}
 \end{quote}
-\end{samepage}
 
 \subfilebib
 \end{document}

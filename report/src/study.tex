@@ -105,7 +105,7 @@ $O=1324$。上下界相差 372 个距离单位，其中路线可缩短 169，另
 两系列的容量与时域终点 $(Q,b_0)$ 分别为 $(200,230)$ 和 $(1000,1000)$。
 14 题共享客户坐标与需求，不并入独立测试统计。
 
-SINTEF 先最小化车数，再最小化双精度距离。公开路线按式~\eqref{eq:model:metric} 逐弧取整，
+SINTEF 先最小化车数，再最小化总距离，行驶时间与距离均按双精度计算。公开路线按式~\eqref{eq:model:metric} 逐弧取整，
 通过时间窗和载重核验后仅用作可行上界。例如，R101 的公开路线使用 19 辆车，原距离为
 1650.80，逐弧取整后为 1638。原始文件、路线下载地址与校验值见
 \href{https://github.com/23e-63/VRPTW/blob/d029432c0d14604c94608c8d58b3a079b7c599a7/data/sources.json}{\texttt{data/sources.json}}。
@@ -212,10 +212,10 @@ $q_i+q_j\le Q$、$u_j\le b_j$ 且 $u_j+s_j\le b_0$ 的 $j\in V\setminus\{i,p\}$ 
 空集的最小值为 $+\infty$。
 \begin{equation}\label{eq:exact:suffix}
 \begin{aligned}
- &H(p,i,t)=\min\Bigl(\{D d_{i0}:t+d_{i0}\le b_0\}\\
- &\hphantom{H(p,i,t)=\min\Bigl(}{}\cup\{D d_{ij}-P_j+H(i,j,u_j+s_j):j\in N\}\Bigr),\\
+ &H(p,i,t)=\min\Bigl(\{\kappa d_{i0}:t+d_{i0}\le b_0\}\\
+ &\hphantom{H(p,i,t)=\min\Bigl(}{}\cup\{\kappa d_{ij}-P_j+H(i,j,u_j+s_j):j\in N\}\Bigr),\\
  &t_j^{\mathrm{out}}=\max\{a_j,a_0+d_{0j}\}+s_j,\\
- &\delta_j^{\,0}=\min\{0,Dd_{0j}-P_j-\lambda+H(0,j,t_j^{\mathrm{out}})\}.
+ &\delta_j^{\,0}=\min\{0,\kappa d_{0j}-P_j-\lambda+H(0,j,t_j^{\mathrm{out}})\}.
 \end{aligned}
 \end{equation}
 式~\eqref{eq:exact:suffix} 仅检查相邻客户的容量，允许间隔至少两站的重复访问，忽略后续非负三元组费用。
@@ -235,8 +235,8 @@ $q_i+q_j\le Q$、$u_j\le b_j$ 且 $u_j+s_j\le b_0$ 的 $j\in V\setminus\{i,p\}$ 
 \end{aligned}
 \end{equation}
 三元组至少还剩两人才可能触发费用。对剩余划分的各条路线求和，由式~\eqref{eq:exact:residual} 得
-剩余成本乘 $D$ 后至少为 $B_S$ 加权重之和。若已花费 $c$，要使总成本严格小于整数 $U$，
-则 $B_S+w_r>D(U-1-c)$ 的路线不可能入选。
+剩余成本乘 $\kappa$ 后至少为 $B_S$ 加权重之和。若已花费 $c$，要使总成本严格小于整数 $U$，
+则 $B_S+w_r>\kappa(U-1-c)$ 的路线不可能入选。
 
 搜索选择可用路线最少的未服务客户，逐条尝试覆盖它的路线。完整划分恰含其中一条，故分支完备。
 若已有状态的剩余客户集相同、已付成本不高于当前值且可用车辆至少同样多，便可剪去当前分支。

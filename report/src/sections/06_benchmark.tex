@@ -1,6 +1,8 @@
 % !TEX program = xelatex
 % !TEX encoding = UTF-8 Unicode
 \documentclass[../main.tex]{subfiles}
+% 独立预览只载入本章，跨算法部分依赖总稿的章节和表格。
+\ifSubfilesClassLoaded{\def\vrptwexactstudyonly{1}}{}
 \begin{document}
 \subfilepreviewheader{独立测试结果}{@23e-63}
 \section{独立测试结果}\label{sec:benchmark}
