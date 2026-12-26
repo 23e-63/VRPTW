@@ -1,0 +1,46 @@
+\subsection{独立测试的首解与终止状态}
+两端在 80 例上均找到可行解。表~\ref{tab:exact:r1g3:times} 的首解超额为 $(z_1-O)/O$，其中 $z_1$ 为首个可行距离，$O$ 为已证最优值。
+
+\begin{table}[!htbp]
+\centering
+\caption{独立测试的首解与终止情况}\label{tab:exact:r1g3:times}
+\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}rlrrrrrr@{}}
+\toprule
+客户数 & 方法 & 首解（ms） & 首解超额（\%） & 终止（s） & 平均车数 & 证优 & 限时 \\
+\midrule
+\input{\subfix{../tables/exact/r1g3_test}}\\
+\bottomrule
+\end{tabular*}
+\reportnote{用时和首解超额取中位数，车数取最终方案的均值。限时表示因时限停止且未证优。
+终止用时含限时记录。}
+\end{table}
+
+25 客户组的 IR 用每车一客构造首解，中位用时仅 0.13 毫秒，首解超额中位数达 170.89\%。
+100 客户组的独立端较早得到首解，首解超额中位数也高于 IR。
+
+\subsection{最终距离的来源与配对差异}
+独立端 80 例首解均来自 Routing，其中 55 例已在该阶段达到最终距离，25 例由 CP-SAT 继续改进。表~\ref{tab:exact:r1g3:evidence} 以有向差和相对差比较 IR 与独立端的终值 $z_{\mathrm{IR}}$ 和 $z$，负值表示 IR 较短。
+\begin{equation}\label{eq:exact:metrics}
+\begin{aligned}
+ &\Delta_D=z_{\mathrm{IR}}-z,\qquad \Delta=\frac{\Delta_D}{z}.
+\end{aligned}
+\end{equation}
+\begin{table}[!htbp]
+\centering
+\caption{独立端首次达到最终距离的阶段及两端距离比较}\label{tab:exact:r1g3:evidence}
+\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}rrrrr>{$}r<{$}r>{$}r<{$}@{}}
+\toprule
+客户数 & Routing & CP-SAT & IR 较短 & 同距 & \multicolumn{1}{r}{$\Delta_D$ 均值} & $\Delta_D$ 标准差 & \multicolumn{1}{r@{}}{$\Delta$ 均值（\%）}\\
+\midrule
+\input{\subfix{../tables/exact/r1g3_evidence}}\\
+\bottomrule
+\end{tabular*}
+\reportnote{同值沿用首次记录。标准差按组内 20 对样本计算。相对差先逐例求比值再取平均。}
+\end{table}
+
+\input{\subfix{../tables/exact/r1g3_contrast}}
+
+IR 在 80 例上均已证优。独立端证优 40 例，另有两例同距但未自行证优。
+50 客户组第 3 例两端均得到 754，独立端下界仅为 682。

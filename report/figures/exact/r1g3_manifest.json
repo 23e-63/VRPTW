@@ -4,7 +4,7 @@
     "DejaVu Sans",
     "Heiti SC"
   ],
-  "generator_sha256": "958fa28d35fe2fb6e80b3f3a6ccb69489160f153cfa748bf3478a5fe0f832b4e",
+  "generator_sha256": "1af3e1531ced187e54f5c21a84a6890284e5ae3459a8c5b1bb16d22163557b82",
   "inputs_sha256": {
     "paired.csv": "b428d4702cc6f5d0218448a74075cec91d3676901f73afe7cf16bec8c44753db",
     "standard/checksums.json": "f396ec764b2f53571cf91c1fac4dcd0b00ecfb7aaa005b8494ca2d4727e9c92b",
@@ -14,17 +14,17 @@
   "matplotlib": "3.11.2",
   "outputs": [
     {
-      "description": "各规模随时间累计证优的实例数。横轴为以 10 为底的对数刻度。每组 20 例，未证优的实例保留在分母中。",
+      "description": "各规模随时间累计证优的算例数。横轴为以 10 为底的对数刻度。每组 20 例，未证优的算例保留在分母中。",
       "file": "r1g3_proofs.pdf",
       "height_mm": 60.0,
-      "sha256": "e793a5fdc4986f6aa930ab78baec22781fb8511dcfcfb92e667b2526015fb2db",
+      "sha256": "0b423cb7be700ca271eddf8cd79d06802e8466f40714fcd190386f38dd83efa2",
       "width_mm": 160.0
     },
     {
-      "description": "求解间隙和路线可缩短比例均以独立端的可行距离为分母。50 和 100 位客户两组按实例编号排列，外圈标记计时异常的运行。",
+      "description": "求解间隙和路线可缩短比例均以独立端的可行距离为分母。50 和 100 位客户两组按算例编号排列，外圈标记计时异常的运行。",
       "file": "r1g3_gaps.pdf",
       "height_mm": 71.0,
-      "sha256": "a2cc519eb62fb7db82a3a9c8fbeded3142f26fb2f30f4802c815f56ce57944c9",
+      "sha256": "87ccaec3aa9f277c30732d2c5e9f12db8473678f22153faabbc4336b65bfcb43",
       "width_mm": 160.0
     },
     {
@@ -48,13 +48,15 @@
   "schedule_sha256": "d7e21c0d52a01a0cd03fbad57526792166a2d817a661281ec14b72fc9be335a8",
   "study": "R1G3-exact-v1",
   "tables_sha256": {
-    "clock": "de64560d9e809edc9965165a20bf16f02c93d5bc813463448232ef248922d284",
-    "details": "fda92210c58ded2ea62f075b432a1a7469e56c7be4a104c8a0faf830cf9d7d7c",
+    "clock": "5051f10870be5589e1fe17f25259badb01f345a572d213431d41ba59ec423e4e",
+    "decomposition": "670e9abaa80dbf8a92e7dfdacb91e65c93a82d6df74f7bd7e7b6eb7443f87acc",
+    "details": "346dc40aced27b8230b182dd4d5143659a5109a16d780c16da79a757c2661165",
     "evidence": "ab0471c52fdc6c8021be5c7eb183b156e35d7c1a3efaeb094356b236888ff3ce",
     "inputs": "b2e16930aee4f520ba944751be2e81a876af129109e27a68ede10a5b0fcd2863",
     "overview": "ba8f4d64f047b69b61860799b2ae3b0ae152adda8808f836537ef16b055362e6",
     "routes": "0d8b0b4d4b21713110361cccc9fc467d2ca25c1f08940cc3c05eac5aa7612043",
-    "standard": "9cec6d27956299a17eb9a1a936526aa0b7aec989d2888cbe2e94996f1effc7d2",
+    "series": "0cd491ca3a7b30cc4c626368dfccbac73997f67104b1aa51e5b9f0f2a5475b58",
+    "standard": "025243c60c8e1f2d13a08a9535a797e21a43030b6fd80b39da078db2baa26fed",
     "test": "cb8550e7a03697ec8505c5f02f7dc90eb0b4babd32ac79e3021bf1696e0d6a97"
   }
 }

@@ -1,0 +1,19 @@
+\begin{table}[!htbp]
+\centering
+\caption{独立测试的运行次数与累计预算上限（每行覆盖 80 例）}\label{tab:common:protocol}
+\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular*}{.95\linewidth}{@{\extracolsep{\fill}}lcrrr@{}}
+\toprule
+方法 & 种子 & 每例次数 & 可行/总次 & 上限（s） \\
+\midrule
+精确 IR & 42 & 1 & 80/80 & 10\,200 \\
+精确独立端 & 42 & 1 & 80/80 & 10\,200 \\
+启发式 & 42 & 1 & 80/80 & 10\,200 \\
+LNS & 42、43、44 & 3 & 240/240 & 30\,600 \\
+ACO-MMAS & 42、43、44 & 3 & 240/240 & 30\,600 \\
+ACO-IB & 42、43、44 & 3 & 240/240 & 30\,600 \\
+\bottomrule
+\end{tabular*}
+\reportnote{单次时限按 10、25、50、100 客户依次为 30、60、120、300 秒，四份归档相同。累计预算上限为各次时限之和。六行合计 960 次运行，其中 IR、启发式、LNS、ACO-MMAS 合计 640 次。\par 四台机器均单线程运行。精确模块使用 Apple M6（macOS 27.0，12 核，32 GiB，Python 3.13.18）。启发式使用 AMD64 Family 25 Model 68 Stepping 1, AuthenticAMD（Windows，Python 3.13.18）。LNS 使用 AMD64 Family 25 Model 97 Stepping 2, AuthenticAMD（Windows，Python 3.13.18）。ACO 使用 Intel64 Family 6 Model 183 Stepping 1, GenuineIntel（Windows，Python 3.12.10），与实验协议指定的 Python 3.13.18 不同。}
+\end{table}

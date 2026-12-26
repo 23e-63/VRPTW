@@ -1,19 +1,49 @@
 % !TEX program = xelatex
 % !TEX encoding = UTF-8 Unicode
-% 公共模块：摘要与引言（@23e-63 统筹）
-
 \documentclass[../main.tex]{subfiles}
-
 \begin{document}
-
-\subfilepreviewheader{摘要与引言}{@23e-63}
+\subfilepreviewheader{摘要与引言}{涂楚航}
 
 \begin{abstract}
-% TODO: 编写摘要
+针对带时间窗车辆路径问题，本文在 80 个算例上比较整数路线搜索、插入与局部搜索、蚁群算法和大邻域搜索的解质量。
+四类方法均以逐弧取整后的总行驶距离最小为目标。整数路线搜索为每个算例提供了已证最优值。
+局部搜索在 78 个算例上缩短了插入初解的距离。客户数从 10 增至 100 时，局部搜索所得距离相对最优值的平均超额从 6.79\% 升至 17.02\%。
+在三种近似方法中，最大最小蚁群系统在 10 客户组最接近最优值，平均距离超额为 0.50\%。
+大邻域搜索在 25、50 和 100 客户组的平均距离超额最低，分别为 1.44\%、0.46\% 和 1.09\%。
+在 100 客户组，大邻域搜索的 60 次运行中仅有 1 次达到最优值。
+\par\medskip
+\noindent\textbf{关键词}\quad 带时间窗车辆路径问题、最优性证明、局部搜索、蚁群算法、大邻域搜索
 \end{abstract}
 
 \section{引言}\label{sec:intro}
-% TODO: 编写引言
 
-% 正文添加 \cite{...} 后取消注释：\subfilebib
+\subsection{研究问题}
+带时间窗车辆路径问题（Vehicle Routing Problem with Time Windows，VRPTW）要求车辆在客户指定的时间窗内开始服务，
+并在满足载重和回仓时限的条件下完成配送。客户增多时，总行驶距离通常也随之增加。仅看路线长了多少，很难判断算法离最优解还有多远。
+本文用整数路线搜索求出每个算例的最优值，再比较三种近似方法的路线超出最优距离的比例。
+
+三种近似方法中，局部搜索和大邻域搜索从同一组路线出发，蚁群算法则反复构造新路线。
+随着客户数增加，哪种方法的平均距离最接近最优值？给定相同的插入初解，两种搜索得到的路线相差多少？在 25 客户组中选出的蚁群配置能否在更大规模上保持优势？
+
+\subsection{相关工作与方法选择}
+Solomon 的顺序插入准则 I1 综合距离增量与服务推迟为客户选择位置，再决定插入哪位客户\cite{solomon1987}。
+Bräysy 和 Gendreau 从路线构造与局部搜索两方面梳理了 VRPTW 的求解方法\cite{braysy2005}。
+近年的 PyVRP 将混合遗传搜索用于含时间窗的车辆路径问题\cite{wouda2024}。
+本文用最便宜可行插入法构造初解。局部搜索每次接受一个严格缩短距离的移动。
+大邻域搜索（Large Neighborhood Search，LNS）沿用 Shaw 的破坏与修复框架\cite{shaw1998lns}，将部分客户移出后重新安排路线。
+
+蚁群算法（Ant Colony Optimization，ACO）从头构造方案，用信息素将以往的选点结果反馈给后续构造\cite{acoDorigo1996}。
+在相同的路线构造规则下，本文比较本轮最优强化（Iteration Best，IB）、历史最优强化（Global Best，GB）
+与最大最小蚁群系统（MAX--MIN Ant System，MMAS）\cite{acoStuetzle2000}，检验在一个规模上选出的配置能否用于其他规模。
+
+精确求解方面，Desrochers 等用列生成求解 VRPTW\cite{desrochers1992}，Jepsen 等用子集行不等式加强松弛下界\cite{jepsen2008}。
+本文用整数路线搜索（Integer Route Search，IR）对候选价格作整数校验，以阈值搜索排除更短的可行划分。
+
+\subsection{比较设计}
+R1G3 数据集的 50 个调参算例均有 25 名客户。三种近似方法分别在这批算例上确定配置，再用于 10、25、50 和 100 客户四组独立测试，每组 20 例。
+25 客户组检验选定配置在相同规模的新算例上的表现，其余三组检验规模变化带来的影响。
+
+四类方法分别采用 IR、插入与局部搜索、MMAS 和 LNS。另用独立弧模型核对 IR 的最优值，用 IB 检验 MMAS 的改进幅度。
+
+\subfilebib
 \end{document}

@@ -4,13 +4,23 @@
 
 > 仓库总体 CodeOwner：[@23e-63](https://github.com/23e-63)
 
+## 课程论文与源码
+
+[四类算法比较总稿（16 页）](report/course/VRPTW.pdf) · [精确求解专项稿（13 页）](report/course/VRPTW-exact.pdf) · [独立编译用 LaTeX 源码](report/course/VRPTW-LaTeX.zip) · [完整论文交付包](report/course/VRPTW-course.zip)
+
+总稿第 3 至 6 章各有一份算法伪代码。第 13 页的表 8 和图 2 汇总 80 个独立测试算例的结果，第 14 页对照同一算例的两套路线，第 15 页列出各方法达到已证最优值的次数。
+
+- 在仓库根目录运行 `make report` 和 `make report-study` 可分别编译两份论文。单独下载 LaTeX 源码包后，也可在解压目录运行 `make all`，无需运行求解器。
+- [论文源文件](report/src/) · [四类求解器](src/vrptw/solvers/) · [实验归档](results/published/) · [表格及路线核验脚本](report/verification/)
+- [修订记录与 LNS 调参得分](report/course/review.md) · [数据与图表复核说明](report/复核说明.md) · [下载文件校验值](report/course/SHA256SUMS)
+
 ## 团队分工总览
 
 | 成员 | 算法包 | 对照实验 | 公共任务 | 报告模块（`report/`） |
 | :--- | :--- | :--- | :--- | :--- |
 | **[@23e-63](https://github.com/23e-63)** | `src/vrptw/solvers/exact/`（精确求解） | `experiment/study.py`（CP-SAT 四档交叉验证） | `data/reference/`（参考路线与精度审核）、仓库 CodeOwner | 公共主控与问题建模（`main.tex`、`00/01/06/07`）+ `02_exact.tex` & `figures/exact/` |
-| **[@yummyGiveEnergy](https://github.com/yummyGiveEnergy)** | `src/vrptw/solvers/heuristic/`（最便宜可行插入 + 2-opt/relocate/swap） | `analysis/insertion_vs_ls.py`（从主实验日志直接取数对比纯插入 vs +LS） | `core/{data_loader,distance}.py`、`solvers/initial_solution.py`、`analysis/tables.py` | `03_heuristic.tex` & `figures/heuristic/` |
-| **[@Hub-LTXdev](https://github.com/Hub-LTXdev)** | `src/vrptw/solvers/aco/`（10 蚂蚁、0.2 蒸发、最优强化） | `configs/ablations/aco_pheromone.yaml`（正常更新 vs 固定等量信息素） | `solvers/{base,registry}.py`、`experiment/{runner,logger}.py`、`analysis/plots.py`、`cli.py` | `04_aco.tex` & `figures/aco/` |
+| **[@yummyGiveEnergy](https://github.com/yummyGiveEnergy)** | `src/vrptw/solvers/heuristic/`（最便宜可行插入 + Relocate、2-opt、Swap） | `analysis/insertion_vs_ls.py`（从主实验日志直接取数对比纯插入 vs +LS） | `core/{data_loader,distance}.py`、`solvers/initial_solution.py`、`analysis/tables.py` | `03_heuristic.tex` & `figures/heuristic/` |
+| **[@Hub-LTXdev](https://github.com/Hub-LTXdev)** | `src/vrptw/solvers/aco/`（每轮 10 只蚂蚁，MMAS 蒸发率 0.1，IB 蒸发率 0.2） | `configs/aco_evaluation.json`（固定信息素、IB 与 MMAS） | `solvers/{base,registry}.py`、`experiment/{runner,logger}.py`、`analysis/plots.py`、`cli.py` | `04_aco.tex` & `figures/aco/` |
 | **[@Tr1kz7](https://github.com/Tr1kz7)** | `src/vrptw/solvers/lns/`（~10% 交替破坏 + 最紧张优先修复） | `configs/ablations/lns_destroy.yaml`（交替移除 vs 纯随机移除） | `core/validator.py`、`experiment/audit.py`（独立路线校验与离线复核） | `05_lns.tex` & `figures/lns/` |
 
 详细分工与合入责任见 [docs/division_of_labor.md](docs/division_of_labor.md) 与 [.github/CODEOWNERS](.github/CODEOWNERS)，统一接口与实验契约见 [docs/interface_spec.md](docs/interface_spec.md)，报告编写与独立编译说明见 [report/src/README.md](report/src/README.md)。
@@ -19,7 +29,7 @@
 
 [执行报告](docs/execution.md) · [144 组逐例对照](results/published/exact/paired.csv) · [三组完整日志与复核方法](results/published/exact/) · [反向证据检查](docs/decisions/validation.md)
 
-自研整数路线搜索在 80 例独立测试上全部证优。独立端先用 Routing 求解，再由 CP-SAT 搜索和证明，共证优 40 例，另有 2 例同距但未独立证优。50 例调参图双方均证优。14 道完整标准题按本项目的目标和精度有 8 道证优，另 6 道保留上下界。三次计时异常均保留首次记录，另提供 [敏感性分析](docs/decisions/validation.md)。其余团队算法仍在各自模块内开发。
+自研整数路线搜索在 80 例独立测试上全部证优。独立端先用 Routing 求解，再由 CP-SAT 搜索和证明，共证优 40 例，另有 2 例同距但未独立证优。50 例调参图双方均证优。14 道完整标准题按本项目的目标和精度有 8 道证优，另 6 道保留上下界。三次计时异常均保留首次记录，另提供 [敏感性分析](docs/decisions/validation.md)。
 
 [累计证优时间](report/figures/exact/r1g3_proofs.pdf) · [限时解的实际距离差](report/figures/exact/r1g3_gaps.pdf) · [同一最短距离的两组路线](report/figures/exact/r1g3_equal_cost.pdf) · [制图说明与软件](report/figures/README.md)
 
@@ -58,7 +68,7 @@ make prepare-data
 make check
 ```
 
-安装依赖可能需要联网。复核会检查 SHA-256、原始文件与参考路线、重建后的 XML 和 JSON、分区及见证。预处理只补齐缺失且与登记指纹一致的 JSON，发生内容漂移时停止。`pytest` 中的跳过项对应团队预留的近似算法与联调，不能据此认定这些算法已经实现。批量实验、调参和绘图不会在数据校验中启动。
+安装依赖可能需要联网。复核会检查 SHA-256、原始文件与参考路线、重建后的 XML 和 JSON、分区及见证。预处理只补齐缺失且与登记指纹一致的 JSON，发生内容漂移时停止。批量实验、调参和绘图不会在数据校验中启动。
 
 R1G3 的 80 张独立测试图已公开。`make verify-data` 核验调参、测试和标准分区的全部 144 例，并从公开子流复核样本。
 
@@ -99,4 +109,4 @@ make study-review
 make report-study
 ```
 
-第一步逐份重读输入、日志和证据，重验完整路线、每个改进点和证明，固定全部弧检查模型的接受情况。第二步复算按图统计，另从 XML 反向检查两端路线及已报自研下界。两步均不改变批次或重复正式求解。最后一步使用已有图表，以 LuaLaTeX、BibTeX 和 latexmk 在 `output/pdf/R1G3-exact.pdf` 生成专项报告。报告源为 [study.tex](report/src/study.tex)，可独立于未完成的团队章节编译。重新绘图时按 [来源登记](report/figures/README.md) 操作。
+第一步逐份重读输入、日志和证据，重验完整路线、每个改进点和证明，固定全部弧检查模型的接受情况。第二步复算按图统计，另从 XML 反向检查两端路线及已报自研下界。两步均不改变批次或重复正式求解。最后一步使用已有图表，以 LuaLaTeX、BibTeX 和 latexmk 在 `output/pdf/R1G3-exact.pdf` 生成专项报告。报告源为 [study.tex](report/src/study.tex)，可独立于总稿编译。重新绘图时按 [来源登记](report/figures/README.md) 操作。

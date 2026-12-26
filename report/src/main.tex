@@ -1,6 +1,6 @@
 % !TEX program = xelatex
 % !TEX encoding = UTF-8 Unicode
-% VRPTW 研究报告主控文件（@23e-63 统筹整合）
+% VRPTW 研究报告主控文件（涂楚航 统筹整合）
 % 整篇编译：make report
 % 单模块预览：make report-module MODULE=exact|heuristic|aco|lns
 
@@ -9,7 +9,11 @@
 \input{\subfix{preamble}}
 
 \title{\textbf{带时间窗车辆路径问题（VRPTW）多算法对比研究}}
-\author{23e-63 \quad yummyGiveEnergy \quad Hub-LTXdev \quad Tr1kz7}
+\author{涂楚航 \quad 李灵智 \quad 李天旭 \quad 王恩兆}
+\ifSubfilesClassLoaded{}{\hypersetup{
+  pdftitle={带时间窗车辆路径问题（VRPTW）多算法对比研究},
+  pdfauthor={涂楚航, 李灵智, 李天旭, 王恩兆}
+}}
 
 \begin{document}
 
@@ -29,7 +33,15 @@
 \subfile{sections/06_benchmark}
 \subfile{sections/07_conclusion}
 
+\begingroup
+% 网址只在路径分隔处换行，避免在单词中间断行。
+\def\UrlBreaks{\do\/\do\.}
+\def\UrlBigBreaks{\do\/}
+\raggedright
+\phantomsection
+\addcontentsline{toc}{section}{参考文献}
 \bibliographystyle{gbt7714-numerical}
 \bibliography{references}
+\endgroup
 
 \end{document}

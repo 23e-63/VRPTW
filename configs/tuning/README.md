@@ -28,6 +28,20 @@ python -m scripts.verify_aco_results --reproduce
 
 专项 CI 在 Linux 上使用 `.python-version` 指定的 3.13.18，在 macOS arm64 和 Windows x64 上使用 3.13.17 复核兼容性。这些任务都读取相同的已发布数据，正式制样仍遵循 `configs/protocol.json`。
 
+### 正式三组消融与旧模板的区别
+
+正式独立验证和三组消融的配置由 `scripts/run_aco_evaluation.py` 的 `preflight()`、`variants()` 生成，读取 `configs/aco_evaluation.json` 与 `configs/aco_lock.json`。各组共用 10 只蚂蚁，初始信息素为 1，α、β、γ 分别为 1、2、0。
+
+|配置|更新方式|验证种子|消融种子|
+|---|---|---|---|
+|fixed|从 IB 复制，关闭更新，蒸发率为 0|不参加|42 至 46|
+|ib|本轮最优强化，蒸发率 0.2|42、43、44|42 至 46|
+|mmas|冻结的历史最优有界强化，蒸发率 0.1，下限为上限的 5%|42、43、44|42 至 46|
+
+验证按规模限时 30、60、120、300 秒，消融每次 200 轮，保护时限 15、30、60、120 秒。已发布的逐例配置、运行和摘要分别在 `results/published/aco/` 与 `results/published/ablations/aco/` 的 `configs/`、`batches/` 与 `summary/`。调参来源为 `results/published/tuning/aco/`。
+
+`configs/ablations/aco_pheromone.yaml` 是旧版两组模板，正式入口核对其消融预算，单独运行模板不会生成 MMAS 组。`configs/main_benchmark.yaml` 的静态 ACO 条目是 IB。常规测试批次由 `src/vrptw/experiment/runner.py` 核验 `aco_lock` 后以冻结的变体和参数覆盖该条目。该路径仅选用一组 ACO，与上述多组比较入口分开。
+
 ### 历史归档来源
 
 实验机器上的 `results/tuning/aco_r1g3_final/` 从原始 V1 和补测 V2 归档而来。归档时核对了 137 个沿用批次和 13 个补测批次，复算了三阶段排名、晋级名单、决赛 Bootstrap 和六张图的源数据。原始归档脚本及当时环境见历史提交 `1c580b2`。当前正式复核直接使用[已发布副本](../../results/published/tuning/aco/)，无需再次归档或激活冻结文件。

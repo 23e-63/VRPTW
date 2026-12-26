@@ -86,8 +86,11 @@ def solved_by_time(plt, rows):
     require(all(t > 0 and math.isfinite(t) for t in raw_times), "Nonpositive or missing time")
     start = min(1e-4, 10 ** math.floor(math.log10(min(raw_times))))
     fig, axes = plt.subplots(1, 4, figsize=(WIDTH_MM / 25.4, 60 / 25.4), sharey=True)
-    fig.subplots_adjust(left=0.086, right=0.99, bottom=0.245, top=0.748, wspace=0.14)
-    axes[0].set_ylabel("累计证优数（共 20 例）", fontsize=8, color=INK)
+    fig.subplots_adjust(left=0.055, right=0.99, bottom=0.245, top=0.748, wspace=0.14)
+    axes[0].set_ylabel(
+        "累计证优数（共 20 例）", rotation=0, ha="left", va="center", fontsize=8, color=INK
+    )
+    axes[0].yaxis.set_label_coords(0.02, 0.942, transform=fig.transFigure)
     for n, ax in zip(SCALES, axes, strict=True):
         part = [r for r in rows if r["scale"] == n]
         require(len(part) == 20, "Wrong number of maps")
@@ -152,7 +155,7 @@ def solved_by_time(plt, rows):
         ncol=3,
         handlelength=2.5,
         fontsize=8.5,
-        bbox_to_anchor=(0.5, 1.02),
+        bbox_to_anchor=(0.61, 1.02),
     )
     fig.text(
         0.53, 0.035, "求解时间（秒，以 10 为底的对数刻度）", ha="center", fontsize=8, color=INK
@@ -165,7 +168,7 @@ def gap_comparison(plt, rows):
     from matplotlib.lines import Line2D
 
     fig, axes = plt.subplots(1, 2, figsize=(WIDTH_MM / 25.4, 71 / 25.4), sharey=True)
-    fig.subplots_adjust(left=0.094, right=0.986, bottom=0.21, top=0.775, wspace=0.075)
+    fig.subplots_adjust(left=0.055, right=0.986, bottom=0.21, top=0.775, wspace=0.075)
     for ax, n in zip(axes, (50, 100), strict=True):
         group = sorted((r for r in rows if r["scale"] == n), key=lambda r: r["instance_id"])
         require(len(group) == 20, "Incomplete group")
@@ -184,7 +187,7 @@ def gap_comparison(plt, rows):
                 marked.append(i)
         top = max(30, 5 * math.ceil(max(limit) / 5))
         panel = "a" if n == 50 else "b"
-        ax.set_title(f"({panel})  {n} 位客户  ·  {len(group)} 个实例", fontsize=9, pad=6)
+        ax.set_title(f"({panel})  {n} 位客户  ·  {len(group)} 个算例", fontsize=9, pad=6)
         ax.set(xlim=(0.3, 20.7))
         ax.set_xticks([1, 5, 10, 15, 20])
         ax.set_ylim(-1.1, max(top + 1.1, ax.get_ylim()[1]))
@@ -206,7 +209,10 @@ def gap_comparison(plt, rows):
             color=INK,
             mfc="none",
         )
-    axes[0].set_ylabel("占独立端可行距离的比例（%）", color=INK, fontsize=8)
+    axes[0].set_ylabel(
+        "占独立端可行距离的比例（%）", rotation=0, ha="left", va="center", fontsize=8, color=INK
+    )
+    axes[0].yaxis.set_label_coords(0.02, 0.942, transform=fig.transFigure)
     fig.legend(
         handles=[
             Line2D(
@@ -225,11 +231,11 @@ def gap_comparison(plt, rows):
         frameon=False,
         ncol=3,
         loc="upper center",
-        bbox_to_anchor=(0.5, 1.005),
+        bbox_to_anchor=(0.63, 1.005),
         fontsize=8,
         handlelength=1.0,
     )
-    fig.text(0.54, 0.035, "组内实例编号", ha="center", fontsize=8, color=INK)
+    fig.text(0.54, 0.035, "组内算例编号", ha="center", fontsize=8, color=INK)
     return fig
 
 
@@ -422,7 +428,9 @@ def equal_cost(plt, root):
 
 
 def cell(value, fmt="d", mult=1):
-    return "--" if value is None else format(mult * value, fmt)
+    if value is None:
+        return "--"
+    return format(mult * value, "," + fmt).replace(",", r"\,")
 
 
 def block(rows, *, before=None):
@@ -573,7 +581,7 @@ def fragments(data, root):
         )
         for n in SCALES
     }
-    overview, test, split = [], [], []
+    overview, test, split, decomposition = [], [], [], []
     for n, rows in groups.items():
         p = next(r for r in data["proofs"] if r["group"] == f"test_{n}")
         require(
@@ -586,6 +594,15 @@ def fragments(data, root):
             (r["cp_objective_int"] - r["optimum"]) / r["cp_objective_int"] for r in rows
         )
         require(math.isclose(reduction, -p["mean_relative_delta"]), "Inconsistent denominators")
+        # Average the fractions for individual instances, never ratios of group means.
+        residual = fmean(
+            (r["optimum"] - r["cp_best_bound_int"]) / r["cp_objective_int"] for r in rows
+        )
+        excess = fmean((r["cp_objective_int"] - r["optimum"]) / r["optimum"] for r in rows)
+        require(math.isclose(gap, reduction + residual), "Inconsistent CP gap decomposition")
+        decomposition.append(
+            [str(n)] + [cell(x, ".2f", 100) for x in (gap, reduction, residual, excess)]
+        )
         overview.append(
             [
                 str(n),
@@ -630,6 +647,7 @@ def fragments(data, root):
             ]
         )
     standard = []
+    counts = {"R1": [0, 0, 0], "R2": [0, 0, 0]}
     for r in data["paired"]:
         if r["split"] != "standard":
             continue
@@ -642,6 +660,7 @@ def fragments(data, root):
                 r["routes_limit_at"] == "route_buffer" and r["cp_stop_reason"] == "TIME_LIMIT",
                 "Check unproved benchmark stops",
             )
+        counts[r["instance_id"][:2]][("双证", "仅 IR", "未证").index(label)] += 1
         line = [r["instance_id"], cell(r["reference"])]
         for k in ("routes", "cp"):
             line.extend(
@@ -651,9 +670,13 @@ def fragments(data, root):
                     cell(r[k + "_solve_time_sec"], ".2f"),
                 ]
             )
-        line.extend([f"$[{r['lower']},{r['upper']}]$", cell(r["gap"], ".2f", 100), label])
+        line.extend(
+            [f"$[{cell(r['lower'])},{cell(r['upper'])}]$", cell(r["gap"], ".2f", 100), label]
+        )
         standard.append(line)
     return {
+        "decomposition": block(decomposition),
+        "series": block([[key, *map(str, nums)] for key, nums in counts.items()]),
         "clock": clock_table(data["paired"]),
         "overview": block(overview),
         "test": block(test, before={i: r"\addlinespace[2pt]" for i in range(2, len(test), 2)}),
@@ -712,15 +735,15 @@ def main():
                 solved_by_time(plt, test),
                 "r1g3_proofs",
                 args.figures,
-                "各规模随时间累计证优的实例数。横轴为以 10 为底的对数刻度。"
-                "每组 20 例，未证优的实例保留在分母中。",
+                "各规模随时间累计证优的算例数。横轴为以 10 为底的对数刻度。"
+                "每组 20 例，未证优的算例保留在分母中。",
             ),
             render(
                 gap_comparison(plt, test),
                 "r1g3_gaps",
                 args.figures,
                 "求解间隙和路线可缩短比例均以独立端的可行距离为分母。"
-                "50 和 100 位客户两组按实例编号排列，外圈标记计时异常的运行。",
+                "50 和 100 位客户两组按算例编号排列，外圈标记计时异常的运行。",
             ),
             render(
                 equal_cost(plt, args.root),
