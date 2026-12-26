@@ -50,6 +50,7 @@
 \end{table}
 \input{\subfix{../tables/exact/r1g3_contrast}}
 
+\ifdefined\vrptwexactstudyonly\else
 \subsection{四算法横向对比}\label{sec:benchmark:cross}
 前两节只在精确模块内部比较 IR 与独立端。本节把精确、启发式、LNS 与 ACO 四类算法放在同一组
 R1G3 独立测试实例上对照：10、25、50 和 100 客户各 20 例，共 80 例。四份归档的实例编号与尺度
@@ -127,4 +128,5 @@ $+0.76\%$、$+3.23\%$、$-0.88\%$ 和 $-17.93\%$ 也与第~\ref{sec:aco:validati
 逐例差异做显著性检验；较小的差距（例如 10 客户档 LNS 与启发式、25 客户档 LNS 与 MMAS）
 不应被视为稳定排序。若要比较时间—质量曲线，应在统一预算、统一种子数与同一硬件上重跑，
 并报告配对区间。
+\fi
 \end{document}
