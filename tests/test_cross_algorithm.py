@@ -218,6 +218,9 @@ def test_render_tables_provenance_and_environment() -> None:
     assert "数据来源（归档路径）" in protocol_table
     assert "六行合计 960 次运行" in protocol_table
     assert "合计 640 次" in protocol_table
+    assert protocol_table.count(" & 10200 ") == 3
+    assert protocol_table.count(" & 30600 ") == 3
+    assert "80/80" in protocol_table and "240/240" in protocol_table
     assert "Python 3.12.10" in protocol_table
     assert "configs/protocol.json" in protocol_table
     assert "单次时限按 10、25、50、100 客户依次为 30、60、120、300 秒" in protocol_table
@@ -328,3 +331,15 @@ def test_check_cli_rejects_tampered_copies(tmp_path: Path) -> None:
         ca.main(["--root", str(root), "--check"])
     lns_runs.write_bytes(original_lns)
     assert ca.main(["--root", str(root), "--check"]) == 0
+
+@pytest.mark.parametrize("suffix", ["algorithm", "protocol"])
+def test_check_cli_rejects_stale_tables(tmp_path: Path, suffix: str) -> None:
+    root = _copy_published_root(tmp_path)
+    target = root / f"report/src/tables/common/r1g3_cross_{suffix}.tex"
+    original = target.read_text(encoding="utf-8")
+    value = "1315.00" if suffix == "algorithm" else "30600"
+    assert value in original
+    target.write_text(original.replace(value, "99999", 1), encoding="utf-8")
+    with pytest.raises(ValueError, match="missing or stale"):
+        ca.main(["--root", str(root), "--check"])
+    assert "99999" in target.read_text(encoding="utf-8")

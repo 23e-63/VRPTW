@@ -1,19 +1,19 @@
 \begin{table}[H]
 \centering
-\caption{R1G3 横向对比的数据来源、种子与单次时限}\label{tab:common:protocol}
+\caption{独立测试的运行次数与累计预算上限（每行覆盖 80 例）}\label{tab:common:protocol}
 \small
 \setlength{\tabcolsep}{3pt}
-\begin{tabularx}{\linewidth}{@{}l c >{\raggedright\arraybackslash}X c c l@{}}
+\begin{tabularx}{\linewidth}{@{}l >{\raggedright\arraybackslash}X c r r r@{}}
 \toprule
-方法 & 可行率（10/25/50/100，\%） & 数据来源（归档路径） & 种子 & 每例次数 & 单次时限（秒） \\
+方法 & 数据来源（归档路径） & 种子 & 每例次数 & 可行/总次 & 上限（秒） \\
 \midrule
-精确 IR & 100/100/100/100 & \texttt{results/\allowbreak published/\allowbreak exact/\allowbreak test}（IR 侧） & 42 & 1 & 30/60/120/300 \\
-精确独立端 & 100/100/100/100 & \texttt{results/\allowbreak published/\allowbreak exact/\allowbreak test}（Routing+CP-SAT 侧） & 42 & 1 & 30/60/120/300 \\
-启发式 & 100/100/100/100 & \texttt{results/\allowbreak published/\allowbreak heuristic/\allowbreak r1g3\_\allowbreak independent\_\allowbreak test} & 42 & 1 & 30/60/120/300 \\
-LNS & 100/100/100/100 & \texttt{results/\allowbreak published/\allowbreak lns/\allowbreak test-shared-init} & 42、43、44 & 3 & 30/60/120/300 \\
-ACO-MMAS & 100/100/100/100 & \texttt{results/\allowbreak published/\allowbreak aco/\allowbreak batches/\allowbreak *validation*}（MMAS） & 42、43、44 & 3 & 30/60/120/300 \\
-ACO-IB & 100/100/100/100 & \texttt{results/\allowbreak published/\allowbreak aco/\allowbreak batches/\allowbreak *validation*}（IB） & 42、43、44 & 3 & 30/60/120/300 \\
+精确 IR & \texttt{exact/\allowbreak test} & 42 & 1 & 80/80 & 10200 \\
+精确独立端 & \texttt{exact/\allowbreak test} & 42 & 1 & 80/80 & 10200 \\
+启发式 & \texttt{heuristic/\allowbreak r1g3\_\allowbreak independent\_\allowbreak test} & 42 & 1 & 80/80 & 10200 \\
+LNS & \texttt{lns/\allowbreak test-shared-init} & 42、43、44 & 3 & 240/240 & 30600 \\
+ACO-MMAS & \texttt{aco/\allowbreak batches/\allowbreak *validation*} & 42、43、44 & 3 & 240/240 & 30600 \\
+ACO-IB & \texttt{aco/\allowbreak batches/\allowbreak *validation*} & 42、43、44 & 3 & 240/240 & 30600 \\
 \bottomrule
 \end{tabularx}
-\reportnote{单次时限按 10、25、50、100 客户依次为 30、60、120、300 秒，四份归档相同。精确两端与启发式每例各运行一次（记录种子 42）；LNS 与 ACO 每个配置每例运行 3 次（种子 42、43、44）。六行合计 960 次运行，其中主方法 IR、启发式、LNS、ACO-MMAS 合计 640 次；全部返回可行解。ACO 验证每档 120 次运行（20 例 $\times$ 2 配置 $\times$ 3 种子），每档名义累计预算为 1、2、4、10 小时（120 次 $\times$ 单次上限）；第~\ref{sec:aco:validation} 节所列档级小时数即此合计，不是单次时限。停止条件：IR 证优后停止，独立端证优或时限停止，启发式在局部最优停止，LNS 与 ACO 验证全部达到时限。运行环境据各归档 \texttt{run\_meta.json}：Apple M6（macOS 27.0，12 核，32 GiB，Python 3.13.18）；启发式 AMD64 Family 25 Model 68 Stepping 1, AuthenticAMD（Windows，Python 3.13.18）；LNS AMD64 Family 25 Model 97 Stepping 2, AuthenticAMD（Windows，Python 3.13.18）；ACO Intel64 Family 6 Model 183 Stepping 1, GenuineIntel（Windows，Python 3.12.10；偏离 \texttt{configs/protocol.json} 的 3.13.18 目标）；均单线程。}
+\reportnote{单次时限按 10、25、50、100 客户依次为 30、60、120、300 秒，四份归档相同。各路径均相对于 \texttt{results/published/}，上限为各次时限之和。六行合计 960 次运行，其中 IR、启发式、LNS、ACO-MMAS 合计 640 次。\par 四台机器均单线程运行。精确模块使用 Apple M6（macOS 27.0，12 核，32 GiB，Python 3.13.18）。启发式使用 AMD64 Family 25 Model 68 Stepping 1, AuthenticAMD（Windows，Python 3.13.18）。LNS 使用 AMD64 Family 25 Model 97 Stepping 2, AuthenticAMD（Windows，Python 3.13.18）。ACO 使用 Intel64 Family 6 Model 183 Stepping 1, GenuineIntel（Windows，Python 3.12.10），与 \texttt{configs/protocol.json} 指定的 Python 3.13.18 不同。}
 \end{table}

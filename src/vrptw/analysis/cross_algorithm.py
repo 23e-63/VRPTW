@@ -367,6 +367,7 @@ def load_environment(root: Path) -> dict[str, str]:
     expected_numpy = str(protocol["numpy"])
 
     exact = _read_json(root / "results/published/exact/test/run_meta.json")
+    _require(exact.get("git_dirty") is False, "exact: unexpected git_dirty flag")
     hardware = exact["hardware"]
     versions = exact["versions"]
     _require(exact.get("num_threads") == 1, "exact: expected single thread")
@@ -387,6 +388,7 @@ def load_environment(root: Path) -> dict[str, str]:
         ("lns", "results/published/lns/test-shared-init/run_meta.json"),
     ):
         meta = _read_json(root / relpath)
+        _require(meta.get("git_dirty") is (key == "lns"), f"{key}: unexpected git_dirty flag")
         _require(meta.get("num_threads") == 1, f"{key}: expected single thread")
         _require(
             meta.get("ortools") == expected_ortools and meta.get("numpy") == expected_numpy,
@@ -404,6 +406,7 @@ def load_environment(root: Path) -> dict[str, str]:
     aco_env: set[tuple[str, str, str, str, object]] = set()
     for folder in batches:
         meta = _read_json(folder / "run_meta.json")
+        _require(meta.get("git_dirty") is True, f"{folder}: unexpected git_dirty flag")
         aco_env.add(
             (
                 str(meta["cpu"]),
@@ -837,9 +840,7 @@ def render_tables(
             r"\bottomrule",
             r"\end{tabular*}",
             r"\reportnote{距离为整数总距离，车数为非空路线数。偏差按式~\eqref{eq:benchmark:gap}"
-            r" 逐次计算，单位为百分数，先在同一实例的种子间平均，再在档内对 20 例等权平均。"
-            r"四档中每种方法均有 20/20 图可行（全部运行可行）；精确 IR 的 80 例全部证优，"
-            r"精确独立端只在 10、25 客户共 40 例证优。}",
+            r" 逐次计算，以百分数表示。三项指标先在图内按种子平均，再对每档 20 张图等权平均。}",
             r"\end{table}",
             "",
         ]
@@ -847,42 +848,35 @@ def render_tables(
     metrics_table = "\n".join(lines)
 
     sources = {
-        "exact_ir": _tex_path("results/published/exact/test/") + "（IR 侧）",
-        "exact_independent": _tex_path("results/published/exact/test/")
-        + "（Routing+CP-SAT 侧）",
-        "heuristic": _tex_path("results/published/heuristic/r1g3_independent_test/"),
-        "lns": _tex_path("results/published/lns/test-shared-init/"),
-        "aco_mmas": _tex_path("results/published/aco/batches/*validation*/") + "（MMAS）",
-        "aco_ib": _tex_path("results/published/aco/batches/*validation*/") + "（IB）",
+        "exact_ir": "exact/test",
+        "exact_independent": "exact/test",
+        "heuristic": "heuristic/r1g3_independent_test",
+        "lns": "lns/test-shared-init",
+        "aco_mmas": "aco/batches/*validation*",
+        "aco_ib": "aco/batches/*validation*",
     }
     lines = [
         r"\begin{table}[H]",
         r"\centering",
-        r"\caption{R1G3 横向对比的数据来源、种子与单次时限}"
+        r"\caption{独立测试的运行次数与累计预算上限（每行覆盖 80 例）}"
         r"\label{tab:common:protocol}",
         r"\small",
         r"\setlength{\tabcolsep}{3pt}",
-        r"\begin{tabularx}{\linewidth}{@{}l c >{\raggedright\arraybackslash}X c c l@{}}",
+        r"\begin{tabularx}{\linewidth}{@{}l >{\raggedright\arraybackslash}X c r r r@{}}",
         r"\toprule",
-        r"方法 & 可行率（10/25/50/100，\%） & 数据来源（归档路径） & 种子 & 每例次数"
-        r" & 单次时限（秒） \\",
+        r"方法 & 数据来源（归档路径） & 种子 & 每例次数 & 可行/总次 & 上限（秒） \\",
         r"\midrule",
     ]
     for key, label in METHODS:
-        rates = []
-        for scale in SCALES:
-            item = metrics[key][scale]
-            rates.append(f"{100.0 * int(item['feasible_runs']) / int(item['runs']):.0f}")
-        feasible = "/".join(rates)
+        feasible = sum(int(metrics[key][s]["feasible_runs"]) for s in SCALES)
+        total = sum(int(metrics[key][s]["runs"]) for s in SCALES)
+        budget = sum(int(metrics[key][s]["runs"]) * BUDGETS[s] for s in SCALES)
         seeds = _seeds(sorted({r.seed for group in runs[key].values() for r in group}))
         count = _runs_per_instance(runs[key], key)
-        budget = "/".join(str(BUDGETS[scale]) for scale in SCALES)
-        lines.append(
-            " & ".join(
-                [label, feasible, sources[key], seeds, str(count), budget]
-            )
-            + r" \\"
-        )
+        cells = [
+            label, _tex_path(sources[key]), seeds, str(count), f"{feasible}/{total}", str(budget)
+        ]
+        lines.append(" & ".join(cells) + r" \\")
     total_runs = sum(
         sum(len(group) for group in by_instance.values()) for by_instance in runs.values()
     )
@@ -895,27 +889,24 @@ def render_tables(
             r"\bottomrule",
             r"\end{tabularx}",
             r"\reportnote{单次时限按 10、25、50、100 客户依次为 30、60、120、300 秒，四份归档相同。"
-            r"精确两端与启发式每例各运行一次（记录种子 42）；LNS 与 ACO 每个配置每例运行 3 次"
-            rf"（种子 42、43、44）。六行合计 {total_runs} 次运行，其中主方法 "
-            rf"IR、启发式、LNS、ACO-MMAS 合计 {main_runs} 次；全部返回可行解。"
-            r"ACO 验证每档 120 次运行（20 例 $\times$ 2 配置 $\times$ 3 种子），"
-            r"每档名义累计预算为 1、2、4、10 小时（120 次 $\times$ 单次上限）；"
-            r"第~\ref{sec:aco:validation} 节所列档级小时数即此合计，不是单次时限。"
-            r"停止条件：IR 证优后停止，独立端证优或时限停止，启发式在局部最优停止，"
-            r"LNS 与 ACO 验证全部达到时限。运行环境据各归档 \texttt{run\_meta.json}："
+            r"各路径均相对于 \texttt{results/published/}，上限为各次时限之和。"
+            rf"六行合计 {total_runs} 次运行，其中 IR、启发式、LNS、ACO-MMAS 合计 {main_runs} 次。"
+            r"\par 四台机器均单线程运行。精确模块使用 "
             + env["exact"]
-            + "；启发式 "
+            + "。启发式使用 "
             + env["heuristic"]
-            + "；LNS "
+            + "。LNS 使用 "
             + env["lns"]
-            + "；ACO "
+            + "。ACO 使用 "
+            + env["aco"]
             + (
-                env["aco"]
+                "。"
                 if env["aco_python"] == env["protocol_python"]
-                else env["aco"][:-1]
-                + f"；偏离 \\texttt{{configs/protocol.json}} 的 {env['protocol_python']} 目标）"
+                else r"，与 \texttt{configs/protocol.json} 指定的 Python "
+                + env["protocol_python"]
+                + " 不同。"
             )
-            + "；均单线程。}",
+            + "}",
             r"\end{table}",
             "",
         ]
