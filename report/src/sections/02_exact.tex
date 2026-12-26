@@ -2,7 +2,7 @@
 % !TEX encoding = UTF-8 Unicode
 \documentclass[../main.tex]{subfiles}
 \begin{document}
-\subfilepreviewheader{精确求解与最优性验证}{@23e-63}
+\subfilepreviewheader{精确求解与最优性验证}{涂楚航}
 \section{精确求解与最优性验证}\label{sec:exact}
 
 \subsection{整数路线搜索的定价与下界}
@@ -75,6 +75,7 @@
 \end{algorithm}
 \fi
 \studybreak
+\ifdefined\vrptwexactstudyonly
 \subsection{独立端的初解与弧模型}
 独立端从坐标重算距离。OR-Tools 路径求解模块（Routing）\cite{routing} 用并行最便宜插入法构造初解，
 再以引导式局部搜索改进。约束求解器 CP-SAT\cite{cpSat} 以此为提示搜索更短方案并计算下界。
@@ -124,10 +125,37 @@
 30、60、120、300 秒，独立测试每端 80 次累计预算上限为 10\,200 秒。
 单调时钟计入建模、初解和搜索，排除读取、首次编译和离线复核。CP-SAT 绝对和相对间隙阈值均为零。
 证优即停，限时或资源耗尽时保留已核实的可行值和下界。
-\ifdefined\vrptwexactstudyonly
 \clearpage
 \section{独立测试结果}\label{sec:study:results}
-\fi
 \input{\subfix{exact_results.tex}}
+\else
+\subsection{最优值与求解时间}
+对每个算例，先逐车复算行驶距离、载重与服务时刻，再独立检查 IR 的下界。若复核通过且上下界相等，
+就以该值衡量三种近似方法的距离超额。表~\ref{tab:ir:time} 汇总四个规模组的结果。
+
+\begin{table}[!htbp]
+\centering
+\caption{整数路线搜索的最优性证明与求解用时}\label{tab:ir:time}
+\small
+\begin{tabular*}{.97\linewidth}{@{\extracolsep{\fill}}rrrrr@{}}
+\toprule
+客户数 & 单次时限（s） & 证明最优的例数 & 平均最优距离 & 终止用时中位数（s）\\
+\midrule
+10  & 30 & 20/20 & 277.15 & 0.0004\\
+25  & 60 & 20/20 & 491.60 & 0.0076\\
+50  & 120 & 20/20 & 790.40 & 0.2359\\
+100 & 300 & 20/20 & 1\,300.80 & 3.9534\\
+\bottomrule
+\end{tabular*}
+\reportnote{每例单线程运行一次，证明最优即停止。用时包括建模、构造初解和搜索。}
+\end{table}
+
+IR 在全部 80 例上都证明了最优性。100 客户组的终止用时中位数约为 50 客户组的 17 倍。
+
+
+为核对这些最优值，本文另从原始坐标建立弧模型，由 OR-Tools Routing\cite{routing} 生成初解，再用 CP-SAT\cite{cpSat} 搜索并计算下界。
+这套流程在 10 和 25 客户组的 40 例上独立证明了相同的最优值。在 50 客户组中还有两例达到 IR 的最优值，时限内下界仍低于该值。
+下文将一次运行取得已证最优值称为“命中”，无须该方法自行完成最优性证明。
+\fi
 \subfilebib
 \end{document}

@@ -44,39 +44,3 @@
 
 IR 在 80 例上均已证优。独立端证优 40 例，另有两例同距但未自行证优。
 50 客户组第 3 例两端均得到 754，独立端下界仅为 682。
-
-\ifdefined\vrptwexactstudyonly\else
-\subsection{间隙分解与标准题验证}\label{sec:exact:scope}
-设独立端的下界为 $\ell$，则 $\ell\le O\le z$。表~\ref{tab:exact:decomp} 将间隙
-$G=(z-\ell)/z$ 分为两部分。把路线缩短到最优可消除 $R=(z-O)/z$，剩余
-$G-R=(O-\ell)/z$ 来自下界偏低。由于本批 $z_{\mathrm{IR}}=O$，故 $R=-\Delta$。
-末列改用 $O$ 作分母，衡量可行距离超过最优值的幅度。
-
-\begin{table}[!htbp]
-\centering\small
-\caption{独立端的间隙分解与距离超额（每组 20 例）}\label{tab:exact:decomp}
-\begin{tabular*}{.95\linewidth}{@{\extracolsep{\fill}}rrrrr@{}}
-\toprule
-客户数 & $G$（\%） & $R$（\%） & $G-R$（百分点） & 距离超额（\%）\\
-\midrule
-\input{\subfix{../tables/exact/r1g3_decomposition}}\\
-\bottomrule
-\end{tabular*}
-\reportnote{逐例求比率，再取组内算术平均。各列均按原始值乘 100 后保留两位小数。逐例上下界见《带时间窗车辆路径问题的精确求解与验证》第 4 节和附录 B。}
-\end{table}
-
-\begin{table}[!htbp]
-\centering\small
-\caption{Solomon 标准题的证优情况（每系列 7 题）}\label{tab:exact:series}
-\begin{tabular*}{.8\linewidth}{@{\extracolsep{\fill}}lrrr@{}}
-\toprule
-系列 & 两端均证优 & 仅 IR 证优 & 有界未证优\\
-\midrule
-\input{\subfix{../tables/exact/r1g3_series}}\\
-\bottomrule
-\end{tabular*}
-\reportnote{每题 100 名客户，保留原车队上限，每端限时 300 秒。逐题记录见专项稿第 5 节。}
-\end{table}
-
-另选的 14 道标准题不计入上述 80 例。如表~\ref{tab:exact:series} 所示，所选 7 道 R1 题和 R201 均在本文逐弧取整、只最小化距离的模型下证优，其中 R101 与 R201 获得双证。其余 6 道 R2 题中，IR 耗尽路线缓冲区，独立端达到时限，均只能给出上下界。
-\fi

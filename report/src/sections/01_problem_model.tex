@@ -2,7 +2,7 @@
 % !TEX encoding = UTF-8 Unicode
 \documentclass[../main.tex]{subfiles}
 \begin{document}
-\subfilepreviewheader{问题定义与样本}{@23e-63}
+\subfilepreviewheader{问题定义与样本}{涂楚航}
 \section{问题定义与样本}\label{sec:model}
 
 \subsection{目标与计量规则}
@@ -20,19 +20,6 @@
 \end{aligned}
 \end{equation}
 式~\eqref{eq:model:metric} 对每段距离取整后再求和，取整后的距离可能不满足三角不等式。
-
-\ifdefined\vrptwexactstudyonly\else
-\paragraph{与公开基准的口径差异}
-SINTEF 的 Solomon 100 客户基准先最小化车辆数，再最小化总距离，行驶时间和距离均按双精度计算\cite{sintef}。
-逐弧取整还可能改变路线的可行性。以整数路线搜索在 R101 上所得的路线片段 $0\to92\to14$ 为例，两段距离约为
-$18.385$ 和 $13.892$。客户 92 的时间窗为 $[18,28]$，服务时长为 10。
-逐弧取整后，车辆在时刻 18 开始服务，抵达客户 14 时恰为 $18+10+14=42$，可在关窗时开始服务。
-按双精度计算则约在时刻 42.277 抵达，已错过时间窗。
-
-R101 的公开路线用车 19 辆，原距离为 1\,650.80，按本文口径复算为 1\,638。
-本文整数模型的已证最优距离为 1\,601。该方案也用车 19 辆，按双精度重放却有 4 处超窗。
-因此，复核通过的公开路线只提供整数模型的可行上界，不能据此宣称改进了公开纪录。
-\fi
 
 \subsection{单车可行性}
 客户 $i$ 的需求 $q_i$ 和服务时长 $s_i$ 为正整数。服务须在闭区间 $[a_i,b_i]$ 内开始。
@@ -68,27 +55,11 @@ R101 的公开路线用车 19 辆，原距离为 1\,650.80，按本文口径复�
 \end{equation}
 
 \ifdefined\vrptwexactstudyonly\else
-\paragraph{距离和比较量的约定}
-以 $r$ 表示路线，$k$ 表示用车数。记完整方案 $S$ 的总距离为 $D(S)$，初解和终解距离分别简记为 $D_0$ 和 $D$。
-在同一算例上，$O$ 为已证最优值，$z$ 与 $\ell$ 为独立端的可行距离和下界。
-\begin{center}
-\small
-\begin{tabular*}{.97\linewidth}{@{\extracolsep{\fill}}lll@{}}
-\toprule
-比较量 & 计算式 & 含义与方向 \\
-\midrule
-距离超额 $E$（\%） & $100(D-O)/O$ & 以最优值为基准，越小越好 \\
-初解降幅（\%） & $100(D_0-D)/D_0$ & 正值表示比初解短 \\
-配对改善率 $I$（\%） & $100(D^{\mathrm{ref}}-D)/D^{\mathrm{ref}}$ & 正值表示比指定对照短 \\
-最优性间隙 $G$ & $(z-\ell)/z$ & 以独立端可行距离为分母 \\
-可缩短比例 $R$ & $(z-O)/z$ & 路线缩短到最优可消除的部分 \\
-两端相对差 $\Delta$ & $(z_{\mathrm{IR}}-z)/z$ & 负值表示 IR 的可行距离较短 \\
-\bottomrule
-\end{tabular*}
-\end{center}
-前三项列出百分数的数值，其余为比率。各分母均为正。$D^{\mathrm{ref}}$ 指相同算例和种子下对照配置的距离，$z_{\mathrm{IR}}$ 为 IR 的可行距离。
+对可行方案 $S$，记式~\eqref{eq:model:obj} 中选中路线的总距离为 $D(S)$。
+比较同一算例的不同解时，以已证最优值 $O$ 为基准。总距离为 $D$ 的解，其距离超额为 $100(D-O)/O$（\%）。
 \fi
 \studybreak
+\ifdefined\vrptwexactstudyonly
 \subsection{随机算例与固定窗宽}
 随机数据集 R1G3 参考 Solomon R1 系列的短时域设置\cite{solomon1987}。
 仓库位于 $(35,35)$，时域为 $[0,230]$，最多用 25 辆车，每车容量 100，服务每位客户需 10 个时间单位。
@@ -139,5 +110,33 @@ R101 的公开路线用车 19 辆，原距离为 1\,650.80，按本文口径复�
 
 若未找到可行路线，暂停制样。只有两个独立模型均证明原问题不可行，才可申请重抽。
 130 例均首次通过，90 例每车一客，40 例用插入法。制样路线不提供给参评方法。
+\else
+\subsection{测试规模与样本特征}
+R1G3 采用 Solomon R1 系列的短时域设置\cite{solomon1987}。仓库位于 $(35,35)$，时域为 $[0,230]$。
+最多使用 25 辆车，每车容量为 100。服务每位客户需 10 个时间单位。
+在 $[2,67]\times[3,77]$ 内划分 $10\times10$ 个网格，无放回抽取 $n$ 格，每格随机选取一个客户位置。
+客户需求从 Solomon 标准算例 R101 的 100 个需求量中有放回抽取\cite{sintef}。
+开窗时刻 $a_i$ 从 $d_{0i}$ 到 $160-d_{0i}$ 的整数中等概率抽取，关窗时刻为 $a_i+60$。
+
+每格至多布置一名客户，以减少随机布点时的局部聚集。各组保持时间窗宽度和单车容量不变，便于比较客户规模变化时四种算法的解质量。调参与测试使用不同的算例，以检验选定配置在新算例上的表现。
+
+\begin{table}[!htbp]
+\centering
+\caption{随机算例的分层统计（组内各算例等权）}\label{tab:model:data}
+\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrrr@{}}
+\toprule
+分区 & 客户数 & 例数 & 平均需求 & 平均仓距 & 最近邻距离 & 总需求/$Q$ & 双客可行率 \\
+\midrule
+\input{\subfix{../tables/exact/r1g3_inputs}}\\
+\bottomrule
+\end{tabular*}
+\reportnote{最近邻仅在客户之间计算。双客可行率为一辆车能按指定次序服务两位客户并按时回仓的有序客户对占比。
+25 客户测试组共 12\,000 对，其中 7\,150 对可行。}
+\end{table}
+表~\ref{tab:model:data} 中，四组测试算例的平均需求与平均仓距相近。客户数从 10 增至 100 时，
+最近邻距离由 13.49 降至 4.63，总需求与单车容量之比则由 1.42 升至 14.62。
+因此，大规模算例中相邻客户更密集，同时也需要协调更多条路线。
+\fi
 \subfilebib
 \end{document}
