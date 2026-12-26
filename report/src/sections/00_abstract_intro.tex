@@ -32,7 +32,7 @@ Solomon 的顺序插入准则 I1 综合距离增量与服务推迟为客户选�
 Bräysy 和 Gendreau 从路线构造与局部搜索两方面梳理了 VRPTW 的求解方法\cite{braysy2005}。
 近年的 PyVRP 将混合遗传搜索用于含时间窗的车辆路径问题\cite{wouda2024}。
 本文用相同的确定性插入初解比较两种改进途径。一种每次接受一个严格缩短距离的局部移动，
-另一种采用 Shaw 的破坏与修复框架\cite{shaw1998lns}，用大邻域搜索（Large Neighborhood Search，LNS）同时重排多名客户。
+另一种采用 Shaw 的破坏与修复框架\cite{shaw1998lns}，用大邻域搜索（Large Neighborhood Search，LNS）重插移出的客户。LNS 通常可一次移除多人，本文在 10 客户组每轮只移除一人。
 
 蚁群算法（Ant Colony Optimization，ACO）从头构造方案，用信息素将以往的选点结果反馈给后续构造\cite{acoDorigo1996}。
 本文在同一构造规则下比较本轮最优强化（Iteration Best，IB）、历史最优强化（Global Best，GB）

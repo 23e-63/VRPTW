@@ -291,7 +291,20 @@ def test_published_test_and_standard_tables_match_recorded_runs():
         for alg, prefix in ((MAIN, "routes"), (CHECK, "cp")):
             solvers.append(solver_stats(f"test_{n}", group, alg, prefix))
     parts = fragments(dict(paired=pairs, proofs=proofs, solvers=solvers), PUBLISHED)
-    assert set(parts) == {"overview", "test", "evidence", "details", "standard", "clock"}
+    assert set(parts) == {
+        "overview",
+        "test",
+        "evidence",
+        "details",
+        "standard",
+        "clock",
+        "decomposition",
+        "series",
+    }
+    assert "50 & 9.72 & 2.04 & 7.68 & 2.10" in parts["decomposition"]
+    assert "100 & 19.69 & 6.39 & 13.30 & 6.88" in parts["decomposition"]
+    assert parts["decomposition"].count("& 0.00 & 0.00 & 0.00 & 0.00") == 2
+    assert "R1 & 1 & 6 & 0" in parts["series"] and "R2 & 1 & 0 & 6" in parts["series"]
     for name, part in parts.items():
         assert part == (TABLES / f"r1g3_{name}.tex").read_text()
     assert "50 & 120 & 20 & 0 & 2 & 9.72 & 2.04" in parts["overview"]

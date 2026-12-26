@@ -138,8 +138,8 @@ def export_tuning_tables(batch: Path, tables: Path, sensitivity_csv: Path) -> No
         display = rf"{VARIANT_NAMES[mode]} + {ratio}\%"
         if name in (selection["selected_variant"], variants[leader]):
             display = rf"\textbf{{{display}}}"
-        score = f"{float(row['pair_score']):.2%}".replace("%", r"\%")
-        rate = f"{float(row['selected_bootstrap_fraction']):.2%}".replace("%", r"\%")
+        score = f"{float(row['pair_score']):.4f}"
+        rate = f"{100 * float(row['selected_bootstrap_fraction']):.2f}"
         distance = float(row["mean_feasible_objective_int"])
         candidate_rows.append(
             f"{display} & {score} & {distance:.2f} & {rate} & {row['feasible_runs']}/{row['runs']}"
@@ -153,7 +153,7 @@ def export_tuning_tables(batch: Path, tables: Path, sensitivity_csv: Path) -> No
             "R1G3 调参候选的距离、配对得分与可行性",
             "tab:lns:tuning-candidates",
             "lrrrr",
-            "候选组合 & 配对得分 & 平均总距离 & 协议重抽当选率 & 合法解数",
+            r"候选组合 & 配对得分 & 平均总距离 & 重抽当选率（\%） & 可行次数",
             candidate_rows,
             "粗体标出正式保留的默认组合（交替移除 10\\%）和得分最高的组合（时空相关移除 30\\%）。"
             "后者当选率 46.74\\% 低于 70\\% 门槛。配对得分按可获得的总分归一化。"
@@ -197,8 +197,7 @@ def export_test_tables(test: Path, ablation: Path, tables: Path) -> None:
 
     test_rows = scale_rows(test, 240)
     if any(
-        (row["maps"], row["runs"], row["feasible_runs"]) != ("20", "60", "60")
-        for row in test_rows
+        (row["maps"], row["runs"], row["feasible_runs"]) != ("20", "60", "60") for row in test_rows
     ):
         raise ValueError("Expected 20 maps and 60 feasible LNS test runs per scale")
     ablation_rows = scale_rows(ablation, 800)
@@ -210,31 +209,31 @@ def export_test_tables(test: Path, ablation: Path, tables: Path) -> None:
 
     test_cell_rows = [
         f"{row['scale']} & {row['feasible_runs']}/{row['runs']} & "
-        f"{float(row['mean_initial_objective_int']):.2f} & "
-        f"{float(row['mean_final_objective_int']):.2f} & "
-        rf"{float(row['mean_distance_reduction_percent']):.2f}\% & "
+        f"{float(row['mean_initial_objective_int']):,.2f} & "
+        f"{float(row['mean_final_objective_int']):,.2f} & "
+        rf"{float(row['mean_distance_reduction_percent']):.2f} & "
         f"{float(row['mean_vehicles']):.2f} & {float(row['median_time_to_best_sec']):.4f}"
         for row in test_rows
     ]
     ablation_cell_rows = [
         f"{row['scale']} & {row['alternating_wins']}/{row['ties']}/{row['random_wins']} & "
-        f"{float(row['alternating_mean_distance']):.2f} & "
-        f"{float(row['random_mean_distance']):.2f} & "
+        f"{float(row['alternating_mean_distance']):,.2f} & "
+        f"{float(row['random_mean_distance']):,.2f} & "
         f"${float(row['mean_distance_delta']):+.2f}$ & "
-        rf"${float(row['mean_distance_delta_pct']):+.2f}\%$"
+        rf"${float(row['mean_distance_delta_pct']):+.2f}$"
         for row in ablation_rows
     ]
 
     tables.mkdir(parents=True, exist_ok=True)
     (tables / "r1g3_independent_test.tex").write_text(
         _table(
-            "R1G3 独立测试的可行性、距离和首次达到最终最短距离的时间",
+            "独立测试的解质量与首次达到最终距离的用时",
             "tab:lns:independent-test",
             "rrrrrrr",
-            "客户数 & 可行次数 & 平均初解 & 平均终解 & 平均降幅 & 平均车数 & 首次达终值用时（秒）",
-            test_cell_rows,
+            r"客户数 & 可行次数 & 平均初解 & 平均终解 & 平均降幅（\%） & 平均车数 & 首达用时（s）",
+            [row.replace(",", r"\,") for row in test_cell_rows],
             "距离、降幅和车数先在算例内对三个种子平均，再对算例等权平均。"
-            "首次达终值用时取各组 60 次运行的中位数，从求解开始计时。",
+            "首达用时取各组 60 次运行的中位数，从求解开始计时。",
         ),
         encoding="utf-8",
     )
@@ -243,8 +242,8 @@ def export_test_tables(test: Path, ablation: Path, tables: Path) -> None:
             "R1G3 交替移除与纯随机移除的配对消融",
             "tab:lns:destroy-ablation",
             "rrrrrr",
-            "客户数 & 交替胜/平/负 & 交替均距 & 随机均距 & 平均距离差 & 平均相对差",
-            ablation_cell_rows,
+            r"客户数 & 交替胜/平/负 & 交替均距 & 纯随机均距 & 平均距离差 & 平均相对差（\%）",
+            [row.replace(",", r"\,") for row in ablation_cell_rows],
             "差值为交替组减纯随机组。每对的相对差以纯随机组距离为分母。"
             "距离和差值先在算例内对五个种子平均，再对算例等权平均。",
         ),

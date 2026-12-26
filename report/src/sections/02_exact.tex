@@ -28,17 +28,17 @@
  &B=\sum_{i\in V}P_i-\sum_{A\in\mathcal A} F_A+\Lambda+\sum_{j\in V}\delta_j.
 \end{aligned}
 \end{equation}
-任取总距离为 $C$ 的可行划分 $\mathcal S$，记 $J$ 为首客集合，$\mathcal U$ 为未触发的三元组集合。
+任取总距离为 $C$ 的可行划分 $\mathcal P$，记 $J$ 为首客集合，$\mathcal U$ 为未触发的三元组集合。
 每位客户恰好出现一次，各条路线的首客互异。将约化成本求和并代入式~\eqref{eq:exact:bound} 得
 \begin{equation}\label{eq:exact:identity}
 \begin{split}
- \kappa C-B &= \sum_{r\in\mathcal S}\bigl(g_r-\delta_{j(r)}\bigr)
-          +\bigl(\lvert\mathcal S\rvert\lambda-\Lambda\bigr)\\
+ \kappa C-B &= \sum_{r\in\mathcal P}\bigl(g_r-\delta_{j(r)}\bigr)
+          +\bigl(\lvert\mathcal P\rvert\lambda-\Lambda\bigr)\\
       &\quad {}+\sum_{A\in\mathcal U}F_A
           -\sum_{j\in V\setminus J}\delta_j \ge 0.
 \end{split}
 \end{equation}
-因 $g_r\ge\delta_{j(r)}$、$\lvert\mathcal S\rvert\in\mathcal K$、$F_A\ge0$ 且 $\delta_j\le0$，
+因 $g_r\ge\delta_{j(r)}$、$\lvert\mathcal P\rvert\in\mathcal K$、$F_A\ge0$ 且 $\delta_j\le0$，
 右端四项均非负。因此 $C\ge\lceil B/\kappa\rceil$。
 
 \subsection{阈值搜索与最优性证明}
@@ -57,6 +57,7 @@
 \ifdefined\searchdetailref\searchdetailref\fi
 
 \ifdefined\vrptwexactstudyonly\else
+算法~\ref{alg:ir} 给出上下界的更新顺序。中断一轮搜索时，已找到的完整可行解仍提供上界。
 \begin{algorithm}[!htbp]
 \small
 \caption{整数路线搜索（IR）}\label{alg:ir}
@@ -90,15 +91,15 @@
 \end{alignedat}
 \end{equation}
 客户 $j$ 的服务开始时刻 $t_j$ 和服务后累计送货量 $y_j$ 均为整数，
-满足 $a_j\le t_j\le b_j$ 和 $q_j\le y_j\le Q$。每辆车从 $t_0=a_0$、$y_0=0$ 出发。
+满足 $a_j\le t_j\le b_j$ 和 $q_j\le y_j\le Q$。每辆车从 $t_0=a_0$、$y_0=0$ 出发。弧行驶时长为 $\tau_{ij}=d_{ij}$。
 \begin{equation}\label{eq:exact:resources}
 \begin{alignedat}{2}
  &x_{ij}=1\ \Longrightarrow\
  \begin{cases}
-  t_j\ge t_i+s_i+d_{ij},\\
+  t_j\ge t_i+s_i+\tau_{ij},\\
   y_j=y_i+q_j,
  \end{cases} &\qquad& j\in V,\ i\in V_0\setminus\{j\},\\
- &x_{i0}=1\ \Longrightarrow\ t_i+s_i+d_{i0}\le b_0, && i\in V.
+ &x_{i0}=1\ \Longrightarrow\ t_i+s_i+\tau_{i0}\le b_0, && i\in V.
 \end{alignedat}
 \end{equation}
 合法路线按最早排程即可为弧模型赋值。反之，从仓库各条出弧可还原路线，式~\eqref{eq:exact:resources}
@@ -108,13 +109,14 @@
 模型还加入客户冲突约束和基于载重、时间的指派松弛下界。
 
 \subsection{可行性与最优性分别核验}
-计时后逐车重算到达、等待、服务、载重、回仓时刻和总距离。固定弧重建模型只能验证路线可行性。
+精确实验包括 50 个调参算例、80 个独立测试算例和 14 道标准题，共 144 例。每例运行两端，标准题单列。
+计时结束后逐车重算到达、等待、服务、载重、回仓时刻和总距离。固定弧重建模型只能验证路线可行性。
 另行重放 IR 的整数价格和修正量，检查有无违反下界的划分。
+
 \input{\subfix{../tables/exact/r1g3_review}}
 
 限时内取得全局证明且上下界闭合，事后路线复核通过，才记该端证优。两端各自证优且同距记为双证。
-命中已证最优值可确认解最优，不能代替该端的证明。设独立端的可行距离为 $z$、下界为 $\ell$，其相对最优性间隙为 $(z-\ell)/z$。
-已知最优值 $O$ 时，可缩短比例为 $(z-O)/z$，相对最优值的超额为 $(z-O)/O$。
+命中已证最优值可确认解最优，不能代替该端的证明。
 
 \subsection{运行条件}
 两端预先锁定参数，依次运行调参集、独立测试集和标准题，种子分别为 142、42、242。

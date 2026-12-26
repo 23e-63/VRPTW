@@ -147,8 +147,10 @@ def load_exact(
         and len({row["instance_id"] for row in ind_rows}) == 80,
         "exact: duplicate instance ids",
     )
-    _require({row["instance_id"] for row in ir_rows} == {row["instance_id"] for row in ind_rows},
-             "exact: the two sides cover different instances")
+    _require(
+        {row["instance_id"] for row in ir_rows} == {row["instance_id"] for row in ind_rows},
+        "exact: the two sides cover different instances",
+    )
     optima = {row["instance_id"]: int(row["objective_int"]) for row in ir_rows}
     scale_of = {row["instance_id"]: int(row["scale"]) for row in ir_rows}
 
@@ -201,11 +203,15 @@ def load_heuristic(root: Path) -> dict[str, dict[str, list[Run]]]:
     meta = _read_json(folder / "run_meta.json")
     config = meta["config"]
     solvers = config["solvers"]
-    _require(len(solvers) == 1 and solvers[0]["variant"] == "insertion_plus_ls",
-             "heuristic: unexpected solver variant")
+    _require(
+        len(solvers) == 1 and solvers[0]["variant"] == "insertion_plus_ls",
+        "heuristic: unexpected solver variant",
+    )
     _require(solvers[0]["seeds"] == [42], "heuristic: expected single seed 42")
-    _require(config["execution"]["stochastic_seeds"] == [42, 43, 44],
-             "heuristic: unexpected stochastic seed list")
+    _require(
+        config["execution"]["stochastic_seeds"] == [42, 43, 44],
+        "heuristic: unexpected stochastic seed list",
+    )
     _require(
         config["time_budget_sec_by_scale"] == {str(k): float(v) for k, v in BUDGETS.items()},
         "heuristic: unexpected time budgets",
@@ -236,8 +242,10 @@ def load_lns(root: Path) -> dict[str, dict[str, list[Run]]]:
     meta = _read_json(folder / "run_meta.json")
     config = meta["config"]
     solvers = config["solvers"]
-    _require(len(solvers) == 1 and solvers[0]["variant"] == "alternating",
-             "LNS: unexpected solver variant")
+    _require(
+        len(solvers) == 1 and solvers[0]["variant"] == "alternating",
+        "LNS: unexpected solver variant",
+    )
     params = solvers[0]["params"]
     _require(
         params["destroy_mode"] == "alternating"
@@ -275,11 +283,7 @@ def load_lns(root: Path) -> dict[str, dict[str, list[Run]]]:
 
 def _lock_config(lock: dict, batch_config: dict, label: str) -> None:
     expected = lock["params"] if label == "mmas" else lock["baseline"]
-    entries = [
-        solver
-        for solver in batch_config["solvers"]
-        if solver["variant"] == label
-    ]
+    entries = [solver for solver in batch_config["solvers"] if solver["variant"] == label]
     _require(len(entries) == 1, f"ACO: missing {label} solver in batch config")
     params = entries[0]["params"]
     for key in (
@@ -309,8 +313,10 @@ def load_aco(root: Path) -> dict[str, dict[str, list[Run]]]:
 
     batches = sorted((root / "results/published/aco/batches").glob("*validation*"))
     _require(len(batches) == 80, f"ACO: expected 80 validation batches, got {len(batches)}")
-    groups: dict[str, dict[str, list[Run]]] = {"aco_mmas": defaultdict(list),
-                                               "aco_ib": defaultdict(list)}
+    groups: dict[str, dict[str, list[Run]]] = {
+        "aco_mmas": defaultdict(list),
+        "aco_ib": defaultdict(list),
+    }
     seen_instances: set[str] = set()
     for folder in batches:
         meta = _read_json(folder / "run_meta.json")
@@ -735,8 +741,7 @@ def check_report_claims(
     lns_vs_independent: dict[int, int] = {}
     for scale in SCALES:
         lns_vs_independent[scale] = sum(
-            fmean(r.objective_int for r in runs["lns"][inst])
-            < independent[inst][0].objective_int
+            fmean(r.objective_int for r in runs["lns"][inst]) < independent[inst][0].objective_int
             for inst in instances_by_scale[scale]
         )
     _require(
@@ -828,7 +833,7 @@ def render_tables(
             item = metrics[key][scale]
             cells.extend(
                 [
-                    f"{float(item['distance']):.2f}",
+                    f"{float(item['distance']):,.2f}".replace(",", r"\,"),
                     f"{float(item['vehicles']):.2f}",
                     _percent(float(item["gap_pct"])),
                 ]
@@ -855,7 +860,7 @@ def render_tables(
         r"\setlength{\tabcolsep}{3pt}",
         r"\begin{tabular*}{.95\linewidth}{@{\extracolsep{\fill}}lcrrr@{}}",
         r"\toprule",
-        r"方法 & 种子 & 每例次数 & 可行/总次 & 上限（秒） \\",
+        r"方法 & 种子 & 每例次数 & 可行/总次 & 上限（s） \\",
         r"\midrule",
     ]
     for key, label in METHODS:
@@ -864,9 +869,7 @@ def render_tables(
         budget = sum(int(metrics[key][s]["runs"]) * BUDGETS[s] for s in SCALES)
         seeds = _seeds(sorted({r.seed for group in runs[key].values() for r in group}))
         count = _runs_per_instance(runs[key], key)
-        cells = [
-            label, seeds, str(count), f"{feasible}/{total}", f"{budget:,}".replace(",", r"\,")
-        ]
+        cells = [label, seeds, str(count), f"{feasible}/{total}", f"{budget:,}".replace(",", r"\,")]
         lines.append(" & ".join(cells) + r" \\")
     total_runs = sum(
         sum(len(group) for group in by_instance.values()) for by_instance in runs.values()
@@ -893,9 +896,7 @@ def render_tables(
             + (
                 "。"
                 if env["aco_python"] == env["protocol_python"]
-                else r"，与实验协议指定的 Python "
-                + env["protocol_python"]
-                + " 不同。"
+                else r"，与实验协议指定的 Python " + env["protocol_python"] + " 不同。"
             )
             + "}",
             r"\end{table}",

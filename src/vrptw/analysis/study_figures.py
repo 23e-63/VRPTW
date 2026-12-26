@@ -428,7 +428,9 @@ def equal_cost(plt, root):
 
 
 def cell(value, fmt="d", mult=1):
-    return "--" if value is None else format(mult * value, fmt)
+    if value is None:
+        return "--"
+    return format(mult * value, "," + fmt).replace(",", r"\,")
 
 
 def block(rows, *, before=None):
@@ -579,7 +581,7 @@ def fragments(data, root):
         )
         for n in SCALES
     }
-    overview, test, split = [], [], []
+    overview, test, split, decomposition = [], [], [], []
     for n, rows in groups.items():
         p = next(r for r in data["proofs"] if r["group"] == f"test_{n}")
         require(
@@ -592,6 +594,15 @@ def fragments(data, root):
             (r["cp_objective_int"] - r["optimum"]) / r["cp_objective_int"] for r in rows
         )
         require(math.isclose(reduction, -p["mean_relative_delta"]), "Inconsistent denominators")
+        # Average the fractions for individual instances, never ratios of group means.
+        residual = fmean(
+            (r["optimum"] - r["cp_best_bound_int"]) / r["cp_objective_int"] for r in rows
+        )
+        excess = fmean((r["cp_objective_int"] - r["optimum"]) / r["optimum"] for r in rows)
+        require(math.isclose(gap, reduction + residual), "Inconsistent CP gap decomposition")
+        decomposition.append(
+            [str(n)] + [cell(x, ".2f", 100) for x in (gap, reduction, residual, excess)]
+        )
         overview.append(
             [
                 str(n),
@@ -636,6 +647,7 @@ def fragments(data, root):
             ]
         )
     standard = []
+    counts = {"R1": [0, 0, 0], "R2": [0, 0, 0]}
     for r in data["paired"]:
         if r["split"] != "standard":
             continue
@@ -648,6 +660,7 @@ def fragments(data, root):
                 r["routes_limit_at"] == "route_buffer" and r["cp_stop_reason"] == "TIME_LIMIT",
                 "Check unproved benchmark stops",
             )
+        counts[r["instance_id"][:2]][("双证", "仅 IR", "未证").index(label)] += 1
         line = [r["instance_id"], cell(r["reference"])]
         for k in ("routes", "cp"):
             line.extend(
@@ -657,9 +670,13 @@ def fragments(data, root):
                     cell(r[k + "_solve_time_sec"], ".2f"),
                 ]
             )
-        line.extend([f"$[{r['lower']},{r['upper']}]$", cell(r["gap"], ".2f", 100), label])
+        line.extend(
+            [f"$[{cell(r['lower'])},{cell(r['upper'])}]$", cell(r["gap"], ".2f", 100), label]
+        )
         standard.append(line)
     return {
+        "decomposition": block(decomposition),
+        "series": block([[key, *map(str, nums)] for key, nums in counts.items()]),
         "clock": clock_table(data["paired"]),
         "overview": block(overview),
         "test": block(test, before={i: r"\addlinespace[2pt]" for i in range(2, len(test), 2)}),

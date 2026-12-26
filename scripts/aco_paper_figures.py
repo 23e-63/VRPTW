@@ -112,7 +112,7 @@ def route(V, output):
             3: (4, 1),
             8: (-9, 0),
             10: (-8, -9),
-            6: (-1, -11),
+            6: (5, -5),
             1: (4, -6),
         }
         ax.annotate(
@@ -121,6 +121,8 @@ def route(V, output):
             textcoords="offset points",
             xytext=off.get(j, (4, 3)),
             fontsize=8.3,
+            zorder=5,
+            bbox={"fc": "white", "ec": "none", "pad": 0.25} if j == 6 else None,
         )
     tw.set(
         yticks=range(10),

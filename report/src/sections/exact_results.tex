@@ -1,6 +1,5 @@
 \subsection{独立测试的首解与终止状态}
-IR 与独立端均在 80 例上找到可行解。表~\ref{tab:exact:r1g3:times} 对照首解和终止时的表现。
-记首个可行距离为 $z_1$，已证最优值为 $O$。首解超额按 $(z_1-O)/O$ 逐例计算，反映首解比最优值长多少。
+两端在 80 例上均找到可行解。表~\ref{tab:exact:r1g3:times} 的首解超额为 $(z_1-O)/O$，其中 $z_1$ 为首个可行距离，$O$ 为已证最优值。
 
 \begin{table}[!htbp]
 \centering
@@ -14,19 +13,17 @@ IR 与独立端均在 80 例上找到可行解。表~\ref{tab:exact:r1g3:times} 
 \bottomrule
 \end{tabular*}
 \reportnote{用时和首解超额取中位数，车数取最终方案的均值。限时表示因时限停止且未证优。
-首解超额为事后统计。终止用时含限时记录，不能估计完成证明还需多久。}
+终止用时含限时记录。}
 \end{table}
 
 25 客户组的 IR 用每车一客构造首解，中位用时仅 0.13 毫秒，首解超额中位数达 170.89\%。
 100 客户组的独立端较早得到首解，首解超额中位数也高于 IR。
 
 \subsection{最终距离的来源与配对差异}
-独立端 80 例首解均来自 Routing，55 例在该阶段已达到最终距离，另 25 例由 CP-SAT
-继续改进。表~\ref{tab:exact:r1g3:evidence} 比较 IR 与独立端的最终可行距离 $z_{\mathrm{IR}}$ 和 $z$。
+独立端 80 例首解均来自 Routing，其中 55 例已在该阶段达到最终距离，25 例由 CP-SAT 继续改进。表~\ref{tab:exact:r1g3:evidence} 以有向差和相对差比较 IR 与独立端的终值 $z_{\mathrm{IR}}$ 和 $z$，负值表示 IR 较短。
 \begin{equation}\label{eq:exact:metrics}
 \begin{aligned}
- &\Delta_{\rm abs}=z_{\mathrm{IR}}-z,\\
- &\Delta=\frac{\Delta_{\rm abs}}{z}.
+ &\Delta_D=z_{\mathrm{IR}}-z,\qquad \Delta=\frac{\Delta_D}{z}.
 \end{aligned}
 \end{equation}
 \begin{table}[!htbp]
@@ -35,7 +32,7 @@ IR 与独立端均在 80 例上找到可行解。表~\ref{tab:exact:r1g3:times} 
 \small
 \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}rrrrr>{$}r<{$}r>{$}r<{$}@{}}
 \toprule
-客户数 & Routing & CP-SAT & IR 较短 & 同距 & \multicolumn{1}{r}{$\Delta_{\rm abs}$ 均值} & $\Delta_{\rm abs}$ 标准差 & \multicolumn{1}{r@{}}{$\Delta$ 均值（\%）}\\
+客户数 & Routing & CP-SAT & IR 较短 & 同距 & \multicolumn{1}{r}{$\Delta_D$ 均值} & $\Delta_D$ 标准差 & \multicolumn{1}{r@{}}{$\Delta$ 均值（\%）}\\
 \midrule
 \input{\subfix{../tables/exact/r1g3_evidence}}\\
 \bottomrule
@@ -46,4 +43,40 @@ IR 与独立端均在 80 例上找到可行解。表~\ref{tab:exact:r1g3:times} 
 \input{\subfix{../tables/exact/r1g3_contrast}}
 
 IR 在 80 例上均已证优。独立端证优 40 例，另有两例同距但未自行证优。
-以 50 客户组第 3 例为例，两端均得到 754，独立端停止时下界为 682，仍不能自行排除更短方案。
+50 客户组第 3 例两端均得到 754，独立端下界仅为 682。
+
+\ifdefined\vrptwexactstudyonly\else
+\subsection{间隙分解与标准题验证}\label{sec:exact:scope}
+设独立端的下界为 $\ell$，则 $\ell\le O\le z$。表~\ref{tab:exact:decomp} 将间隙
+$G=(z-\ell)/z$ 分为两部分。把路线缩短到最优可消除 $R=(z-O)/z$，剩余
+$G-R=(O-\ell)/z$ 来自下界偏低。由于本批 $z_{\mathrm{IR}}=O$，故 $R=-\Delta$。
+末列改用 $O$ 作分母，衡量可行距离超过最优值的幅度。
+
+\begin{table}[!htbp]
+\centering\small
+\caption{独立端的间隙分解与距离超额（每组 20 例）}\label{tab:exact:decomp}
+\begin{tabular*}{.95\linewidth}{@{\extracolsep{\fill}}rrrrr@{}}
+\toprule
+客户数 & $G$（\%） & $R$（\%） & $G-R$（百分点） & 距离超额（\%）\\
+\midrule
+\input{\subfix{../tables/exact/r1g3_decomposition}}\\
+\bottomrule
+\end{tabular*}
+\reportnote{逐例求比率，再取组内算术平均。各列均按原始值乘 100 后保留两位小数。逐例上下界见《带时间窗车辆路径问题的精确求解与验证》第 4 节和附录 B。}
+\end{table}
+
+\begin{table}[!htbp]
+\centering\small
+\caption{Solomon 标准题的证优情况（每系列 7 题）}\label{tab:exact:series}
+\begin{tabular*}{.8\linewidth}{@{\extracolsep{\fill}}lrrr@{}}
+\toprule
+系列 & 两端均证优 & 仅 IR 证优 & 有界未证优\\
+\midrule
+\input{\subfix{../tables/exact/r1g3_series}}\\
+\bottomrule
+\end{tabular*}
+\reportnote{每题 100 名客户，保留原车队上限，每端限时 300 秒。逐题记录见专项稿第 5 节。}
+\end{table}
+
+另选的 14 道标准题不计入上述 80 例。如表~\ref{tab:exact:series} 所示，所选 7 道 R1 题和 R201 均在本文逐弧取整、只最小化距离的模型下证优，其中 R101 与 R201 获得双证。其余 6 道 R2 题中，IR 耗尽路线缓冲区，独立端达到时限，均只能给出上下界。
+\fi

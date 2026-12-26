@@ -16,14 +16,16 @@
 \end{center}
 \begin{abstract}
 \input{tables/exact/r1g3_brief}
+\par\medskip
+\noindent\textbf{关键词}\quad 带时间窗车辆路径问题、整数路线搜索、最优性证明、最优性间隙
 \end{abstract}
 
 \subsection*{实验目的与设计}
 带时间窗车辆路径问题（Vehicle Routing Problem with Time Windows，VRPTW）要求在指定时间窗内开始服务。本文比较两种求解流程的证优数，并考察停止时的最优性间隙有多少可通过缩短路线消除。
 
-本文以自建随机算例（版本 R1G3）为主，窗宽固定为 60，车辆容量为 100。逐弧取整的距离同时用作行驶时间。
+本文以自建随机算例（版本 R1G3）为主，窗宽为 60，容量为 100。距离与行驶时间均逐弧取整。
 IR 以整条路线为选择单位。独立端先用 OR-Tools Routing 构造并改进路线，再由约束求解器 CP-SAT 在弧模型上搜索并尝试证优。
-分层结果见表~\ref{tab:study:overview}，累计证优数见图~\ref{fig:exact:time}。
+50 个调参算例、80 个独立测试算例和 14 道标准题共 144 例。表~\ref{tab:study:overview} 和图~\ref{fig:exact:time} 仅统计独立测试。
 
 \begin{table}[H]
 \centering
@@ -74,10 +76,10 @@ IR 以整条路线为选择单位。独立端先用 OR-Tools Routing 构造并�
 \reportnote{方框为 $G$，实心圆为 $R$，竖线长度为 $G-R$。外圈标出三次计时异常。各组按原编号排列。}
 \end{figure}
 
-50 客户组平均间隙为 9.72\%，其中路线可缩短 2.04\%，下界与最优值的差额占 7.68\%。
+50 客户组平均间隙为 9.72\%，其中路线可缩短 2.04\%，其余 7.68 个百分点来自下界偏低。
 03、08 号在 Routing 阶段已分别达到最优距离 754、824，终止时下界为 682、783。
-100 客户组三项均值依次为 19.69\%、6.39\% 和 13.30\%。以该组 02 号为例，$z=1493$、$\ell=1121$、
-$O=1324$。上下界相差 372 个距离单位，其中路线可缩短 169，另有 203 来自下界低于最优值。
+100 客户组三项均值依次为 19.69\%、6.39\% 和 13.30 个百分点。以该组 02 号为例，$z=1\,493$、$\ell=1\,121$、
+$O=1\,324$。上下界相差 372 个距离单位，其中路线可缩短 169，另有 203 来自下界低于最优值。
 
 \subsection*{三次计时异常}
 表~\ref{tab:exact:clock} 列出协调世界时（UTC）跨度与单调时钟用时相差超过 1 秒的记录。该规则为事后检查，
@@ -96,37 +98,31 @@ $O=1324$。上下界相差 372 个距离单位，其中路线可缩短 169，另
 \end{table}
 \clearpage
 \section{Solomon 标准算例的逐例验证}\label{sec:study:standard}
-从 Solomon R1 和 R2 系列各取 7 道完整的 100 客户题\cite{solomon1987,sintef}。
-每系列按题号预选第一组四题、第二组首题及变窗宽组首尾两题，保留 25 辆车的上限。
-两系列的容量与时域终点 $(Q,b_0)$ 分别为 $(200,230)$ 和 $(1000,1000)$。
-14 题共享客户坐标与需求，不并入独立测试统计。
+Solomon R1、R2 系列各取 7 道完整的 100 客户题\cite{solomon1987,sintef}，预选各系列第一组四题、第二组首题及变窗宽组首尾两题。14 题共享坐标与需求，保留 25 辆车上限，两系列的 $(Q,b_0)$ 分别为 $(200,230)$、$(1\,000,1\,000)$。
 
-SINTEF 先最小化车数，再最小化总距离，距离和行驶时间均按双精度计算。公开路线按式~\eqref{eq:model:metric} 取整，
-通过复核后仅用作可行上界。R101 公开路线用车 19 辆，原距离 1650.80，复算值 1638。
-原始文件与路线来源见
-\href{https://github.com/23e-63/VRPTW/blob/d029432c0d14604c94608c8d58b3a079b7c599a7/data/sources.json}{\texttt{data/sources.json}}。
+SINTEF 先最小化车数，再最小化双精度总距离。R101 公开路线用车 19 辆，原距离 1\,650.80，逐弧取整后为 1\,638，复核可行，仅作上界。IR 的整数最优解也用 19 辆车，距离为 1\,601。按双精度重放，客户 14、9、84、35 四处超窗。例如 $0\to92\to14$ 中，客户 92 于时刻 18 开窗，服务时长为 10。取整后车辆于 $18+10+14=42$ 抵达客户 14，恰可开始服务。双精度下最早约在 42.277 抵达，已错过时间窗。该解不能视为刷新公开纪录。
 
-表~\ref{tab:study:standard} 的联合下界 $L$ 取结构下界与两端有效下界的最大值，
-联合上界 $U$ 取两端可行距离及公开复算值的最小值。相对宽度为
+表~\ref{tab:study:standard} 中，$L$ 取结构下界与两端下界的最大值，$U$ 取两端可行距离和\href{https://github.com/23e-63/VRPTW/blob/d029432c0d14604c94608c8d58b3a079b7c599a7/data/sources.json}{公开路线}复算值的最小值。联合区间的相对宽度为
 \begin{equation}\label{eq:exact:width}
  W=\frac{U-L}{U}.
 \end{equation}
 
 \begin{table}[H]
 \centering
-\caption{完整标准题的求解记录与联合区间（每题每端限时 300 秒）}\label{tab:study:standard}
+\caption{完整标准题的求解记录与联合区间（每端限时 300 s）}\label{tab:study:standard}
 \small
 \setlength{\tabcolsep}{2.4pt}
+\renewcommand{\arraystretch}{1.0}
 \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrrrcrl@{}}
 \toprule
  & & \multicolumn{3}{c}{IR} & \multicolumn{3}{c}{独立端} & \multicolumn{3}{c}{联合结果} \\
 \cmidrule(lr){3-5}\cmidrule(lr){6-8}\cmidrule(l){9-11}
-题号 & 复算值 & 下界 & 距离 & 用时 & 下界 & 距离 & 用时 & $[L,U]$ & $W$（\%） & 证明 \\
+题号 & 复算值 & 下界 & 距离 & 用时（s） & 下界 & 距离 & 用时（s） & $[L,U]$ & $W$（\%） & 证明 \\
 \midrule
 \input{tables/exact/r1g3_standard}\\
 \bottomrule
 \end{tabular*}
-\reportnote{复算值为公开路线的整数距离。用时以秒计，含限时和资源耗尽的运行。$W$ 按式~\eqref{eq:exact:width} 换算为百分数。}
+\reportnote{复算值为公开路线的整数距离。用时含限时和资源耗尽的运行。$W$ 按式~\eqref{eq:exact:width} 换算为百分数。}
 \end{table}
 \input{tables/exact/r1g3_auxiliary}
 
@@ -165,33 +161,27 @@ IR 车号 & 独立端车号 & 访问顺序 & 载重 & 回仓时刻 & 距离（$\
 \section{讨论与结论}\label{sec:study:conclusion}
 
 \subsection{配对结果的不确定性}
-以算例为单位分组重抽\cite{efron1979}。每组有放回抽取 20 例，共重抽 10\,000 次（种子 80401）。
+以算例为单位分组重抽\cite{efron1979}。每个规模组有放回抽取 20 例，共重抽 10\,000 次（种子 80401）。
 平均配对得分与平均相对差的 95\% 分位区间分别为 $[0.719,0.750]$ 和 $[-2.38\%,-1.84\%]$。
-三组的组内得分恒定，区间只反映样本波动。若 80 个得分独立，Hoeffding 不等式\cite{hoeffding1963}
-给出保守的 95\% 区间 $[0.586,0.889]$。同机运行可能受共同干扰。
+10、25 客户组每例同距，得分均为 0.5。100 客户组每例 IR 较短，得分均为 1。因而只有 50 客户组的重抽会改变总体得分。
+该区间反映在各规模组内重抽算例引起的波动，未计入同一算例多次运行时的用时差异。
+
+若 80 个得分独立，Hoeffding 不等式\cite{hoeffding1963}
+给出保守的 95\% 区间 $[0.586,0.889]$。同机运行可能受共同干扰，独立性假设需谨慎看待。
 
 \subsection{计时异常的敏感性分析}
 假设表~\ref{tab:exact:clock} 中独立端的三例均命中最优值，保留其余 77 对结果，
 IR 平均得分由 0.7375 降至 0.71875，平均相对差由 $-2.11\%$ 变为 $-1.95\%$。
-这项假设无法还原无干扰时的用时、下界或证优数。
+这里将三例的得分从 1 改为 0.5，相对差置零，分母仍是 80 例。这项假设无法还原无干扰时的用时、下界或证优数。
 
 \subsection{主要结论与适用范围}
 在窗宽 60、容量 100 的 80 个独立测试算例上，IR 全部证优，独立端证优 40 例，另有 2 例同距。
-100 客户组的平均间隙为 19.69\%，路线平均可缩短 6.39\%，其余 13.30 个百分点来自下界偏低。
+100 客户组的平均间隙为 19.69\%，路线平均可缩短 6.39\%，其余 13.30 个百分点来自下界偏低。若问独立端距离比最优值长多少，分母应改为 $O$。按附录~\ref{sec:study:records} 逐例计算 $(z-O)/O$，50 和 100 客户组均值分别为 2.10\% 和 6.88\%。
+
+同距不一定对应相同的用车数。第~\ref{sec:study:example} 节中的两组最优路线用车数相差一辆。若要回答最少需要多少辆车，须重新设定目标并给出相应的证明。
 
 同为 100 客户，所选 Solomon R2 算例仍有 6 道未证优。每例每端只运行一次，客户密度和时限随规模变化，
-无法单独识别规模效应，也不能外推到其他窗宽或强聚类场景。
-
-\begingroup
-\small
-\setlength{\bibsep}{1pt}
-% 网址只在路径分隔处换行，保留完整的标识符。
-\def\UrlBreaks{\do\/\do\.}
-\def\UrlBigBreaks{\do\/}
-\raggedright
-\bibliographystyle{gbt7714-numerical}
-\bibliography{references}
-\endgroup
+无法单独识别规模效应，也不能外推到其他窗宽或强聚类场景。可在固定客户数与时限的条件下分别改变时间窗和空间分布，记录终止时的可行值与下界，比较两者对间隙的贡献。
 
 \clearpage
 \appendix
@@ -243,8 +233,10 @@ HiGHS 1.13.1 与 OR-Tools 9.15.6755。调参、测试、标准组种子依次为
 
 \href{https://github.com/23e-63/VRPTW/tree/d029432c0d14604c94608c8d58b3a079b7c599a7}{项目版本 \texttt{d029432}} 包含原始记录。
 数据冻结、算法锁定、测试解封和结果发布依次对应 \texttt{fe286fb}、\texttt{c278e5c}、\texttt{a3a66d8} 和 \texttt{ab71afc}。
-逐例结果见 \texttt{results/published/exact/paired.csv}。在仓库根目录执行
-\mbox{\texttt{make verify-data study-audit study-review}} 可按公开种子重建输入并核对路线、下界和汇总表。
+在该版本的干净副本中设置 \texttt{PYTHONPATH=src}，执行
+\mbox{\texttt{make verify-data study-audit study-review}} 核验输入、路线、下界与统计。
+合编版的文件集与实验锁不同。复核通过后，另取一份原版本副本，仅换入合编版制图脚本重建图表。
+源码压缩包只用于排版，完整命令及依赖见随包《复核说明》。
 
 \clearpage
 \section{独立端未证优的测试记录}\label{sec:study:records}
@@ -258,7 +250,7 @@ HiGHS 1.13.1 与 OR-Tools 9.15.6755。调参、测试、标准组种子依次为
 \small
 \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}rrrrrrrrr@{}}
 \toprule
- & \multicolumn{4}{c}{50 客户（限时 120 秒）} & \multicolumn{4}{c}{100 客户（限时 300 秒）} \\
+ & \multicolumn{4}{c}{50 客户（限时 120 s）} & \multicolumn{4}{c}{100 客户（限时 300 s）} \\
 \cmidrule(lr){2-5}\cmidrule(l){6-9}
 编号 & $\ell$ & $z$ & $O$ & 用时（s） & $\ell$ & $z$ & $O$ & 用时（s）\\
 \midrule
@@ -277,4 +269,19 @@ Routing 的初始时间配额为 $\min\{0.05b,\max(0.02,0.0005n^2)\}$ 秒。
 三次异常运行的 CP-SAT 原生状态均为 \texttt{FEASIBLE}，实验程序记为 \texttt{TIME\_LIMIT}。
 以 100 客户组 09 号为例，单调时钟用时为 34.87 秒，UTC 跨度为 840.22 秒，CP-SAT 自报墙钟时间为 835.105 秒。
 UTC 跨度还包含调用开销，也可能受系统暂停影响。停止原因不能用来推断该例恰好搜索了 300 秒。
+\clearpage
+\ctexset{section/name={,},section/beforeskip=8pt}
+\phantomsection
+\addcontentsline{toc}{section}{参考文献}
+\begingroup
+\small
+\setlength{\bibsep}{5pt}
+% 网址只在路径分隔处换行，保留完整的标识符。
+\def\UrlBreaks{\do\/\do\.}
+\def\UrlBigBreaks{\do\/}
+\raggedright
+\bibliographystyle{gbt7714-numerical}
+\bibliography{references}
+\endgroup
+
 \end{document}

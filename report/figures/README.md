@@ -16,7 +16,9 @@
 |---|---|---|
 | `r1g3_cross_algorithm.tex`、`r1g3_cross_protocol.tex` | 精确 `R1G3-exact-v1-test`（[归档](../../results/published/exact/test/)）；启发式 `r1g3_heuristic_test`（[归档](../../results/published/heuristic/r1g3_independent_test/)）；LNS `lns-r1g3-test-1w-shared-init-20261217-131954`（[归档](../../results/published/lns/test-shared-init/)）；ACO 验证 80 批（[归档](../../results/published/aco/)，汇总见 [summary](../../results/published/aco/summary/)）。 | `src/vrptw/analysis/cross_algorithm.py`（`python -m vrptw.analysis.cross_algorithm`） |
 
-两张表从上述四份已发布归档逐例重算：先校验算例集合、每组 20 例、种子、单次时限与逐条路线校验标记，再核对精确独立端的 OPTIMAL 标记与上下界闭合、启发式、LNS 与 ACO 的已发布汇总 CSV（要求覆盖全部规模与 ACO 两种配置）、归档记录的硬件与 Python 版本一致性，以及 960 次运行（主方法 640 次）、证优计数、逐例胜平负与命中数等正文口径，最后写出 `report/src/tables/common/` 下的表格片段。四份归档的单次时限均为 30/60/120/300 秒；ACO 验证每组 120 次运行（IB 与 MMAS 各使用种子 42、43、44），每组名义累计预算为 1、2、4、10 小时，不是单次时限。归档记录显示四份测试分属四台不同机器，ACO 使用 Python 3.12.10，精确、启发式与 LNS 使用 3.13.18（协议目标为 3.13.18），这些信息已写入协议表注。`--check` 会比较生成文本与磁盘片段，并把汇总缺行、独立端证优标记/下界不一致、路线校验失败或表格改动判为错误。
+在完整合编仓库根目录执行 `PYTHONPATH=src python -m vrptw.analysis.cross_algorithm --check`，按算例、规模、种子、时限和配置核对四份发布记录及环境信息，并比对两份表格的生成文本。独立测试合计 960 次，四种主要配置合计 640 次。ACO 两配置各用种子 42、43、44，每组共 120 次。单次时限为 30、60、120、300 秒，每组累计预算上限为 1、2、4、10 小时。
+
+对启发式、LNS 和 ACO，脚本读取逐次记录的可行性与目标值复核字段，并核对已发布的统计 CSV。对精确两端，脚本核对证优状态、终止原因和证优记录的上下界等信息。它不会为精确记录调用同一个路线标记检查，也不逐车重放路线或重新证明下界。精确端的路线、轨迹和证明须在锁定版本按[复核说明](../复核说明.md)另核。
 
 [分规模距离超额图](common/r1g3_cross_excess.pdf) 只在总稿中使用，沿用上表四份 R1G3 冻结归档（输入基线 cfe1590）。[独立制图脚本](../../scripts/cross_algorithm_figure.py) 运行汇总表校验，再以整数距离按算例、配置计算 320 个有理数均值，核对表内 16 个非精确配置分组超额。每组圆点按算例编号排列，黑色菱形为 20 个算例的等权平均，不取种子最短值。在安装分析依赖并具备中文字体的仓库根目录执行以下命令。
 
@@ -37,7 +39,7 @@ PYTHONPATH=src python scripts/cross_algorithm_figure.py
 
 数据冻结为 `fe286fb`，算法与排程锁为 `c278e5c`，调参区使用同一算法提交。独立测试与原题读取 `a3a66d8` 解封后的同一清单。生成器为 [study_figures.py](../../src/vrptw/analysis/study_figures.py)。精确求解的代码锁包含本轮合编前的求解器和实验目录。请按[复核说明](../复核说明.md)在冻结版本的临时副本中执行复核与制图，保留原有指纹校验。用 `make report-study` 编译专项报告。
 
-脚本同步生成 `report/src/tables/exact/r1g3_{overview,inputs,test,evidence,clock,standard,routes,details}.tex`。输入统计取自 [quality.csv](../../data/quality.csv)，按十进制四舍五入保留两位小数。首解超额按轨迹的首个可行距离相对最优值逐例计算，首解表取中位数。两端距离比较表的阶段按最先达到最终距离的来源计数，同值不改归属。计时异常表列出 UTC 跨度与单调时钟用时相差超过 1 秒的组次、编号和上下界。标准题按两端分别给出下界、可行距离与终止用时。逐例附表按原编号并列 50 和 100 客户组的 40 份限时结果。路线表按两端原始车号列出含出发、回仓的完整序列，以及回放核验的载重、回仓时刻和距离。说明段落对应本期结果，复用脚本制作其他版本时应另行撰写。
+脚本同步生成 `report/src/tables/exact/r1g3_{overview,inputs,test,evidence,clock,standard,routes,details,decomposition,series}.tex`。总稿新增的分解表按每例下界、可行距离及已证最优值计算四列均值，标准题表按系列统计双证、仅 IR 证优和未证优题数。输入统计取自 [quality.csv](../../data/quality.csv)，按十进制四舍五入保留两位小数。首解超额按轨迹的首个可行距离相对最优值逐例计算，首解表取中位数。两端距离比较表的阶段按最先达到最终距离的来源计数，同值不改归属。计时异常表列出 UTC 跨度与单调时钟用时相差超过 1 秒的组次、编号和上下界。标准题按两端分别给出下界、可行距离与终止用时。逐例附表按原编号并列 50 和 100 客户组的 40 份限时结果。路线表按两端原始车号列出含出发、回仓的完整序列，以及回放核验的载重、回仓时刻和距离。说明段落对应本期结果，复用脚本制作其他版本时应另行撰写。
 
 图表只使用已审查的运行。墙钟计时不能通过重跑得到逐字节相同的结果。不同版本的 Matplotlib 或字体子集工具也可能改变 PDF 字节，以表中数值和原始路径作复核依据。
 

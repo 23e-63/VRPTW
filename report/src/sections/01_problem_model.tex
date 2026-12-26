@@ -24,13 +24,13 @@
 \ifdefined\vrptwexactstudyonly\else
 \paragraph{与公开基准的口径差异}
 SINTEF 的 Solomon 100 客户基准先最小化车辆数，再最小化总距离，行驶时间和距离均按双精度计算\cite{sintef}。
-逐弧取整还可能改变路线的可行性。以 R101 的路线片段 $0\to92\to14$ 为例，两段距离约为
+逐弧取整还可能改变路线的可行性。以整数路线搜索在 R101 上所得的路线片段 $0\to92\to14$ 为例，两段距离约为
 $18.385$ 和 $13.892$。客户 92 的时间窗为 $[18,28]$，服务时长为 10。
 逐弧取整后，车辆在时刻 18 开始服务，抵达客户 14 时恰为 $18+10+14=42$，可在关窗时开始服务。
 按双精度计算则约在时刻 42.277 抵达，已错过时间窗。
 
-R101 的公开路线用车 19 辆，原距离为 1650.80，按本文口径复算为 1638。
-本文整数模型的已证最优距离为 1601。整数路线搜索所得方案也用车 19 辆，按双精度重放却有 4 处超窗。
+R101 的公开路线用车 19 辆，原距离为 1\,650.80，按本文口径复算为 1\,638。
+本文整数模型的已证最优距离为 1\,601。该方案也用车 19 辆，按双精度重放却有 4 处超窗。
 因此，复核通过的公开路线只提供整数模型的可行上界，不能据此宣称改进了公开纪录。
 \fi
 
@@ -50,7 +50,7 @@ R101 的公开路线用车 19 辆，原距离为 1650.80，按本文口径复算
 因此，给定次序可行当且仅当式~\eqref{eq:model:feasible} 成立。
 
 \subsection{集合划分模型}
-令 $\mathcal R$ 为全部可行的非空简单路线，$z_r$ 表示是否选用路线 $r$。由总需求、车数上限和每车至少服务一人可得
+令 $\mathcal R$ 为全部可行非空简单路线的集合，$\xi_r$ 表示是否选用路线 $r$。由总需求、车数上限和每车至少服务一人可得
 \begin{equation}\label{eq:model:limits}
 \begin{aligned}
  &K_{\min}=\left\lceil\frac{\sum_{i\in V}q_i}{Q}\right\rceil,\\
@@ -60,10 +60,10 @@ R101 的公开路线用车 19 辆，原距离为 1650.80，按本文口径复算
 式~\eqref{eq:model:limits} 只给出必要的车数范围。还须确保每位客户恰好由一条路线服务。
 \begin{equation}\label{eq:model:obj}
 \begin{alignedat}{3}
- &\!\min_{z} &\quad& \!\sum\nolimits_{r\in\mathcal R} c_r z_r \\
- &\text{约束} && \!\sum\nolimits_{r:\,i\in V(r)} z_r=1, &\qquad& i\in V,\\
- &&& K_{\min}\le \sum\nolimits_{r\in\mathcal R}z_r\le K_{\max},\\
- &&& z_r\in\{0,1\}, && r\in\mathcal R.
+ &\!\min_{\xi} &\quad& \!\sum\nolimits_{r\in\mathcal R} c_r \xi_r \\
+ &\text{约束} && \!\sum\nolimits_{r:\,i\in V(r)} \xi_r=1, &\qquad& i\in V,\\
+ &&& K_{\min}\le \sum\nolimits_{r\in\mathcal R}\xi_r\le K_{\max},\\
+ &&& \xi_r\in\{0,1\}, && r\in\mathcal R.
 \end{alignedat}
 \end{equation}
 
@@ -79,19 +79,20 @@ R101 的公开路线用车 19 辆，原距离为 1650.80，按本文口径复算
 \midrule
 距离超额 $E$（\%） & $100(D-O)/O$ & 以最优值为基准，越小越好 \\
 初解降幅（\%） & $100(D_0-D)/D_0$ & 正值表示比初解短 \\
-配对改善率 $I$（\%） & $100(D^{\rm ref}-D)/D^{\rm ref}$ & 正值表示比指定对照短 \\
-最优性间隙 $G$ & $(z-\ell)/z$ & 以独立端自身可行距离为分母 \\
-两端相对差 $\Delta$ & $(z_{\rm IR}-z)/z$ & 负值表示 IR 的可行距离较短 \\
+配对改善率 $I$（\%） & $100(D^{\mathrm{ref}}-D)/D^{\mathrm{ref}}$ & 正值表示比指定对照短 \\
+最优性间隙 $G$ & $(z-\ell)/z$ & 以独立端可行距离为分母 \\
+可缩短比例 $R$ & $(z-O)/z$ & 路线缩短到最优可消除的部分 \\
+两端相对差 $\Delta$ & $(z_{\mathrm{IR}}-z)/z$ & 负值表示 IR 的可行距离较短 \\
 \bottomrule
 \end{tabular*}
 \end{center}
-各比值均在分母为正时计算。$D^{\rm ref}$ 指相同算例和种子下对照配置的距离，$z_{\rm IR}$ 为 IR 的可行距离。
+前三项列出百分数的数值，其余为比率。各分母均为正。$D^{\mathrm{ref}}$ 指相同算例和种子下对照配置的距离，$z_{\mathrm{IR}}$ 为 IR 的可行距离。
 \fi
 \studybreak
 \subsection{随机算例与固定窗宽}
 随机数据集 R1G3 参考 Solomon R1 系列的短时域设置\cite{solomon1987}。
 仓库位于 $(35,35)$，时域为 $[0,230]$，最多用 25 辆车，每车容量 100，服务每位客户需 10 个时间单位。
-将 $[2,67]\times[3,77]$ 的整数点分为 $10\times10$ 格。若某轴有 $m$ 个整数点，第 $j$ 条分界在第 $\lfloor jm/10\rfloor$ 个点之后。
+将 $[2,67]\times[3,77]$ 的整数点分为 $10\times10$ 格。若某轴有 $N$ 个整数点，第 $j$ 条分界在第 $\lfloor jN/10\rfloor$ 个点之后。
 等概率无放回抽取 $n$ 格，按抽取顺序为客户编号，每格等概率选一个非仓库点。100 客户组每格恰有一客。
 需求独立于坐标，从 R101 的 100 个客户需求值中有放回抽取。
 
