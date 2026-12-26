@@ -14,9 +14,7 @@ def _instance_id(scale: int, index: int) -> str:
     return f"R1G3TEST{scale:03d}{index:03d}A01"
 
 
-def _make_runs() -> tuple[
-    dict[str, dict[str, list[ca.Run]]], dict[str, int], dict[str, int]
-]:
+def _make_runs() -> tuple[dict[str, dict[str, list[ca.Run]]], dict[str, int], dict[str, int]]:
     optima: dict[str, int] = {}
     scale_of: dict[str, int] = {}
     runs: dict[str, dict[str, list[ca.Run]]] = {key: {} for key, _ in ca.METHODS}
@@ -56,8 +54,9 @@ def _make_runs() -> tuple[
                 elif key == "exact_ir":
                     status, stop = "OPTIMAL", "PROVEN_OPTIMAL"
                 else:
-                    status, stop = "FEASIBLE", (
-                        "LOCAL_OPTIMUM" if key == "heuristic" else "TIME_LIMIT"
+                    status, stop = (
+                        "FEASIBLE",
+                        ("LOCAL_OPTIMUM" if key == "heuristic" else "TIME_LIMIT"),
                     )
                 runs[key][inst] = [
                     ca.Run(
@@ -162,8 +161,10 @@ def test_compute_metrics_uses_instance_and_seed_means() -> None:
                         for seed in (42, 43, 44)
                     ]
             else:
-                objective = 100 if key in {"exact_ir", "exact_independent"} else (
-                    110 if key == "heuristic" else (108 if key == "aco_mmas" else 112)
+                objective = (
+                    100
+                    if key in {"exact_ir", "exact_independent"}
+                    else (110 if key == "heuristic" else (108 if key == "aco_mmas" else 112))
                 )
                 runs[key][inst] = [
                     ca.Run(
@@ -216,6 +217,7 @@ def test_render_tables_provenance_and_environment() -> None:
     metrics_table, protocol_table = ca.render_tables(metrics, runs, _env())
     assert r"\label{tab:common:cross}" in metrics_table
     assert "算例内按种子平均" in metrics_table
+    assert "上限（s）" in protocol_table
     assert "归档路径" not in protocol_table
     assert "六行合计 960 次运行" in protocol_table
     assert "合计 640 次" in protocol_table
