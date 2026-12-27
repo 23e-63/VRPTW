@@ -1,12 +1,13 @@
 # 报告入稿图表来源登记（`report/figures/`）
 
-本目录保留课程总稿、精确求解专项稿与补充材料使用的图表。课程总稿的三张图可按下表追溯。
+本目录保留课程总稿、精确求解专项稿与补充材料使用的图表。课程总稿的四张图可按下表追溯。
 
 | 图号 | 图件 | 数据与复核入口 |
 |---|---|---|
-| 图 1 | [距离超额分布](common/r1g3_primary.pdf) | [逐例核对表 7、表 8 及分布图](../verification/compare.py)，每种近似方法各 80 个算例均值，横轴为 0% 至 45%，各行同时列出均值和中位数 |
-| 图 2 | [第 13 例两套路线](common/r1g3_routes_13.pdf) | [按归档重画](../verification/routes.py)，按端点识别共同路段，按行驶顺序复核时间窗，另见[服务时刻复算](../verification/delivery_case.py) |
-| 图 3 | [蚁群平均历史最短距离](aco/ablation.pdf) | [固定 200 轮的归档](../../results/published/ablations/aco/)，[绘制四组曲线和 100 客户组的 MMAS 减 IB 差值](../verification/convergence.py)，[逐轮核对 100 客户组](../verification/experiment_checks.py) |
+| 图 1 | [整数路线搜索与独立核验](common/ir_flow.pdf) | [TikZ 源码](common/ir_flow.tex) · [整数路线搜索实现](../../src/vrptw/solvers/exact/integer_routes.py) |
+| 图 2 | [距离超额分布](common/r1g3_primary.pdf) | [逐例核对表 7、表 8 及分布图](../verification/compare.py)，每种近似方法各 80 个算例均值，横轴为 0% 至 45%，各行同时列出均值和中位数 |
+| 图 3 | [第 13 例两套路线](common/r1g3_routes_13.pdf) | [按归档重画](../verification/routes.py)，按端点识别共同路段，按行驶顺序复核时间窗，另见[服务时刻复算](../verification/delivery_case.py) |
+| 图 4 | [蚁群平均历史最短距离](aco/ablation.pdf) | [固定 200 轮的归档](../../results/published/ablations/aco/)，[绘制四组曲线和 100 客户组的 MMAS 减 IB 差值](../verification/convergence.py)，[逐轮核对 100 客户组](../verification/experiment_checks.py) |
 
 各模块的图件目录分工如下。
 
@@ -111,6 +112,6 @@ python -m vrptw.analysis.lns_report \
 python -m scripts.verify_aco_results --reproduce
 ```
 
-重绘课程总稿的图 3 时，另运行 `PYTHONPATH=src python report/verification/convergence.py report/figures/aco/ablation.pdf`。该图保留四种规模的均值曲线，并在子图（e）逐轮比较 100 客户组的两种配置。
+重绘课程总稿的图 4 时，另运行 `PYTHONPATH=src python report/verification/convergence.py report/figures/aco/ablation.pdf`。该图保留四种规模的均值曲线，并在子图（e）逐轮比较 100 客户组的两种配置。
 
 流程图在 `report/figures/aco/` 目录用 `xelatex -halt-on-error flow.tex` 单独编译。

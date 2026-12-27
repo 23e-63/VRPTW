@@ -6,9 +6,9 @@
 
 ## 课程论文与源码
 
-[四类算法比较总稿（22 页）](report/course/VRPTW.pdf) · [精确求解专项稿（13 页）](report/course/VRPTW-exact.pdf) · [独立编译用 LaTeX 源码](report/course/VRPTW-LaTeX.zip) · [完整论文交付包](report/course/VRPTW-course.zip)
+[四类算法比较总稿（22 页）](report/course/带时间窗车辆路径问题（VRPTW）多算法对比研究.pdf) · [精确求解专项稿（13 页）](report/course/VRPTW-exact.pdf) · [独立编译用 LaTeX 源码](report/course/带时间窗车辆路径问题（VRPTW）多算法对比研究_LaTeX源码.zip) · [完整论文交付包](report/course/带时间窗车辆路径问题（VRPTW）多算法对比研究_完整交付.zip)
 
-总稿由封面、摘要、目录、八章正文和参考文献组成。正文第 3 页用 10 客户算例演算配送方案，第 3 章给出四种算法的伪代码，第 4 章推导复杂性，第 5 章说明数据来源与生成方法。正文第 13 页的表 7 和图 1 汇总 80 个独立测试算例的结果。第 15 页对照同一算例的两套路线，第 17 页比较蚁群算法的搜索过程，第 18 页给出结论与成员分工。
+总稿由封面、摘要、目录、八章正文和参考文献组成。正文第 3 页用 10 客户算例演算配送方案，第 3 章给出整数路线搜索流程图和四种算法的伪代码，第 4 章推导复杂性，第 5 章说明数据来源与生成方法。正文第 13 页的表 7 和图 2 汇总 80 个独立测试算例的结果。第 15 页对照同一算例的两套路线，第 17 页比较蚁群算法的搜索过程，第 18 页给出结论与成员分工。
 
 - 在仓库根目录运行 `make report` 和 `make report-study` 可分别编译两份论文。单独下载 LaTeX 源码包后，也可在解压目录运行 `make all`，无需运行求解器。
 - [论文源文件](report/src/) · [四类求解器](src/vrptw/solvers/) · [实验归档](results/published/) · [表格及路线核验脚本](report/verification/)
