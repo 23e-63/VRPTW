@@ -4,9 +4,9 @@
 
 | 图号 | 图件 | 数据与复核入口 |
 |---|---|---|
-| 图 1 | [距离超额分布](common/r1g3_primary.pdf) | [逐例核对表 7、表 8 及点图](../verification/compare.py)，每种近似方法各 80 个算例均值 |
-| 图 2 | [第 13 例两套路线](common/r1g3_routes_13.pdf) | [按归档重画](../verification/routes.py)，另见[服务时刻复算](../verification/delivery_case.py) |
-| 图 3 | [蚁群平均历史最短距离](aco/ablation.pdf) | [固定 200 轮的归档](../../results/published/ablations/aco/)，[逐轮核对 100 客户组](../verification/experiment_checks.py) |
+| 图 1 | [距离超额分布](common/r1g3_primary.pdf) | [逐例核对表 7、表 8 及分布图](../verification/compare.py)，每种近似方法各 80 个算例均值，横轴为 0% 至 45%，各行同时列出均值和中位数 |
+| 图 2 | [第 13 例两套路线](common/r1g3_routes_13.pdf) | [按归档重画](../verification/routes.py)，按端点识别共同路段，按行驶顺序复核时间窗，另见[服务时刻复算](../verification/delivery_case.py) |
+| 图 3 | [蚁群平均历史最短距离](aco/ablation.pdf) | [固定 200 轮的归档](../../results/published/ablations/aco/)，[绘制四组曲线和 100 客户组的 MMAS 减 IB 差值](../verification/convergence.py)，[逐轮核对 100 客户组](../verification/experiment_checks.py) |
 
 各模块的图件目录分工如下。
 
@@ -90,7 +90,7 @@ python -m vrptw.analysis.lns_report \
 
 ## 蚁群算法章节（R1G3）
 
-章节插图使用黑白矢量 PDF。图名按内容固定，图号由整篇报告自动编排。表格在章节源文件中直接排版。调参求解提交为 `fb37af9` 和 `60a4d68`，归档脚本为 `1c580b2`，冻结选择为 `ef28588`。独立验证与消融的求解提交为 `0b8ba25`。两次实验的环境和工作区状态以各批次元数据为准。
+课程总稿的搜索过程图使用彩色矢量 PDF，并以不同线型区分三种配置。图名按内容固定，图号由整篇报告自动编排。表格在章节源文件中直接排版。调参求解提交为 `fb37af9` 和 `60a4d68`，归档脚本为 `1c580b2`，冻结选择为 `ef28588`。独立验证与消融的求解提交为 `0b8ba25`。两次实验的环境和工作区状态以各批次元数据为准。
 
 | 图件 | 数据来源与定位 |
 |---|---|
@@ -110,5 +110,7 @@ python -m vrptw.analysis.lns_report \
 ```bash
 python -m scripts.verify_aco_results --reproduce
 ```
+
+重绘课程总稿的图 3 时，另运行 `PYTHONPATH=src python report/verification/convergence.py report/figures/aco/ablation.pdf`。该图保留四种规模的均值曲线，并在子图（e）逐轮比较 100 客户组的两种配置。
 
 流程图在 `report/figures/aco/` 目录用 `xelatex -halt-on-error flow.tex` 单独编译。

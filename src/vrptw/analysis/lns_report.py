@@ -227,7 +227,7 @@ def export_test_tables(test: Path, ablation: Path, tables: Path) -> None:
     tables.mkdir(parents=True, exist_ok=True)
     (tables / "r1g3_independent_test.tex").write_text(
         _table(
-            "独立测试的解质量与首次达到最终距离的用时",
+            "LNS 独立测试的解质量与首次达到最终距离的用时",
             "tab:lns:independent-test",
             "rrrrrrr",
             r"客户数 & 可行次数 & 平均初解 & 平均终解 & 平均降幅（\%） & 平均车数 & 首达用时（s）",

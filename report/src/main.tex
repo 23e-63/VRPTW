@@ -6,8 +6,19 @@
 
 \documentclass[a4paper,11pt,UTF8,fontset=fandol]{ctexart}
 \usepackage{subfiles}
-\usepackage{xcolor}
+\usepackage[table]{xcolor}
 \input{\subfix{preamble}}
+% 表号与表线同色，三种近似方法在表 7、表 8 和图 1 中一一对应。
+\definecolor{Ink}{HTML}{26323B}
+\definecolor{LSkey}{HTML}{145989}
+\definecolor{ACOkey}{HTML}{BA5500}
+\definecolor{LNSkey}{HTML}{004138}
+\captionsetup[table]{labelfont={bf,color=Ink}}
+\captionsetup[figure]{labelfont={bf,color=Ink}}
+\AtBeginDocument{\arrayrulecolor{Ink}}
+\setlength{\heavyrulewidth}{0.8pt}
+\setlength{\lightrulewidth}{0.42pt}
+\setlength{\cmidrulewidth}{0.35pt}
 
 \title{\textbf{带时间窗车辆路径问题（VRPTW）多算法对比研究}}
 \author{涂楚航 \quad 李灵智 \quad 李天旭 \quad 王恩兆}
