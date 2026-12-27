@@ -1,4 +1,4 @@
-"""Rebuild the primary comparison figure and check the printed data in tables 8 and 9."""
+"""Rebuild the primary comparison figure and check the distance and hit-count tables."""
 
 import csv
 from collections import defaultdict

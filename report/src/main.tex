@@ -52,28 +52,29 @@
 \endgroup
 \clearpage
 
-% 公共部分：摘要与引言、问题描述与建模
+% 公共部分：摘要、问题背景与配送案例
 \subfile{sections/00_abstract_intro}
-\restoregeometry
+\clearpage
 \subfile{sections/01_problem_model}
 
-% 四大算法独立模块
+\section{算法设计}\label{sec:design}
 \subfile{sections/02_exact}
 \subfile{sections/03_heuristic}
 \subfile{sections/04_aco}
 \subfile{sections/05_lns}
 
-% 公共部分：算法复杂性分析、性能对比实验、结论与分工
+% 公共部分：复杂性分析、数据集介绍、性能对比实验、结论与分工
 \subfile{sections/06_benchmark}
 \subfile{sections/07_conclusion}
 
+\clearpage
 \begingroup
 % 网址只在路径分隔处换行，避免在单词中间断行。
 \def\UrlBreaks{\do\/\do\.}
 \def\UrlBigBreaks{\do\/}
 \raggedright
-\renewcommand{\bibfont}{\small}
-\setlength{\bibsep}{3pt plus 1pt minus 1pt}
+\renewcommand{\bibfont}{\linespread{1.12}\small}
+\setlength{\bibsep}{2pt plus 1pt minus 1pt}
 \interlinepenalty=10000
 \phantomsection
 \addcontentsline{toc}{section}{参考文献}

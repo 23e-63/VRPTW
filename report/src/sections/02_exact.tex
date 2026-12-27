@@ -3,9 +3,14 @@
 \documentclass[../main.tex]{subfiles}
 \begin{document}
 \subfilepreviewheader{精确求解与最优性验证}{涂楚航}
-\section{精确求解与最优性验证}\label{sec:exact}
+\ifdefined\vrptwexactstudyonly
+\section{精确求解与最优性验证}%
+\else
+\ifSubfilesClassLoaded{\section{算法设计}}{}
+\subsection{整数路线搜索}%
+\fi\label{sec:exact}
 
-\subsection{整数路线搜索的定价与下界}
+\ifdefined\vrptwexactstudyonly\subsection{整数路线搜索的定价与下界}\else\subsubsection*{定价与下界}\fi
 整数路线搜索（Integer Route Search，IR）用可行解的整数总距离作上界。
 初始下界为各客户最短出弧长度之和加 $K_{\min}$ 倍的仓库最短出弧长度。10 客户组据此进行阈值搜索。
 较大算例采用列生成\cite{desrochers1992}。本文用 HiGHS 1.13.1\cite{highs} 求解受限主问题，取得候选价格和路线组合，全局下界还须覆盖未生成的路线。
@@ -41,7 +46,7 @@
 因 $g_r\ge\delta_{j(r)}$、$\lvert\mathcal P\rvert\in\mathcal K$、$F_A\ge0$ 且 $\delta_j\le0$，
 右端四项均非负。因此 $C\ge\lceil B/\kappa\rceil$。
 
-\subsection{阈值搜索与最优性证明}
+\ifdefined\vrptwexactstudyonly\subsection{阈值搜索与最优性证明}\else\subsubsection*{阈值搜索与最优性证明}\fi
 若上下界尚未闭合，IR 选取不低于当前下界的整数阈值 $T$。已有可行解时，$T$ 至多为可行上界减一。
 由式~\eqref{eq:exact:identity}，若 $C\le T$，每条入选路线都满足
 \begin{equation}\label{eq:exact:threshold}
@@ -57,7 +62,8 @@
 \ifdefined\searchdetailref\searchdetailref\fi
 
 \ifdefined\vrptwexactstudyonly\else
-算法~\ref{alg:ir} 给出上下界的更新顺序。中断一轮搜索时，已找到的完整可行解仍提供上界。
+在算法~\ref{alg:ir} 的初始下界中，取 $P_i=\kappa\min_{j\ne i}d_{ij}$、$\lambda=\kappa\min_{j\ne 0}d_{0j}$、$\mathcal A=\varnothing$、$\delta_j=0$。
+搜索中断时，已找到的完整可行解仍提供上界。
 \begin{algorithm}[!htbp]
 \small
 \caption{整数路线搜索（IR）}\label{alg:ir}
@@ -128,34 +134,7 @@
 \clearpage
 \section{独立测试结果}\label{sec:study:results}
 \input{\subfix{exact_results.tex}}
-\else
-\subsection{最优值与求解时间}
-对每个算例，先逐车复算行驶距离、载重与服务时刻，再独立检查 IR 的下界。若复核通过且上下界相等，
-就以该值衡量三种近似方法的距离超额。表~\ref{tab:ir:time} 汇总四个规模组的结果。
-
-\begin{table}[!htbp]
-\centering
-\caption{整数路线搜索的最优性证明与求解用时}\label{tab:ir:time}
-\small
-\begin{tabular*}{.97\linewidth}{@{\extracolsep{\fill}}rrrrr@{}}
-\toprule
-客户数 & 单次时限（s） & 证明最优的例数 & 平均最优距离 & 终止用时中位数（s）\\
-\midrule
-10  & 30 & 20/20 & 277.15 & 0.0004\\
-25  & 60 & 20/20 & 491.60 & 0.0076\\
-50  & 120 & 20/20 & 790.40 & 0.2359\\
-100 & 300 & 20/20 & 1\,300.80 & 3.9534\\
-\bottomrule
-\end{tabular*}
-\reportnote{每例单线程运行一次，证明最优即停止。用时包括建模、构造初解和搜索。}
-\end{table}
-
-IR 在全部 80 例上都证明了最优性。100 客户组的终止用时中位数约为 50 客户组的 17 倍。
-
-
-为核对这些最优值，本文另从原始坐标建立弧模型，由 OR-Tools Routing\cite{routing} 生成初解，再用 CP-SAT\cite{cpSat} 搜索并计算下界。
-该流程在 10 和 25 客户测试组的全部 40 例上独立证明了相同的最优值。在 50 客户组中还有两例达到 IR 的最优值，时限内下界仍低于该值。
-下文将一次运行取得已证最优值称为“命中”，无须该方法自行完成最优性证明。
 \fi
+
 \subfilebib
 \end{document}
