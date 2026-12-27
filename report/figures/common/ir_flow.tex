@@ -1,0 +1,64 @@
+% !TEX program = xelatex
+% Compile this figure independently with XeLaTeX. Distances are in points.
+\documentclass[border=1.2pt]{standalone}
+\usepackage[UTF8,scheme=plain,fontset=fandol]{ctex}
+\usepackage{amsmath}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,shapes.geometric}
+\definecolor{Ink}{HTML}{26323B}
+\definecolor{FlowBlue}{HTML}{234E6A}
+\definecolor{PaleBlue}{HTML}{EDF4F9}
+\definecolor{Aux}{HTML}{505E67}
+\definecolor{Rule}{HTML}{A3AFB7}
+\definecolor{Silver}{HTML}{F3F5F6}
+\begin{document}
+\begin{tikzpicture}[
+ x=1pt,y=-1pt,inner sep=0pt,outer sep=.35pt,
+ font=\sffamily\fontsize{9.3pt}{12.3pt}\selectfont,text=Ink,
+ nodebox/.style={rectangle,align=center,line width=.73pt,draw=FlowBlue,
+   fill=PaleBlue,minimum width=124pt,minimum height=34pt,rounded corners=1.8pt},
+ auxbox/.style={nodebox,draw=Aux,fill=Silver,minimum width=106pt},
+ decide/.style={diamond,aspect=3.1,draw=FlowBlue,line width=.85pt,fill=white,
+   minimum width=128pt,minimum height=41pt,text=FlowBlue},
+ link/.style={draw=FlowBlue,line width=.86pt,-{Stealth[length=5pt,width=4.6pt]},rounded corners=2pt},
+ check/.style={link,draw=Aux,dash pattern=on 3.3pt off 2.1pt},
+ yn/.style={text=FlowBlue,font=\sffamily\fontsize{9pt}{10pt}\selectfont},
+ head/.style={font=\sffamily\bfseries\fontsize{10.2pt}{13pt}\selectfont,anchor=west},
+ ]
+% The independent solver has its own input and never receives an IR solution.
+\path[use as bounding box] (0,0) rectangle (414,240);
+\node[head,text=FlowBlue] at (0,6) {整数路线搜索（IR）};
+\draw[FlowBlue,line width=.7pt] (97,6) -- (287,6);
+\node[head,text=Aux] at (305,6) {独立弧模型};
+\draw[Aux,line width=.7pt] (364,6) -- (414,6);
+\node[nodebox] (init) at (66,42) {计算初始下界 $L$\\尝试构造初解，确定 $U$};
+\node[decide] (large) at (66,96) {$n>10$ 且 $L<U$？};
+\node[auxbox,minimum width=138pt] (highs) at (216,42)
+  {\textbf{HiGHS}\\求解受限主问题};
+\node[nodebox,minimum width=138pt] (cg) at (216,96)
+  {列生成与整数定价\\校验下界，尝试改进上界};
+\node[decide] (closed) at (66,164) {$L=U<+\infty$？};
+\node[nodebox,minimum width=138pt,minimum height=46pt] (search) at (216,164)
+  {选取阈值 $T$，枚举可行路线\\分支定界求解集合划分\\更新上下界};
+\node[nodebox,fill=FlowBlue,text=white,minimum height=29pt] (done) at (66,224)
+  {\textbf{得到最优解与最优值} $U$};
+\node[auxbox,fill=white] (data) at (360,42) {读取同一算例};
+\node[auxbox] (routing) at (360,96) {\textbf{OR-Tools Routing}\\构造初解};
+\node[auxbox] (cp) at (360,164) {\textbf{CP-SAT}\\求解弧模型};
+\node[auxbox,minimum width=138pt,minimum height=29pt] (verify) at (216,224) {核对可行解距离与下界};
+\coordinate (joint) at (66,129);
+\draw[link] (init) -- (large);
+\draw[link] (large.east) -- node[yn,above=2pt]{是} (cg.west);
+\draw[draw=FlowBlue,line width=.82pt,{Stealth[length=4.2pt,width=4pt]}-{Stealth[length=4.2pt,width=4pt]}] (highs.south) -- (cg.north);
+\draw[link] (large.south) -- node[yn,left=4pt,pos=.34]{否} (closed.north);
+\draw[link] (cg.south) -- (216,129) -- (joint);
+\draw[link] (closed.east) -- node[yn,above=2pt]{否} (search.west);
+\draw[link] (search.east) -- (297,164) -- (297,129) -- (216,129);
+\fill[FlowBlue] (216,129) circle (1.38pt) (joint) circle (1.38pt);
+\draw[link] (closed.south) -- node[yn,right=4pt]{是} (done.north);
+\draw[check] (data) -- (routing);
+\draw[check] (routing) -- (cp);
+\draw[check] (cp.south) |- (verify.east);
+\draw[check] (done.east) -- (verify.west);
+\end{tikzpicture}
+\end{document}

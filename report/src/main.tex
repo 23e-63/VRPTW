@@ -8,7 +8,7 @@
 \usepackage{subfiles}
 \usepackage[table]{xcolor}
 \input{\subfix{preamble}}
-% 表号与表线同色，三种近似方法在表 7、表 8 和图 1 中一一对应。
+% 表号与表线同色，三种近似方法在表 7、表 8 和图 2 中一一对应。
 \definecolor{Ink}{HTML}{26323B}
 \definecolor{LSkey}{HTML}{145989}
 \definecolor{ACOkey}{HTML}{BA5500}
@@ -68,11 +68,22 @@
 \clearpage
 \subfile{sections/01_problem_model}
 
+% 统一算法框中的行距与小标题间距，尽量将伪代码与设计说明排在同页。
+\begingroup
+\ctexset{
+  subsection={beforeskip=11pt,afterskip=7pt},
+  subsubsection={beforeskip=9pt,afterskip=5pt}
+}
+\AddToHook{env/algorithm/begin}{\linespread{1.10}\selectfont}
+\clubpenalty=10000\relax
+\linespread{1.21}\selectfont
 \section{算法设计}\label{sec:design}
 \subfile{sections/02_exact}
 \subfile{sections/03_heuristic}
 \subfile{sections/04_aco}
 \subfile{sections/05_lns}
+\FloatBarrier
+\endgroup
 
 % 公共部分：复杂性分析、数据集介绍、性能对比实验、结论与分工
 \subfile{sections/06_benchmark}
