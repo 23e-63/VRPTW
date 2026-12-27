@@ -2,48 +2,54 @@
 % !TEX encoding = UTF-8 Unicode
 \documentclass[../main.tex]{subfiles}
 \begin{document}
-\subfilepreviewheader{摘要与引言}{涂楚航}
+\subfilepreviewheader{摘要与问题背景}{涂楚航}
 
-\begin{abstract}
-针对带时间窗车辆路径问题，本文在 80 个算例上比较整数路线搜索、插入与局部搜索、蚁群算法和大邻域搜索的解质量。
-四类方法均以逐弧取整后的总行驶距离最小为目标。整数路线搜索为每个算例提供了已证最优值。
-局部搜索在 78 个算例上缩短了插入初解的距离。客户数从 10 增至 100 时，局部搜索所得距离相对最优值的平均超额从 6.79\% 升至 17.02\%。
-在三种近似方法中，最大最小蚁群系统在 10 客户组最接近最优值，平均距离超额为 0.50\%。
-大邻域搜索在 25、50 和 100 客户组的平均距离超额最低，分别为 1.44\%、0.46\% 和 1.09\%。
-在 100 客户组，大邻域搜索的 60 次运行中仅有 1 次达到最优值。
-\par\medskip
-\noindent\textbf{关键词}\quad 带时间窗车辆路径问题、最优性证明、局部搜索、蚁群算法、大邻域搜索
-\end{abstract}
+\ifSubfilesClassLoaded{}{\pdfbookmark[0]{摘要}{courseabstract}}
+\begingroup
+{\centering\songti\bfseries\fontsize{13.5bp}{22bp}\selectfont 摘\quad 要\par}
+\vspace{16bp}
+\songti\fontsize{12bp}{25bp}\selectfont
+\noindent 为在满足客户预约时段和车辆载重约束的前提下缩短生鲜配送里程，本文比较四类路线规划算法在不同客户规模下的解质量。整数路线搜索在逐弧取整模型下确定了 80 个测试算例的最优距离。局部搜索与大邻域搜索从同一插入初解出发，分别通过单步调整和移除后重插改进路线，蚁群算法依据信息素反复构造路线。局部搜索缩短了 78 例的初始路线。三种近似方法中，最大最小蚁群系统在 10 客户组的平均距离超额最低，为 0.50\%。大邻域搜索在 25、50 和 100 客户组的平均距离超额最低，分别为 1.44\%、0.46\% 和 1.09\%。在 100 客户组的 60 次运行中，大邻域搜索仅有 1 次达到最优距离。\par
+\vspace{15bp}
+\noindent\textbf{关键词：}算法；带时间窗车辆路径问题；局部搜索；蚁群算法；大邻域搜索\par
+\frontRule
+\endgroup
+\clearpage
+\ifSubfilesClassLoaded{}{%
+  \pdfbookmark[0]{目录}{coursecontents}
+  \begingroup
+  \ctexset{contentsname={目\quad 录},section={format=\centering\songti\bfseries\fontsize{18bp}{26bp}\selectfont,beforeskip=0pt,afterskip=12pt}}
+  \setcounter{tocdepth}{2}
+  \linespread{1.12}\small
+  \tableofcontents
+  \endgroup
+  \clearpage\restoregeometry
+  \pagenumbering{arabic}
+}
 
-\section{引言}\label{sec:intro}
+\section{问题背景}\label{sec:intro}
 
-\subsection{研究问题}
-带时间窗车辆路径问题（Vehicle Routing Problem with Time Windows，VRPTW）要求车辆在客户指定的时间窗内开始服务，
-并在满足载重和回仓时限的条件下完成配送。客户增多时，总行驶距离通常也随之增加。仅看路线长了多少，很难判断算法离最优解还有多远。
-本文用整数路线搜索求出每个算例的最优值，再比较三种近似方法的路线超出最优距离的比例。
+\subsection{配送决策与研究问题}
+生鲜门店将一批订单分配给车辆时，既要决定哪些客户由同一辆车服务，也要确定每辆车的访问顺序。
+两名客户即使相距很近，也可能因预约时段相隔过长而让车辆等待，进而耽误后续配送。
+在车辆容量、客户收货时间和回仓时限的共同约束下，如何安排路线以缩短总行驶距离，构成带时间窗车辆路径问题（Vehicle Routing Problem with Time Windows，VRPTW）。
 
-三种近似方法中，局部搜索和大邻域搜索从同一组路线出发，蚁群算法则反复构造新路线。
-随着客户数增加，哪种方法的平均距离最接近最优值？给定相同的插入初解，两种搜索得到的路线相差多少？在 25 客户组中选出的蚁群配置能否在更大规模上保持优势？
+不同批次的订单数量和客户位置都会影响行驶距离。为了比较算法在不同规模下的解质量，本文先求出每个算例的最优距离，再计算各方法所得距离超出最优距离的百分比，称为距离超额。此外，分别统计各方法达到最优距离的次数，检验平均距离超额较小的方法能否稳定达到最优值。
 
 \subsection{相关工作与方法选择}
-Solomon 的顺序插入准则 I1 综合距离增量与服务推迟为客户选择位置，再决定插入哪位客户\cite{solomon1987}。
-Bräysy 和 Gendreau 从路线构造与局部搜索两方面梳理了 VRPTW 的求解方法\cite{braysy2005}。
-近年的 PyVRP 将混合遗传搜索用于含时间窗的车辆路径问题\cite{wouda2024}。
-本文用最便宜可行插入法构造初解。局部搜索每次接受一个严格缩短距离的移动。
-大邻域搜索（Large Neighborhood Search，LNS）沿用 Shaw 的破坏与修复框架\cite{shaw1998lns}，将部分客户移出后重新安排路线。
+精确算法为比较提供逐例基准。列生成按需引入可行路线\cite{desrochers1992}，子集行不等式可以收紧集合划分模型的线性松弛\cite{jepsen2008}。
+本文的整数路线搜索（Integer Route Search，IR）利用这些方法构造下界，再检验是否还存在更短的可行方案。上下界相等时，便能确定该算例的最优距离。
 
-蚁群算法（Ant Colony Optimization，ACO）从头构造方案，用信息素将以往的选点结果反馈给后续构造\cite{acoDorigo1996}。
-在相同的路线构造规则下，本文比较本轮最优强化（Iteration Best，IB）、历史最优强化（Global Best，GB）
-与最大最小蚁群系统（MAX--MIN Ant System，MMAS）\cite{acoStuetzle2000}，检验在一个规模上选出的配置能否用于其他规模。
+为比较不同的路线改进方式，局部搜索与大邻域搜索采用相同的插入初解。局部搜索依次考察移位、反转和交换操作\cite{braysy2005}，只接受能够立即缩短路线的移动。
+大邻域搜索（Large Neighborhood Search，LNS）采用破坏与修复框架\cite{shaw1998lns}，按比例移出客户并重新安排服务车辆与访问顺序，搜索中允许暂时接受较长的路线。
 
-精确求解方面，Desrochers 等用列生成求解 VRPTW\cite{desrochers1992}，Jepsen 等用子集行不等式加强松弛下界\cite{jepsen2008}。
-本文用整数路线搜索（Integer Route Search，IR）对候选价格作整数校验，以阈值搜索排除更短的可行划分。
+蚁群算法（Ant Colony Optimization，ACO）提供了另一种生成方案的途径。每只蚂蚁从仓库出发，依据信息素和距离逐站选择客户\cite{acoDorigo1996}。
+最大最小蚁群系统（MAX--MIN Ant System，MMAS）限制信息素的取值范围\cite{acoStuetzle2000}。本文将其与仅强化本轮最优方案的配置（Iteration Best，IB）配对比较，考察不同规模下信息素更新策略的表现。
 
 \subsection{比较设计}
-R1G3 数据集的 50 个调参算例均有 25 名客户。三种近似方法分别在这批算例上确定配置，再用于 10、25、50 和 100 客户四组独立测试，每组 20 例。
-25 客户组检验选定配置在相同规模的新算例上的表现，其余三组检验规模变化带来的影响。
+三种近似算法均在 50 个含 25 名客户的调参算例上选定配置，随后固定配置，在 10、25、50 和 100 客户四组共 80 个独立算例上与 IR 一同测试。25 客户测试组的 20 个算例与调参集互不重复。
 
-四类方法分别采用 IR、插入与局部搜索、MMAS 和 LNS。另用独立弧模型核对 IR 的最优值，用 IB 检验 MMAS 的改进幅度。
+本文考察三个问题。第一，各规模下哪种近似算法的平均距离超额最低，命中最优值的频率如何？第二，从同一插入初解出发，局部搜索与大邻域搜索能将距离缩短多少？第三，调参选出的蚁群配置相对于基线的优势能否随客户规模扩大而保持？
 
 \subfilebib
 \end{document}

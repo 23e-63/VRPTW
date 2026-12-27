@@ -30,6 +30,8 @@ def _table(
     header: str,
     rows: Sequence[str],
     note: str,
+    *,
+    full_width: bool = False,
 ) -> str:
     return "\n".join(
         [
@@ -37,13 +39,17 @@ def _table(
             r"\centering",
             rf"\caption{{{caption}}}\label{{{label}}}",
             r"\small",
-            rf"\begin{{tabular}}{{@{{}}{columns}@{{}}}}",
+            (
+                r"\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}" + columns + "@{}}"
+                if full_width
+                else rf"\begin{{tabular}}{{@{{}}{columns}@{{}}}}"
+            ),
             r"\toprule",
             header + r" \\",
             r"\midrule",
             *(row + r" \\" for row in rows),
             r"\bottomrule",
-            r"\end{tabular}",
+            r"\end{tabular*}" if full_width else r"\end{tabular}",
             rf"\reportnote{{{note}}}",
             r"\end{table}",
             "",
@@ -227,13 +233,14 @@ def export_test_tables(test: Path, ablation: Path, tables: Path) -> None:
     tables.mkdir(parents=True, exist_ok=True)
     (tables / "r1g3_independent_test.tex").write_text(
         _table(
-            "独立测试的解质量与首次达到最终距离的用时",
+            "LNS 独立测试的解质量与首次达到最终距离的用时",
             "tab:lns:independent-test",
             "rrrrrrr",
             r"客户数 & 可行次数 & 平均初解 & 平均终解 & 平均降幅（\%） & 平均车数 & 首达用时（s）",
             [row.replace(",", r"\,") for row in test_cell_rows],
             "距离、降幅和车数先在算例内对三个种子平均，再对算例等权平均。"
             "首达用时取各组 60 次运行的中位数，从求解开始计时。",
+            full_width=True,
         ),
         encoding="utf-8",
     )
@@ -246,6 +253,7 @@ def export_test_tables(test: Path, ablation: Path, tables: Path) -> None:
             [row.replace(",", r"\,") for row in ablation_cell_rows],
             "差值为交替组减纯随机组。每对的相对差以纯随机组距离为分母。"
             "距离和差值先在算例内对五个种子平均，再对算例等权平均。",
+            full_width=True,
         ),
         encoding="utf-8",
     )

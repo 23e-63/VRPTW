@@ -6,7 +6,19 @@
 
 \documentclass[a4paper,11pt,UTF8,fontset=fandol]{ctexart}
 \usepackage{subfiles}
+\usepackage[table]{xcolor}
 \input{\subfix{preamble}}
+% 表号与表线同色，三种近似方法在表 7、表 8 和图 2 中一一对应。
+\definecolor{Ink}{HTML}{26323B}
+\definecolor{LSkey}{HTML}{145989}
+\definecolor{ACOkey}{HTML}{BA5500}
+\definecolor{LNSkey}{HTML}{004138}
+\captionsetup[table]{labelfont={bf,color=Ink}}
+\captionsetup[figure]{labelfont={bf,color=Ink}}
+\AtBeginDocument{\arrayrulecolor{Ink}}
+\setlength{\heavyrulewidth}{0.8pt}
+\setlength{\lightrulewidth}{0.42pt}
+\setlength{\cmidrulewidth}{0.35pt}
 
 \title{\textbf{带时间窗车辆路径问题（VRPTW）多算法对比研究}}
 \author{涂楚航 \quad 李灵智 \quad 李天旭 \quad 王恩兆}
@@ -15,29 +27,77 @@
   pdfauthor={涂楚航, 李灵智, 李天旭, 王恩兆}
 }}
 
+% 课程提交信息。成员列表不含组长。
+\newcommand{\reportMajor}{计算机科学与技术（创新实验班）}
+\newcommand{\reportClass}{2401}
+\newcommand{\reportLeader}{李天旭}
+\newcommand{\reportMembers}{涂楚航、李灵智、王恩兆}
+\newcommand{\reportDate}{2026 年 12 月 27 日}
+\newcommand{\frontRule}{\par\noindent{\color[gray]{0.62}\rule{\linewidth}{1.15pt}}\par}
+\newcommand{\coverValue}[1]{\underline{\makebox[16em][c]{#1}}}
 \begin{document}
 
-\maketitle
+\newgeometry{top=2.54cm,bottom=2.54cm,left=3.175cm,right=3.175cm,footskip=1.15cm}
+\pagenumbering{Roman}
+\pdfbookmark[0]{封面}{coursecover}
+\begingroup
+\centering
+{\songti\bfseries\fontsize{24bp}{35bp}\selectfont
+陕西师范大学《算法设计与分析》\par\vspace{22bp}
+综合设计实验报告\par}
+\vspace{9bp}
+\frontRule
+\vspace{3.35cm}
+{\songti\fontsize{14bp}{29bp}\selectfont
+\begin{tabular}{@{}l@{\hspace{.45em}}l@{}}
+\textbf{题\hspace{2em}目：} & \underline{\makebox[16em]{带时间窗车辆路径问题（VRPTW）}}\\
+& \underline{\makebox[16em]{多算法对比研究}}\\[.6em]
+\textbf{专\hspace{2em}业：} & \coverValue{\reportMajor}\\
+\textbf{班\hspace{2em}级：} & \coverValue{\reportClass}\\
+\textbf{组长姓名：} & \coverValue{\reportLeader}\\
+\textbf{成员列表：} & \coverValue{\reportMembers}\\
+\textbf{提交日期：} & \coverValue{\reportDate}
+\end{tabular}\par}
+\vspace{1.9cm}
+\frontRule
+\endgroup
+\clearpage
 
-% 公共部分：摘要与引言、问题描述与建模
+% 公共部分：摘要、问题背景与配送案例
 \subfile{sections/00_abstract_intro}
+\clearpage
 \subfile{sections/01_problem_model}
 
-% 四大算法独立模块
+% 统一算法框中的行距与小标题间距，尽量将伪代码与设计说明排在同页。
+\begingroup
+\ctexset{
+  subsection={beforeskip=11pt,afterskip=7pt},
+  subsubsection={beforeskip=9pt,afterskip=5pt}
+}
+\AddToHook{env/algorithm/begin}{\linespread{1.10}\selectfont}
+\clubpenalty=10000\relax
+\linespread{1.21}\selectfont
+\section{算法设计}\label{sec:design}
 \subfile{sections/02_exact}
 \subfile{sections/03_heuristic}
 \subfile{sections/04_aco}
 \subfile{sections/05_lns}
+\FloatBarrier
+\endgroup
 
-% 公共部分：横向实验对比与结论
+% 公共部分：复杂性分析、数据集介绍、性能对比实验、结论与分工
 \subfile{sections/06_benchmark}
 \subfile{sections/07_conclusion}
 
+\clearpage
 \begingroup
 % 网址只在路径分隔处换行，避免在单词中间断行。
 \def\UrlBreaks{\do\/\do\.}
 \def\UrlBigBreaks{\do\/}
 \raggedright
+\renewcommand{\bibfont}{\linespread{1.12}\small}
+\setlength{\bibsep}{2pt plus 1pt minus 1pt}
+\interlinepenalty=10000
 \phantomsection
 \addcontentsline{toc}{section}{参考文献}
 \bibliographystyle{gbt7714-numerical}

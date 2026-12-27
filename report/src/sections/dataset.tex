@@ -1,0 +1,37 @@
+\section{数据集介绍}\label{sec:dataset}
+\subsection{数据来源与生成方法}
+本文自行生成 R1G3 算例，采用 Solomon R1 系列的短时域设置\cite{solomon1987}。
+仓库位于 $(35,35)$，开放时段为 $[0,230]$，最多使用 25 辆车，每车容量为 100。每名客户的服务时间为 10 个时间单位。
+
+\noindent\textbf{位置与需求。}
+将 $[2,67]\times[3,77]$ 内的整数坐标划分为 $10\times10$ 个网格，无放回地随机抽取 $n$ 格，再从每格中随机选取一个异于仓库的整数坐标。每格至多布置一名客户，以减少局部聚集。
+从 SINTEF 下载 \href{https://www.sintef.no/globalassets/project/top/vrptw/solomon/solomon-100.zip}{Solomon 百客户算例集（ZIP）}\cite{sintef}，以 R101 的 100 个客户需求量为样本，有放回地抽取各客户的需求量。
+
+\noindent\textbf{时间窗。}
+从闭区间 $[d_{0i},160-d_{0i}]$ 内的整数中等概率抽取客户 $i$ 的开窗时刻 $a_i$，令关窗时刻 $b_i=a_i+60$。
+由于 $a_i\ge d_{0i}$ 且 $b_i+10+d_{i0}\le 230$，车辆可在开窗前或开窗时到达单个客户，即使在关窗时才开始服务，也能及时回仓。将多名客户编入同一条路线时，还须检查相邻客户之间的行驶时间。
+
+\subsection{样本划分与下载}
+调参集包含 50 个 25 客户算例。独立测试集按客户数分为 10、25、50 和 100 四组，每组 20 例。两批 25 客户算例互不重复，分别用于选择配置和检验配置在同规模新算例上的表现。
+所有算例均可从项目仓库 \url{https://github.com/23e-63/VRPTW} 下载。
+\href{https://github.com/23e-63/VRPTW/tree/main/data/processed}{\texttt{data/processed}} 下的 \texttt{tune} 与 \texttt{test} 分别存放调参和测试数据，\href{https://github.com/23e-63/VRPTW/blob/main/data/manifest.csv}{\texttt{data/manifest.csv}} 列出算例编号与分组。各组算例的特征见表~\ref{tab:model:data}。
+
+\begin{table}[H]
+\centering
+\caption{随机算例的分层统计（组内各算例等权）}\label{tab:model:data}
+\small
+% 与精确专项稿共用带百分号的原始表体。总稿的百分号集中在列标题中。
+\setlength{\tabcolsep}{3pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrr>{\let\%\empty}r@{}}
+\toprule
+分区 & 客户数 & 例数 & 平均需求 & 平均仓距 & 最近邻距离 & 总需求/$Q$ & \multicolumn{1}{r@{}}{双客可行率（\%）} \\
+\midrule
+\input{\subfix{../tables/exact/r1g3_inputs}}\\
+\bottomrule
+\end{tabular*}
+\reportnote{最近邻仅在客户之间计算。双客可行率为一辆车能按指定次序服务两位客户并按时回仓的有序客户对占比。
+25 客户测试组共 12\,000 对，其中 7\,150 对可行。}
+\end{table}
+四组测试算例的平均需求与平均仓距相近。客户数从 10 增至 100 时，
+最近邻距离由 13.49 降至 4.63，总需求与单车容量之比则由 1.42 升至 14.62。
+因此，大规模算例中相邻客户更密集，同时也需要协调更多条路线。

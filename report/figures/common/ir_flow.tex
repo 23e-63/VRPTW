@@ -1,0 +1,90 @@
+% !TEX program = xelatex
+% Compile with XeLaTeX. The solid path covers the feasible test instances.
+\documentclass[border=1.2pt]{standalone}
+\usepackage[UTF8,scheme=plain,fontset=fandol]{ctex}
+\usepackage{amsmath}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,shapes.geometric}
+\definecolor{Ink}{HTML}{223443}
+\definecolor{FlowBlue}{HTML}{185780}
+\definecolor{PaleBlue}{HTML}{F0F6FB}
+\definecolor{Aux}{HTML}{465663}
+\definecolor{Rule}{HTML}{A2B0BB}
+\definecolor{Silver}{HTML}{F4F6F8}
+\definecolor{Ochre}{HTML}{AD630A}
+\definecolor{Cream}{HTML}{FFF6E6}
+\definecolor{Verdant}{HTML}{006451}
+\definecolor{Mint}{HTML}{EAF6F1}
+\definecolor{Brick}{HTML}{9E3941}
+\definecolor{Blush}{HTML}{FFF2F1}
+\begin{document}
+\begin{tikzpicture}[
+ x=1pt,y=-1pt,inner sep=0pt,outer sep=.35pt,
+ font=\sffamily\fontsize{9.2pt}{11.6pt}\selectfont,text=Ink,
+ processbox/.style={rectangle,align=center,line width=.78pt,draw=FlowBlue,
+   fill=PaleBlue,minimum width=140pt,minimum height=32pt,rounded corners=1.8pt},
+ auxbox/.style={processbox,draw=Aux,fill=Silver,minimum width=100pt},
+ decide/.style={diamond,aspect=3.08,draw=Ochre,line width=.88pt,fill=Cream,
+   minimum width=114pt,minimum height=37pt},
+ endbox/.style={processbox,rounded corners=9pt,minimum width=83pt,minimum height=31pt},
+ flow/.style={draw=Ink,line width=.78pt,rounded corners=2pt},
+ link/.style={flow,-{Stealth[length=4.6pt,width=4.3pt]}},
+ check/.style={link,draw=Aux,dash pattern=on 3.2pt off 2pt},
+ yn/.style={font=\sffamily\fontsize{8.7pt}{9.8pt}\selectfont},
+ head/.style={font=\sffamily\bfseries\fontsize{10.3pt}{12pt}\selectfont,text=FlowBlue,anchor=west}
+ ]
+\path[use as bounding box] (0,0) rectangle (414,241);
+% Phase 1. HiGHS is a subroutine, not an additional search stage.
+\node[head] (phase1) at (0,6) {阶段一\enspace 初始化与定价};
+\draw[FlowBlue,line width=.7pt] ([xshift=6pt]phase1.east) -- (150,6);
+\node[processbox,rounded corners=10pt,fill=white] (init) at (75,38)
+ {计算初始下界 $L$\\尝试构造初解，确定上界 $U$};
+\node[decide,aspect=3.45,minimum width=128pt] (large) at (75,81) {$n>10$ 且 $L<U$？};
+\node[processbox] (price) at (75,128)
+ {列生成与整数定价\\校验下界，尝试改进上界};
+\node[auxbox,minimum width=140pt] (highs) at (75,176)
+ {\textbf{HiGHS} 求解受限主问题\\线性松弛与限时整数规划};
+% Phase 2. Incumbent improvements survive an incomplete search.
+\node[head] (phase2) at (180,6) {阶段二\enspace 阈值搜索与最优性证明};
+\draw[FlowBlue,line width=.7pt] ([xshift=6pt]phase2.east) -- (414,6);
+\node[decide] (closed) at (243,38) {$L=U<+\infty$？};
+\node[endbox,draw=Verdant,text=Verdant,fill=Mint] (done) at (361,38)
+ {\textbf{证明最优}\\输出最优解与 $U$};
+\node[processbox,minimum width=134pt,minimum height=43pt] (search) at (243,90)
+ {选取阈值 $T$，枚举候选路线\\分支定界求解集合划分\\发现更短可行解即更新 $U$};
+\node[decide] (complete) at (243,139) {本轮搜索完整？};
+\node[endbox,draw=Brick,text=Brick,fill=Blush,minimum height=44pt] (stop) at (361,139)
+ {\textbf{搜索中断}\\沿用已核实下界\\复核 $L=U<+\infty$};
+\node[processbox,minimum width=134pt,minimum height=24pt] (update) at (243,180)
+ {用本轮结果更新下界 $L$};
+\draw[link] (init) -- (large);
+\draw[link] (large) -- (price) node[yn,midway,right=3pt] {是};
+\draw[flow,{Stealth[length=4.6pt,width=4.3pt]}-{Stealth[length=4.6pt,width=4.3pt]}] (price) -- (highs);
+\draw[link] (update.west) -| (162,38) -- (closed.west);
+\draw[link] (large.east) -- (162,81) node[yn,midway,above=2pt] {否};
+\draw[link] (price.east) -- (162,128);
+\draw[link] (162,160) -- (162,149);
+\foreach \y in {81,128} \fill[Ink] (162,\y) circle[radius=1.5pt];
+\draw[link] (closed) -- (done) node[yn,midway,above=2pt] {是};
+\draw[link] (closed) -- (search) node[yn,midway,right=3pt] {否};
+\draw[link] (search) -- (complete);
+\draw[link] (complete) -- (stop) node[yn,midway,above=2pt] {否};
+\draw[link] (complete) -- (update) node[yn,midway,right=3pt] {是};
+% The two models build separate initial solutions. Only the results meet.
+\node[head,text=Aux] (verify) at (0,205) {独立弧模型核验};
+\draw[Rule,line width=.65pt] ([xshift=6pt]verify.east) -- (401,205);
+\node[auxbox,fill=white,minimum width=56pt,minimum height=25pt,rounded corners=8pt] (data) at (30,227) {同一算例};
+\node[auxbox,minimum width=104pt,minimum height=27pt] (routing) at (126,227)
+ {\textbf{OR-Tools Routing}\\独立构造初解};
+\node[auxbox,minimum width=91pt,minimum height=27pt] (sat) at (240,227)
+ {\textbf{CP-SAT}\\求解弧模型};
+\node[auxbox,minimum width=101pt,minimum height=27pt] (compare) at (352,227)
+ {核对可行距离与下界};
+\draw[check] (data) -- (routing);
+\draw[check] (routing) -- (sat);
+\draw[check] (sat) -- (compare);
+\draw[check] (done.east) -- (414,38) |- (compare.east);
+\draw[flow,draw=Aux,dash pattern=on 3.2pt off 2pt] (stop.east) -- (414,139);
+\fill[Aux] (414,139) circle[radius=1.45pt];
+\end{tikzpicture}
+\end{document}

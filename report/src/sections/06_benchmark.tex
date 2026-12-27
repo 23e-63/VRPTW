@@ -2,28 +2,70 @@
 % !TEX encoding = UTF-8 Unicode
 \documentclass[../main.tex]{subfiles}
 \begin{document}
-\subfilepreviewheader{跨方法解质量比较}{涂楚航}
+\subfilepreviewheader{复杂性分析、数据集与性能对比实验}{涂楚航}
 
-\section{跨方法解质量比较}\label{sec:benchmark}
+\FloatBarrier
+\input{\subfix{complexity.tex}}
+\clearpage
+\input{\subfix{dataset.tex}}
 
-\subsection{四类算法在不同规模上的表现}\label{sec:benchmark:cross}
-表~\ref{tab:common:cross} 汇总了 80 个测试算例的结果。四种方法共运行 640 次，均返回可行解。
-四组的单次时限依次为 30、60、120 和 300 秒。
+\section{算法性能对比实验}\label{sec:benchmark}
+\subsection{实验设置与参数选择}
+四类方法在 80 个独立算例上共运行 640 次，均得到可行解。各方法使用不同机器，同一规模采用表~\ref{tab:ir:time} 的单次时限，按表~\ref{tab:complexity:summary} 的停止条件比较终解质量。
 
-记算例 $i$ 的最优值为 $O_i$，某方法在该例全部运行的平均距离为 $\bar D_i$。
-每个规模组 $\mathcal I$ 含 20 个算例，平均距离超额（\%）为
+调参按算例配对，随机方法还匹配种子。胜、平、负分别计 1、0.5、0 分。对算例自助重抽样\cite{efron1979} 10\,000 次。当选比例达到 70\% 且总体可行率不低于默认配置时，才替换默认配置。
+
+\noindent\textbf{局部搜索。}
+将跨路线移位从第二位调至首位后，17 例的总距离缩短，20 例不变，13 例增加。移位优先的顺序在 73.15\% 的重抽样中得分较高，故选用移位、反转、交换的扫描顺序。
+
+\noindent\textbf{蚁群算法。}
+信息素蒸发率可随搜索进程调整\cite{deng2020}，本文在调参后固定该参数以检验配置的跨规模表现。72 组配置经初筛和复筛保留 5 组。MMAS 在 99.14\% 的重抽样中排名第一。选出的 MMAS 与基线 IB 均取 $(\alpha,\beta,\gamma)=(1,2,0)$，蒸发率分别为 0.1 和 0.2。
+
+\noindent\textbf{大邻域搜索。}
+四种移除策略与三个比例组成 12 个候选配置，每例各运行三次。移除 10\% 时，四种策略与其他配置的平均配对得分介于 0.2703 和 0.2915 之间，移除 20\% 或 30\% 时均不低于 0.5924。
+时空相关移除 30\% 和 20\% 的得分最高，分别为 0.6203 和 0.6176，但二者在 150 对结果中有 144 对距离相同。两者独占第一的比例分别为 46.74\% 和 33.50\%，均未达到替换门槛。独立测试沿用默认的交替移除 10\%，其调参得分为 0.2703，在 12 组中最低。
+
+\subsection{最优距离与评价指标}
+逐车检查载重、行驶距离和服务时刻，并独立复核 IR 的下界。上下界相等即确定最优值，结果见表~\ref{tab:ir:time}。
+
+\begin{table}[!htbp]
+\centering
+\caption{整数路线搜索的最优性证明与求解用时}\label{tab:ir:time}
+\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}rrrrr@{}}
+\toprule
+客户数 & 单次时限（s） & 证明最优的例数 & 平均最优距离 & 终止用时中位数（s）\\
+\midrule
+10  & 30 & 20/20 & 277.15 & 0.0004\\
+25  & 60 & 20/20 & 491.60 & 0.0076\\
+50  & 120 & 20/20 & 790.40 & 0.2359\\
+100 & 300 & 20/20 & 1\,300.80 & 3.9534\\
+\bottomrule
+\end{tabular*}
+\reportnote{每例单线程运行一次，证明最优即停止。用时包括建模、构造初解和搜索。}
+\end{table}
+
+IR 在全部 80 例上均证明了最优性。为交叉核验，本文对同一批算例另建与集合划分模型等价的弧模型，以二元变量表示车辆是否从节点 $i$ 直接驶向节点 $j$。
+先用 OR-Tools Routing\cite{routing} 构造初解，再由 CP-SAT\cite{cpSat} 求解弧模型，全程不使用 IR 的可行解或上下界。
+在 10 和 25 客户组的全部 40 例上，CP-SAT 独立证得与 IR 相同的最优值。
+
+令 $O_i$、$\bar D_i$ 分别表示算例 $i$ 的最优距离和平均距离。组内等权计算平均距离超额（\%）
 \begin{equation}\label{eq:benchmark:gap}
  \bar E_{\mathcal I}=\frac{1}{20}\sum_{i\in\mathcal I}100\,\frac{\bar D_i-O_i}{O_i}.
 \end{equation}
-式~\eqref{eq:benchmark:gap} 对每个算例等权平均，避免长路线占据更高权重。
 
-\begin{table}[!tp]
+\FloatBarrier
+
+\clearpage
+\subsection{四类算法在不同规模上的表现}\label{sec:benchmark:cross}
+表~\ref{tab:common:cross} 按式~\eqref{eq:benchmark:gap} 汇总各组结果。图~\ref{fig:common:excess} 给出每组 20 个算例的距离超额分布。
+\begin{table}[!htbp]
 \centering
 \caption{四类算法在同一批测试算例上的平均距离与平均距离超额}\label{tab:common:cross}
-\small
+\small\setlength{\tabcolsep}{3pt}
 \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}rrrrrrrr@{}}
 \toprule
-客户数 & IR & \multicolumn{2}{c}{插入与局部搜索} & \multicolumn{2}{c}{蚁群（MMAS）} & \multicolumn{2}{c}{大邻域搜索}\\
+客户数 & \textbf{整数路线搜索} & \multicolumn{2}{c}{\textcolor{LSkey}{\textbf{插入与局部搜索}}} & \multicolumn{2}{c}{\textcolor{ACOkey}{\textbf{蚁群（MMAS）}}} & \multicolumn{2}{c}{\textcolor{LNSkey}{\textbf{大邻域搜索}}}\\
 \cmidrule(lr){2-2}\cmidrule(lr){3-4}\cmidrule(lr){5-6}\cmidrule(l){7-8}
  & 最优距离 & 距离 & 超额（\%） & 距离 & 超额（\%） & 距离 & 超额（\%）\\
 \midrule
@@ -36,66 +78,33 @@
 \reportnote{IR 和局部搜索每例运行一次，MMAS 和 LNS 每例各运行三次（种子 42、43、44）。粗体表示同组三种近似方法中最低的平均距离超额。}
 \end{table}
 
-10 客户组中，MMAS 的平均超额仅为 0.50\%，局部搜索和 LNS 均超过 6\%。
-到 25 客户组，LNS 在 15 例上取得三种近似方法中最短的平均距离，另 5 例由 MMAS 取得。
+在三种近似方法中，MMAS 在 10 客户组的平均超额仅为 0.50\%，局部搜索和 LNS 均超过 6\%。
+在 25 客户测试组的 20 个算例中，LNS 在 15 例上的平均距离最短，MMAS 在其余 5 例上最短。
 在 50 和 100 客户组，LNS 在全部 40 例上都取得最短的平均距离。
-从图~\ref{fig:common:excess} 可以看出，100 客户组的 LNS 结果集中在零线附近，而 MMAS 的平均超额已超过局部搜索的两倍。
+在 100 客户组，MMAS 的平均距离超额已超过局部搜索的两倍。
 
 \FloatBarrier
 \begin{figure}[!htbp]
 \centering
-\includegraphics[width=.94\linewidth]{common/r1g3_primary.pdf}
+\includegraphics[width=.985\linewidth]{common/r1g3_primary.pdf}
 \caption{三种近似方法相对整数路线搜索最优值的距离超额}\label{fig:common:excess}
-\reportnote{零线对应 IR 的最优值。每列的圆点按算例编号从左到右排列，菱形表示组内均值。}
+\reportnote{短竖线标示各算例的距离超额，按该例各次运行的平均距离计算，等值重合。细横线连接最小值与最大值，粗横线连接上下四分位数，菱形表示均值。}
 \end{figure}
 \FloatBarrier
 
-\subsection{从相同初解出发，扩大邻域带来多少改进}
-10 客户组中，LNS 与局部搜索逐例比较有 6 例更短、9 例相同、5 例更长，组内平均距离仅相差 0.45。
-图~\ref{fig:common:excess} 中两者在该组的最高点都来自第 13 例。
-在这个算例上，四种方法只产生了两套终解（图~\ref{fig:common:routes13}）。
-局部搜索和三次 LNS 均停在距离为 389 的插入初解，MMAS 三次都找到了 IR 证明最优的方案，距离为 293。
-两套方案均用三辆车，相差 96，前者的距离超额为 32.76\%。
+图~\ref{fig:common:excess} 中，10 客户组局部搜索和 LNS 的距离超额中位数分别为 2.55\% 和 2.69\%，均低于各自的均值。两者的最大超额均出现在第 13 例，达到 32.76\%。100 客户组中，MMAS 的最小超额为 33.33\%，仍高于局部搜索的最大超额 23.15\%。
 
-\begin{figure}[!htbp]
-\centering
-\includegraphics[width=.90\linewidth]{common/r1g3_routes_13.pdf}
-\caption{10 客户组第 13 例的两套配送路线}\label{fig:common:routes13}
-\reportnote{方块 0 为仓库，圆点为客户，箭头为行驶方向。图下列出三辆车各自的行驶距离及其总和。}
-\end{figure}
-\FloatBarrier
-
-左图的客户 5 和 3 同车，两者间的弧长为 51。右图把客户 3 与客户 2 安排在同一辆车上，两者间的弧长为 20，并将客户 5 调入图中上方的路线。
-LNS 在该规模每轮只移出一名客户。逐一枚举所有客户的重插位置（包括另开路线）后，
-130 个位置中有 24 个可行。其中 10 个恢复原解，另 14 个都使距离增加。
-因此无论移出哪名客户，贪心修复都会将其放回原位，模拟退火每轮面对的都是原解。
-
-客户数增加时，同样的移除比例允许一次调整更多客户。
-在 25、50、100 客户组，LNS 分别在 19、20、20 个算例上取得比局部搜索更短的平均距离，
-组内平均距离分别少 37.23、101.93 和 206.85。
-其中 100 客户组从同一批平均距离为 1\,851.25 的初解出发，局部搜索将距离降至 1\,521.85，LNS 将距离降至 1\,315.00。
-
-100 客户组局部搜索在三个邻域均无改善时停止，用时中位数为 0.85 秒。
-LNS 和 MMAS 均持续搜索至 300 秒。四种方法在不同机器上运行，表~\ref{tab:common:cross} 比较的是各自停止时的解质量，无法单独分离邻域大小与搜索时长的影响。
-
-\subsection{蚁群配置的优势随规模改变}
-在 50 客户组，MMAS 的平均距离已接近局部搜索，逐例比较，MMAS 有 11 例更短、9 例更长。
-到 100 客户组，MMAS 在 20 个算例上都比局部搜索的距离更长，平均多出 260.10。
-换用本轮最优强化的 IB 后，同组蚁群平均距离从 1\,781.95 降至 1\,512.17，略短于局部搜索的 1\,521.85。
-这说明在大规模算例上，信息素更新配置的选择会影响蚁群算法与局部搜索的相对次序。
-
-\subsection{平均距离接近最优时，能否经常命中最优值}
-表~\ref{tab:common:hits} 按单次运行统计命中。10 客户组 MMAS 有 50 次达到最优值，
-到了 25 客户组只有 3 次。LNS 在 50 客户组命中 21 次，在 100 客户组只命中 1 次。
-这 60 次运行中最大的距离超额也只有 2.43\%。因此，在这组算例上，LNS 每次都接近最优值，却很少恰好达到它。
+\clearpage
+\subsubsection*{最优值命中率}
+表~\ref{tab:common:hits} 按单次运行统计命中次数，达到 IR 已证最优距离即记为命中。MMAS 在 10 客户组命中 50 次，在 25 客户组仅命中 3 次。100 客户组中，LNS 的平均超额为 1.09\%，单次最大超额为 2.43\%，但 60 次运行仅命中 1 次。
 
 \begin{table}[!htbp]
 \centering
 \caption{各方法达到已证最优值的次数与运行总数}\label{tab:common:hits}
 \small
-\begin{tabular*}{.91\linewidth}{@{\extracolsep{\fill}}rrrrr@{}}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}rrrrr@{}}
 \toprule
-客户数 & 整数路线搜索 & 插入与局部搜索 & 蚁群（MMAS） & 大邻域搜索\\
+客户数 & \textbf{整数路线搜索} & \textcolor{LSkey}{\textbf{插入与局部搜索}} & \textcolor{ACOkey}{\textbf{蚁群（MMAS）}} & \textcolor{LNSkey}{\textbf{大邻域搜索}}\\
 \midrule
 10  & 20/20 & 5/20 & 50/60 & 14/60\\
 25  & 20/20 & 0/20 & 3/60  & 16/60\\
@@ -104,4 +113,120 @@ LNS 和 MMAS 均持续搜索至 300 秒。四种方法在不同机器上运行�
 \bottomrule
 \end{tabular*}
 \end{table}
+\FloatBarrier
+
+\subsection{相同初解下两种搜索方法的差异}
+表~\ref{tab:heuristic:holdout} 比较同一次运行的插入初解与局部搜索终解，距离分别记为 $D_0$ 和 $D$。
+两个时点均从求解开始计时，终止用时包含初解构造时间。
+
+\begin{table}[htbp]
+  \centering
+  \small
+  \caption{R1G3 独立测试的纯插入与局部搜索对照}\label{tab:heuristic:holdout}
+  \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}rrrrrr@{}}
+    \toprule
+    客户数 & \multicolumn{2}{c}{平均整数总距离} & 平均降幅（\%）
+      & \multicolumn{2}{c}{累计耗时中位数（ms）} \\
+    \cmidrule(lr){2-3}\cmidrule(lr){5-6}
+     & 纯插入 & 加局部搜索 & & 纯插入 & 加局部搜索 \\
+    \midrule
+    10  &  330.95 &  296.25 &  9.93 &  0.17 &   0.70 \\
+    25  &  642.25 &  535.90 & 15.96 &  1.70 &  11.18 \\
+    50  & 1\,107.35 &  896.00 & 18.86 & 10.53 & 106.77 \\
+    100 & 1\,851.25 & 1\,521.85 & 17.76 & 71.74 & 851.09 \\
+    \bottomrule
+  \end{tabular*}
+  \reportnote{每组 20 对初解与终解。距离降幅（\%）按 $100(D_0-D)/D_0$ 逐例计算，再对 20 个算例等权平均。}
+\end{table}
+\FloatBarrier
+
+80 个算例均在时限内达到局部最优。除 10 客户组有两例保持原距离，其余 78 例均有改善。100 客户组的终止用时中位数为 851.09 毫秒，路线平均缩短 17.76\%。
+
+LNS 从同一批初解出发。按 10\% 的比例移除客户，四组每轮分别移除 1、2、5、10 人。表~\ref{tab:lns:independent-test} 汇总 LNS 对初解的改进幅度。100 客户组的平均降幅为 28.89\%，首次达到本次运行最终距离的用时中位数为 90.62 秒，此后仍继续搜索至 300 秒。
+
+\input{\subfix{../tables/lns/r1g3_independent_test.tex}}
+\FloatBarrier
+
+\clearpage
+\subsubsection*{重排范围与改进幅度}
+客户数增加时，同样的移除比例允许一次调整更多客户。
+在 25、50 和 100 客户测试组中，LNS 分别在 19、20、20 个算例上取得比局部搜索更短的平均距离，
+组内平均距离分别少 37.23、101.93 和 206.85。
+其中 100 客户组从同一批平均距离为 1\,851.25 的初解出发，局部搜索将距离降至 1\,521.85，LNS 将距离降至 1\,315.00。两种搜索在可调整的客户范围和实际搜索时长上均有差异。
+
+\subsubsection*{单客户重插的局限}
+10 客户组中，LNS 与局部搜索逐例比较有 6 例更短、9 例相同、5 例更长，组内平均距离仅相差 0.45。
+在图~\ref{fig:common:excess} 标出的第 13 例中，四种方法共得到两套终解（图~\ref{fig:common:routes13}）。
+局部搜索和三次 LNS 均停在距离为 389 的插入初解，MMAS 三次都找到了 IR 证明最优的方案，距离为 293。
+两套方案均用三辆车，相差 96，前者的距离超额为 32.76\%。
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\linewidth]{common/r1g3_routes_13.pdf}
+\caption{10 客户组第 13 例的两套配送路线}\label{fig:common:routes13}
+\reportnote{方块 0 表示仓库，箭头表示行驶方向。仅按两端节点识别共同路段，用虚线标出。实线表示各方案的独有路段。}
+\end{figure}
+\FloatBarrier
+
+\ifSubfilesClassLoaded{}{右图的路线 $0\to7\to1\to8\to10\to0$ 即第~\ref{sec:deliverycase} 节中距离为 94 的示例。}两套方案的 6 个共同路段总长为 155，其中仅 $3\to0$ 的行驶方向相同。两方案各有 7 个独有路段，左图合计 234，右图合计 138，相差 96。其中，驶向客户 3 的路段从 $5\to3$ 改为 $2\to3$，弧长由 51 降至 20。
+
+LNS 在该规模每轮只移出一名客户。逐一枚举所有客户的重插位置（包括另开路线）后，
+130 个位置中有 24 个可行。其中 10 个恢复原解，另 14 个都使距离增加。
+因此无论移出哪名客户，贪心修复都会将其放回原位，模拟退火每轮面对的都是原解。
+
+\clearpage
+\subsubsection*{固定移除比例下的策略对照}
+表~\ref{tab:lns:destroy-ablation} 按算例和种子配对比较两种移除策略。每组 20 例，每例 5 个种子。两种策略均将移除比例设为 10\%，使用相同的初解、修复与接受规则，各运行 500 轮。
+
+\input{\subfix{../tables/lns/r1g3_destroy_ablation.tex}}
+
+100 客户组中，交替移除在 84 对中胜出，按全部 100 对计算，平均距离比纯随机移除短 25.22。
+25 客户组中，交替移除取得 39 胜、23 平、38 负，平均距离却多出 1.02。
+
+\FloatBarrier
+\subsection{蚁群配置的优势随规模改变}\label{sec:aco:validation}
+表~\ref{tab:aco:validation} 按算例和种子配对。每对的改善率为 $100(D_{\mathrm{IB}}-D_{\mathrm{MMAS}})/D_{\mathrm{IB}}$（\%），正值表示 MMAS 的路线更短。
+\begin{table}[!htbp]
+\centering\small
+\caption{限时测试中 MMAS 与 IB 的平均距离与配对结果}\label{tab:aco:validation}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}rrrrrrr@{}}
+\toprule 客户数 & IB 距离 & MMAS 距离 & 改善率（\%） & 胜/平/负 & 得分 & 得分 95\% 区间\\\midrule
+10 &280.78&278.57&$+0.76$&24/34/2 &0.6833&$[0.5917,0.7750]$\\
+25 &519.88&502.67&$+3.23$&50/5/5 &0.8750&$[0.7833,0.9500]$\\
+50 &879.37&886.20&$-0.88$&22/1/37 &0.3750&$[0.2417,0.5167]$\\
+100&1\,512.17&1\,781.95&$-17.93$&0/0/60 &0.0000&$[0.0000,0.0000]$\\\midrule
+总体 &---&---&$-3.70$&96/40/104 &0.4833&$[0.4375,0.5292]$\\\bottomrule
+\end{tabular*}
+\reportnote{胜、平、负从 MMAS 角度统计，每组 20 例，每例 3 对。分规模重抽算例 10\,000 次，以配对得分的第 2.5 和第 97.5 百分位数为区间端点。}
+\end{table}
+\FloatBarrier
+
+25 客户测试组中，MMAS 胜出 50 对，全部 60 对的平均改善率为 3.23\%。50 客户组中，IB 胜出 37 对。
+100 客户组中，MMAS 平均尝试 63\,771 次，超过 IB 的 60\,852 次，却在 60 对中全部落后。
+
+以局部搜索为参照，50 客户组中 MMAS 有 11 例的平均距离更短，9 例更长。
+到 100 客户组，MMAS 在 20 个算例上都比局部搜索的距离更长，平均多出 260.10。
+换用本轮最优强化的 IB 后，同组蚁群平均距离从 1\,781.95 降至 1\,512.17，略短于局部搜索的 1\,521.85。
+这说明在大规模算例上，信息素更新配置的选择会影响蚁群算法与局部搜索的相对次序。
+
+\clearpage
+\subsubsection*{相同构造次数下的搜索过程}\label{sec:aco:ablation}
+为检验上述差距是否依赖停止规则，另让每种配置各运行 200 轮，每轮 10 次构造尝试，失败也计入。
+加入信息素恒为 1 的对照组，保留距离启发与随机选择。80 个算例各用 5 个种子。图~\ref{fig:aco:ablation}（a）至（d）展示四组算例的搜索过程，子图（e）给出 100 客户组 MMAS 与 IB 的逐轮均距差。
+相对固定信息素组，IB 和 MMAS 的平均配对距离降幅分别为 14.25\% 和 8.41\%。
+
+\begin{figure}[H]
+\centering\includegraphics[width=.98\linewidth]{aco/ablation.pdf}
+\caption{固定构造次数下三种信息素策略的平均历史最短距离}\label{fig:aco:ablation}
+\reportnote{子图（a）至（d）均按每组 20 例、每例 5 个种子取平均，各图纵轴范围不同。子图（e）的差值按 MMAS 减 IB 计算，正值表示 IB 的平均距离更短。}
+\end{figure}
+
+图~\ref{fig:aco:ablation}（d）、（e）显示，100 客户组第 10 轮 MMAS 的平均历史最短距离比 IB 短 28.51。第 44 轮，IB 比 MMAS 短 1.61，此后持续领先，至第 200 轮差距扩大到 326.08。第 100 至 200 轮，IB 的平均距离缩短 57.75，MMAS 缩短 26.67。
+
+为与表~\ref{tab:aco:validation} 的限时测试配对，取两项实验共用的种子 42、43、44，每个规模各比较 60 对。25 客户组中，MMAS 在固定 200 轮时为 29 胜、2 平、29 负，限时 60 秒时为 50 胜、5 平、5 负。100 客户组中，IB 在两种停止条件下均为 60 胜。按表~\ref{tab:aco:validation} 的定义，MMAS 在固定 200 轮和限时 300 秒时的平均改善率分别为 $-20.95\%$ 和 $-17.93\%$。
+
+两种配置的强化对象、信息素范围和蒸发率均不同，实验反映的是组合效果。
+\FloatBarrier
+
+\subfilebib
 \end{document}

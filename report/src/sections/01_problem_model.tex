@@ -3,7 +3,11 @@
 \documentclass[../main.tex]{subfiles}
 \begin{document}
 \subfilepreviewheader{问题定义与样本}{涂楚航}
+\ifdefined\vrptwexactstudyonly
 \section{问题定义与样本}\label{sec:model}
+\else
+\section{问题描述与实际案例}\label{sec:model}
+\fi
 
 \subsection{目标与计量规则}
 设仓库为 $0$，客户集为 $V=\{1,\ldots,n\}$，节点集为 $V_0=V\cup\{0\}$。
@@ -13,11 +17,16 @@
 设节点 $i$ 的坐标为 $(X_i,Y_i)$。对每条弧 $(i,j)$，将欧氏距离四舍五入为整数 $d_{ij}$，
 行驶时间 $\tau_{ij}$ 取相同数值。记 $\mathcal E(r)$ 为路线 $r$ 的有向弧序列，含出仓和回仓两段。
 \begin{equation}\label{eq:model:metric}
+\ifdefined\vrptwexactstudyonly
 \begin{aligned}
  &d_{ij}=\left\lfloor\sqrt{(X_i-X_j)^2+(Y_i-Y_j)^2}+\tfrac12\right\rfloor,\\
  &\tau_{ij}=d_{ij},\\
  &c_r=\sum_{(i,j)\in \mathcal E(r)}d_{ij}.
 \end{aligned}
+\else
+d_{ij}=\left\lfloor\sqrt{(X_i-X_j)^2+(Y_i-Y_j)^2}+\tfrac12\right\rfloor,\qquad
+\tau_{ij}=d_{ij},\qquad c_r=\sum_{(i,j)\in\mathcal E(r)}d_{ij}.
+\fi
 \end{equation}
 式~\eqref{eq:model:metric} 对每段距离取整后再求和，取整后的距离可能不满足三角不等式。
 
@@ -26,12 +35,19 @@
 各节点窗端点均为非负整数。仓库的需求和服务时长均为零，取出发时刻 $t_0=a_0$。
 记 $V(r)$ 为路线上的客户集，$f$ 为末位客户。对每条到达客户的弧 $(i,j)$，依次计算最早服务时刻 $t_j$。
 \begin{equation}\label{eq:model:feasible}
+\ifdefined\vrptwexactstudyonly
 \begin{aligned}
  &\!\sum\nolimits_{i\in V(r)} q_i\le Q,\\
  &t_j=\max\{a_j,\,t_i+s_i+\tau_{ij}\},\\
  &t_j\le b_j,\\
  &t_f+s_f+\tau_{f0}\le b_0.
 \end{aligned}
+\else
+\begin{aligned}
+ &\sum\nolimits_{i\in V(r)} q_i\le Q, \qquad t_f+s_f+\tau_{f0}\le b_0,\\
+ &t_j=\max\{a_j,\,t_i+s_i+\tau_{ij}\}\le b_j.
+\end{aligned}
+\fi
 \end{equation}
 车辆可等待，行驶时间与出发时刻无关。按访问顺序归纳，任何排程的服务开始时刻均不早于上述递推值。
 因此，给定次序可行当且仅当式~\eqref{eq:model:feasible} 成立。
@@ -39,10 +55,15 @@
 \subsection{集合划分模型}
 令 $\mathcal R$ 为全部可行非空简单路线的集合，$\xi_r$ 表示是否选用路线 $r$。由总需求、车数上限和每车至少服务一人可得
 \begin{equation}\label{eq:model:limits}
+\ifdefined\vrptwexactstudyonly
 \begin{aligned}
  &K_{\min}=\left\lceil\frac{\sum_{i\in V}q_i}{Q}\right\rceil,\\
  &K_{\max}=\min(n,K).
 \end{aligned}
+\else
+K_{\min}=\left\lceil\frac{\sum_{i\in V}q_i}{Q}\right\rceil,\qquad
+ K_{\max}=\min(n,K).
+\fi
 \end{equation}
 式~\eqref{eq:model:limits} 只给出必要的车数范围。还须确保每位客户恰好由一条路线服务。
 \begin{equation}\label{eq:model:obj}
@@ -111,32 +132,53 @@
 若未找到可行路线，暂停制样。只有两个独立模型均证明原问题不可行，才可申请重抽。
 130 例均首次通过，90 例每车一客，40 例用插入法。制样路线不提供给参评方法。
 \else
-\subsection{测试规模与样本特征}
-R1G3 采用 Solomon R1 系列的短时域设置\cite{solomon1987}。仓库位于 $(35,35)$，时域为 $[0,230]$。
-最多使用 25 辆车，每车容量为 100。服务每位客户需 10 个时间单位。
-在 $[2,67]\times[3,77]$ 内划分 $10\times10$ 个网格，无放回抽取 $n$ 格，每格随机选取一个客户位置。
-客户需求从 Solomon 标准算例 R101 的 100 个需求量中有放回抽取\cite{sintef}。
-开窗时刻 $a_i$ 从 $d_{0i}$ 到 $160-d_{0i}$ 的整数中等概率抽取，关窗时刻为 $a_i+60$。
+\subsection{实际案例与路线验算}\label{sec:deliverycase}
+武汉盒马鲜生门店的配送研究以实际配送单为依据，针对订单批次多、单笔需求小、收货时段受限的特点，采用节约里程法安排配送路线\cite{hema2024}。
+合并订单能减少车辆往返门店的里程，但也会改变后续客户的服务时刻。因此，每次合并都需要同时检查车辆载重和客户时间窗。
 
-每格至多布置一名客户，以减少随机布点时的局部聚集。各组保持时间窗宽度和单车容量不变，便于比较客户规模变化时四种算法的解质量。调参与测试使用不同的算例，以检验选定配置在新算例上的表现。
+为展示上述约束如何影响派车，选取自建 R1G3 测试集的 10 客户组第 13 例进行演算。表~\ref{tab:case:nodes} 给出仓库与客户数据。每辆车的容量为 100，服务一名客户需 10 个时间单位，车辆最迟须在时刻 230 回仓。
 
 \begin{table}[!htbp]
-\centering
-\caption{随机算例的分层统计（组内各算例等权）}\label{tab:model:data}
-\small
-\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrrr@{}}
+\centering\small
+\caption{10 客户组第 13 例的节点坐标、需求量与时间窗}\label{tab:case:nodes}
+\begin{tabular*}{.99\linewidth}{@{\extracolsep{\fill}}rrrr@{\qquad\qquad}rrrr@{}}
 \toprule
-分区 & 客户数 & 例数 & 平均需求 & 平均仓距 & 最近邻距离 & 总需求/$Q$ & 双客可行率 \\
-\midrule
-\input{\subfix{../tables/exact/r1g3_inputs}}\\
+节点 & 坐标 & 需求 & 时间窗 & 节点 & 坐标 & 需求 & 时间窗\\
+\cmidrule(lr){1-4}\cmidrule(lr){5-8}
+仓库 0 & $(35,35)$ & 0 & $[0,230]$ & 6 & $(38,75)$ & 18 & $[82,142]$\\
+1 & $(12,45)$ & 9 & $[98,158]$ & 7 & $(24,22)$ & 9 & $[84,144]$\\
+2 & $(57,23)$ & 9 & $[131,191]$ & 8 & $(5,54)$ & 36 & $[81,141]$\\
+3 & $(66,5)$ & 9 & $[112,172]$ & 9 & $(21,65)$ & 5 & $[66,126]$\\
+4 & $(44,70)$ & 22 & $[113,173]$ & 10 & $(20,55)$ & 9 & $[126,186]$\\
+5 & $(57,55)$ & 1 & $[107,167]$ & \multicolumn{4}{r}{客户总需求量为 127}\\
 \bottomrule
 \end{tabular*}
-\reportnote{最近邻仅在客户之间计算。双客可行率为一辆车能按指定次序服务两位客户并按时回仓的有序客户对占比。
-25 客户测试组共 12\,000 对，其中 7\,150 对可行。}
 \end{table}
-表~\ref{tab:model:data} 中，四组测试算例的平均需求与平均仓距相近。客户数从 10 增至 100 时，
-最近邻距离由 13.49 降至 4.63，总需求与单车容量之比则由 1.42 升至 14.62。
-因此，大规模算例中相邻客户更密集，同时也需要协调更多条路线。
+
+按式~\eqref{eq:model:limits}，总需求量为 127 时至少需要两辆车。对 10 名客户枚举不同的访问次序，按式~\eqref{eq:model:feasible} 筛选后共得到 210 条可行的单车路线。其中仅有一条可服务 5 名客户，其余路线至多服务 4 名客户。两辆车即使分别采用覆盖人数最多的两条不同路线，合计也至多服务 9 名客户，因而至少需要三辆车。
+表~\ref{tab:case:routes} 给出 IR 求得的最优方案，三条路线的总距离为 $88+94+111=293$。
+
+\begin{table}[!htbp]
+\centering\small
+\caption{第 13 例的最优配送方案}\label{tab:case:routes}
+\begin{tabular*}{.96\linewidth}{@{\extracolsep{\fill}}cllrrr@{}}
+\toprule
+车辆 & 访问顺序 & 各段距离 & 载重 & 距离 & 回仓时刻\\
+\midrule
+1 & $0\to2\to3\to0$ & $25+20+43$ & 18 & 88 & 214\\
+2 & $0\to7\to1\to8\to10\to0$ & $17+26+11+15+25$ & 63 & 94 & 201\\
+3 & $0\to9\to6\to4\to5\to0$ & $33+20+8+20+30$ & 46 & 111 & 184\\
+\bottomrule
+\end{tabular*}
+\end{table}
+\FloatBarrier
+
+以第 2 辆车为例。车辆从仓库出发，在时刻 17 到达客户 7，等待至时刻 84 开始服务，时刻 94 离开。
+行驶 26 个时间单位后在时刻 120 到达客户 1，服务结束后再行驶 11 个时间单位，在时刻 $120+10+11=141$ 到达客户 8，恰好满足其时间窗上限。
+随后在时刻 166 到达客户 10，完成服务后于时刻 201 回仓。
+
+若将这条路线反向行驶，总距离仍为 94。车辆先到达客户 10，必须等到时刻 126 才能开始服务。此后最早到达客户 8 的时刻为 $126+10+15=151$，比其时间窗上限晚 10 个时间单位。因此两条等长路线中只有正向路线可行。
 \fi
+
 \subfilebib
 \end{document}

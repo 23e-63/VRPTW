@@ -3,13 +3,35 @@
 \documentclass[../main.tex]{subfiles}
 \begin{document}
 \subfilepreviewheader{精确求解与最优性验证}{涂楚航}
-\section{精确求解与最优性验证}\label{sec:exact}
+\ifdefined\vrptwexactstudyonly
+\section{精确求解与最优性验证}%
+\else
+\ifSubfilesClassLoaded{\section{算法设计}}{}
+\subsection{整数路线搜索}%
+\fi\label{sec:exact}
 
+\ifdefined\vrptwexactstudyonly
 \subsection{整数路线搜索的定价与下界}
 整数路线搜索（Integer Route Search，IR）用可行解的整数总距离作上界。
 初始下界为各客户最短出弧长度之和加 $K_{\min}$ 倍的仓库最短出弧长度。10 客户组据此进行阈值搜索。
 较大算例采用列生成\cite{desrochers1992}。本文用 HiGHS 1.13.1\cite{highs} 求解受限主问题，取得候选价格和路线组合，全局下界还须覆盖未生成的路线。
 
+\else
+整数路线搜索（IR）在恰好覆盖每位客户一次的可行路线组合中，选取总距离最短的方案。
+如图~\ref{fig:exact:flow} 所示，当全局下界 $L$ 等于已知可行解的最短总距离 $U$ 时，即可证明最优性。尚无可行解时取 $U=+\infty$。路线枚举、下界校验、阈值搜索与集合划分的分支定界算法均由本组实现。
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{common/ir_flow.pdf}
+\caption{整数路线搜索的最优性证明与独立弧模型核验流程}\label{fig:exact:flow}
+\reportnote{实线表示可行算例的求解过程，中断时保留已有的可行解。虚线表示独立核验。}
+\end{figure}
+
+\subsubsection*{定价与下界}
+初始下界为各客户最短出弧长度之和加 $K_{\min}$ 倍的仓库最短出弧长度。若 $L<U$，10 客户组直接进入阈值搜索，其余三组采用列生成法\cite{desrochers1992}，以已有路线建立受限主问题。
+HiGHS~1.13.1\cite{highs} 求解其线性松弛，给出候选对偶价格。列生成后仅当 $U=+\infty$ 或 $U-L>20$ 时，才限时调用 HiGHS 求解受限整数规划，尝试更新 $U$。
+
+\fi
 取价格缩放因子 $\kappa=10^5$，客户价 $P_i$ 与车辆价 $\lambda$ 均为整数。
 对启用的客户三元组 $A\in\mathcal A$，若路线 $r$ 访问其中至少两人，令 $h_{Ar}=1$，否则为零。
 因客户不重复，费用 $F_A\in\mathbb Z_{\ge0}$ 至多触发一次\cite{jepsen2008}。
@@ -23,10 +45,14 @@
 式~\eqref{eq:exact:pricing} 覆盖以 $j$ 开始的全部可行路线。IR 用松弛的后缀成本给出保守修正，
 只有排除该首客下所有更低成本的可能后才收紧。令 $\mathcal K=\{K_{\min},\ldots,K_{\max}\}$，定义
 \begin{equation}\label{eq:exact:bound}
+\ifdefined\vrptwexactstudyonly
 \begin{aligned}
  &\Lambda=\min_{k\in\mathcal K} k\lambda,\\
  &B=\sum_{i\in V}P_i-\sum_{A\in\mathcal A} F_A+\Lambda+\sum_{j\in V}\delta_j.
 \end{aligned}
+\else
+ \Lambda=\min_{k\in\mathcal K} k\lambda,\qquad B=\sum_{i\in V}P_i-\sum_{A\in\mathcal A} F_A+\Lambda+\sum_{j\in V}\delta_j.
+\fi
 \end{equation}
 任取总距离为 $C$ 的可行划分 $\mathcal P$，记 $J$ 为首客集合，$\mathcal U$ 为未触发的三元组集合。
 每位客户恰好出现一次，各条路线的首客互异。将约化成本求和并代入式~\eqref{eq:exact:bound} 得
@@ -41,7 +67,7 @@
 因 $g_r\ge\delta_{j(r)}$、$\lvert\mathcal P\rvert\in\mathcal K$、$F_A\ge0$ 且 $\delta_j\le0$，
 右端四项均非负。因此 $C\ge\lceil B/\kappa\rceil$。
 
-\subsection{阈值搜索与最优性证明}
+\ifdefined\vrptwexactstudyonly\subsection{阈值搜索与最优性证明}\else\subsubsection*{阈值搜索与最优性证明}\fi
 若上下界尚未闭合，IR 选取不低于当前下界的整数阈值 $T$。已有可行解时，$T$ 至多为可行上界减一。
 由式~\eqref{eq:exact:identity}，若 $C\le T$，每条入选路线都满足
 \begin{equation}\label{eq:exact:threshold}
@@ -57,16 +83,19 @@
 \ifdefined\searchdetailref\searchdetailref\fi
 
 \ifdefined\vrptwexactstudyonly\else
-算法~\ref{alg:ir} 给出上下界的更新顺序。中断一轮搜索时，已找到的完整可行解仍提供上界。
+算法~\ref{alg:ir} 初始化时取 $P_i=\kappa\min_{j\ne i}d_{ij}$、$\lambda=\kappa\min_{j\ne 0}d_{0j}$、$\mathcal A=\varnothing$、$\delta_j=0$。
+
 \begin{algorithm}[!htbp]
 \small
 \caption{整数路线搜索（IR）}\label{alg:ir}
 \KwIn{整数弧长、需求、时间窗、车队限制及计算预算}
-容量必要条件不成立则返回不可行证明。计算初始下界 $L$，构造可行路线并尝试取得上界 $U$\;
-尚未找到可行解时令 $U=+\infty$。令 $M=(n+K_{\max})\max_{i,j}d_{ij}$ 为所有可行方案的距离上限\;
+若不满足容量必要条件则返回不可行证明。计算初始下界 $L$，尝试构造初解\;
+取初解总距离为 $U$，无初解时取 $+\infty$。距离上限 $M=(n+K_{\max})\max_{i,j}d_{ij}$\;
 \If{$n>10$ 且界未闭合}{
 若 $b_0>300$，取步长 $\eta=1$。否则 $n\ge50$ 时取 $\eta=2$，其余取 $\eta=5$\;
-改进可行解，生成候选列。用下界 $\lceil B/\kappa\rceil$ 更新 $L$，用可行划分更新 $U$\;}
+若 $n\ge 50$ 且已有可行解，尝试改进该解\;
+执行列生成，用 $\lceil B/\kappa\rceil$ 更新 $L$，用可行划分更新 $U$\;
+若 $U=+\infty$ 或 $U-L>20$，用 HiGHS 限时求解受限整数规划，尝试更新 $U$\;}
 \While{$L<U$ 且未触及时限或资源上限}{
 令 $T=\min(M,U-1)$。若 $n>10$，再令 $T\gets\min(T,L+\eta)$\;
 枚举满足式~\eqref{eq:exact:threshold} 的可行路线，求解池内划分，并保留更短的可行解\;
@@ -128,34 +157,7 @@
 \clearpage
 \section{独立测试结果}\label{sec:study:results}
 \input{\subfix{exact_results.tex}}
-\else
-\subsection{最优值与求解时间}
-对每个算例，先逐车复算行驶距离、载重与服务时刻，再独立检查 IR 的下界。若复核通过且上下界相等，
-就以该值衡量三种近似方法的距离超额。表~\ref{tab:ir:time} 汇总四个规模组的结果。
-
-\begin{table}[!htbp]
-\centering
-\caption{整数路线搜索的最优性证明与求解用时}\label{tab:ir:time}
-\small
-\begin{tabular*}{.97\linewidth}{@{\extracolsep{\fill}}rrrrr@{}}
-\toprule
-客户数 & 单次时限（s） & 证明最优的例数 & 平均最优距离 & 终止用时中位数（s）\\
-\midrule
-10  & 30 & 20/20 & 277.15 & 0.0004\\
-25  & 60 & 20/20 & 491.60 & 0.0076\\
-50  & 120 & 20/20 & 790.40 & 0.2359\\
-100 & 300 & 20/20 & 1\,300.80 & 3.9534\\
-\bottomrule
-\end{tabular*}
-\reportnote{每例单线程运行一次，证明最优即停止。用时包括建模、构造初解和搜索。}
-\end{table}
-
-IR 在全部 80 例上都证明了最优性。100 客户组的终止用时中位数约为 50 客户组的 17 倍。
-
-
-为核对这些最优值，本文另从原始坐标建立弧模型，由 OR-Tools Routing\cite{routing} 生成初解，再用 CP-SAT\cite{cpSat} 搜索并计算下界。
-这套流程在 10 和 25 客户组的 40 例上独立证明了相同的最优值。在 50 客户组中还有两例达到 IR 的最优值，时限内下界仍低于该值。
-下文将一次运行取得已证最优值称为“命中”，无须该方法自行完成最优性证明。
 \fi
+
 \subfilebib
 \end{document}

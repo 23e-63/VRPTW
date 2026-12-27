@@ -1,6 +1,15 @@
 # 报告入稿图表来源登记（`report/figures/`）
 
-本目录仅存放最终入选研究报告或汇报材料的定稿图表（由 `results/<batch_id>/figures/` 经导出脚本或手工绘制/精选复制而来），按公共与四类算法模块分子目录隔离：
+本目录保留课程总稿、精确求解专项稿与补充材料使用的图表。课程总稿的四张图可按下表追溯。
+
+| 图号 | 图件 | 数据与复核入口 |
+|---|---|---|
+| 图 1 | [整数路线搜索与独立核验](common/ir_flow.pdf) | [TikZ 源码](common/ir_flow.tex) · [整数路线搜索实现](../../src/vrptw/solvers/exact/integer_routes.py) |
+| 图 2 | [距离超额分布](common/r1g3_primary.pdf) | [逐例核对表 7、表 8 及分布图](../verification/compare.py)，每种近似方法各 80 个算例均值，横轴为 0% 至 45%，各行同时列出均值和中位数 |
+| 图 3 | [第 13 例两套路线](common/r1g3_routes_13.pdf) | [按归档重画](../verification/routes.py)，按端点识别共同路段，按行驶顺序复核时间窗，另见[服务时刻复算](../verification/delivery_case.py) |
+| 图 4 | [蚁群平均历史最短距离](aco/ablation.pdf) | [固定 200 轮的归档](../../results/published/ablations/aco/)，[绘制四组曲线和 100 客户组的 MMAS 减 IB 差值](../verification/convergence.py)，[逐轮核对 100 客户组](../verification/experiment_checks.py) |
+
+各模块的图件目录分工如下。
 
 - `common/`（`@23e-63` 统筹）：问题示意图、四算法主基准横向对比与收敛曲线总图
 - `exact/`（`@23e-63`）：R1G3 双端证优时间、逐例间隙与同距路线对照
@@ -20,7 +29,7 @@
 
 对启发式、LNS 和 ACO，脚本读取逐次记录的可行性与目标值复核字段，并核对已发布的统计 CSV。对精确两端，脚本核对证优状态、终止原因和证优记录的上下界等信息。它不会为精确记录调用同一个路线标记检查，也不逐车重放路线或重新证明下界。精确端的路线、轨迹和证明须在锁定版本按[复核说明](../复核说明.md)另核。
 
-[分规模距离超额图](common/r1g3_cross_excess.pdf) 只在总稿中使用，沿用上表四份 R1G3 冻结归档（输入基线 cfe1590）。[独立制图脚本](../../scripts/cross_algorithm_figure.py) 运行汇总表校验，再以整数距离按算例、配置计算 320 个有理数均值，核对表内 16 个非精确配置分组超额。每组圆点按算例编号排列，黑色菱形为 20 个算例的等权平均，不取种子最短值。在安装分析依赖并具备中文字体的仓库根目录执行以下命令。
+[分规模距离超额图](common/r1g3_cross_excess.pdf) 作为扩展对照材料保留，沿用上表四份 R1G3 冻结归档（输入基线 cfe1590）。[独立制图脚本](../../scripts/cross_algorithm_figure.py) 运行汇总表校验，再以整数距离按算例、配置计算 320 个有理数均值，核对表内 16 个非精确配置分组超额。每组圆点按算例编号排列，黑色菱形为 20 个算例的等权平均，不取种子最短值。在安装分析依赖并具备中文字体的仓库根目录执行以下命令。
 
 ```sh
 PYTHONPATH=src python scripts/cross_algorithm_figure.py --check
@@ -39,7 +48,7 @@ PYTHONPATH=src python scripts/cross_algorithm_figure.py
 
 数据冻结为 `fe286fb`，算法与排程锁为 `c278e5c`，调参区使用同一算法提交。独立测试与原题读取 `a3a66d8` 解封后的同一清单。生成器为 [study_figures.py](../../src/vrptw/analysis/study_figures.py)。精确求解的代码锁包含本轮合编前的求解器和实验目录。请按[复核说明](../复核说明.md)在冻结版本的临时副本中执行复核与制图，保留原有指纹校验。用 `make report-study` 编译专项报告。
 
-脚本同步生成 `report/src/tables/exact/r1g3_{overview,inputs,test,evidence,clock,standard,routes,details,decomposition,series}.tex`。总稿新增的分解表按每例下界、可行距离及已证最优值计算四列均值，标准题表按系列统计双证、仅 IR 证优和未证优题数。输入统计取自 [quality.csv](../../data/quality.csv)，按十进制四舍五入保留两位小数。首解超额按轨迹的首个可行距离相对最优值逐例计算，首解表取中位数。两端距离比较表的阶段按最先达到最终距离的来源计数，同值不改归属。计时异常表列出 UTC 跨度与单调时钟用时相差超过 1 秒的组次、编号和上下界。标准题按两端分别给出下界、可行距离与终止用时。逐例附表按原编号并列 50 和 100 客户组的 40 份限时结果。路线表按两端原始车号列出含出发、回仓的完整序列，以及回放核验的载重、回仓时刻和距离。说明段落对应本期结果，复用脚本制作其他版本时应另行撰写。
+脚本同步生成 `report/src/tables/exact/r1g3_{overview,inputs,test,evidence,clock,standard,routes,details,decomposition,series}.tex`。补充材料中的分解表按每例下界、可行距离及已证最优值计算四列均值，标准题表按系列统计双证、仅 IR 证优和未证优题数。输入统计取自 [quality.csv](../../data/quality.csv)，按十进制四舍五入保留两位小数。首解超额按轨迹的首个可行距离相对最优值逐例计算，首解表取中位数。两端距离比较表的阶段按最先达到最终距离的来源计数，同值不改归属。计时异常表列出 UTC 跨度与单调时钟用时相差超过 1 秒的组次、编号和上下界。标准题按两端分别给出下界、可行距离与终止用时。逐例附表按原编号并列 50 和 100 客户组的 40 份限时结果。路线表按两端原始车号列出含出发、回仓的完整序列，以及回放核验的载重、回仓时刻和距离。说明段落对应本期结果，复用脚本制作其他版本时应另行撰写。
 
 图表只使用已审查的运行。墙钟计时不能通过重跑得到逐字节相同的结果。不同版本的 Matplotlib 或字体子集工具也可能改变 PDF 字节，以表中数值和原始路径作复核依据。
 
@@ -82,7 +91,7 @@ python -m vrptw.analysis.lns_report \
 
 ## 蚁群算法章节（R1G3）
 
-章节插图使用黑白矢量 PDF。图名按内容固定，图号由整篇报告自动编排。表格在章节源文件中直接排版。调参求解提交为 `fb37af9` 和 `60a4d68`，归档脚本为 `1c580b2`，冻结选择为 `ef28588`。独立验证与消融的求解提交为 `0b8ba25`。两次实验的环境和工作区状态以各批次元数据为准。
+课程总稿的搜索过程图使用彩色矢量 PDF，并以不同线型区分三种配置。图名按内容固定，图号由整篇报告自动编排。表格在章节源文件中直接排版。调参求解提交为 `fb37af9` 和 `60a4d68`，归档脚本为 `1c580b2`，冻结选择为 `ef28588`。独立验证与消融的求解提交为 `0b8ba25`。两次实验的环境和工作区状态以各批次元数据为准。
 
 | 图件 | 数据来源与定位 |
 |---|---|
@@ -102,5 +111,7 @@ python -m vrptw.analysis.lns_report \
 ```bash
 python -m scripts.verify_aco_results --reproduce
 ```
+
+重绘课程总稿的图 4 时，另运行 `PYTHONPATH=src python report/verification/convergence.py report/figures/aco/ablation.pdf`。该图保留四种规模的均值曲线，并在子图（e）逐轮比较 100 客户组的两种配置。
 
 流程图在 `report/figures/aco/` 目录用 `xelatex -halt-on-error flow.tex` 单独编译。
