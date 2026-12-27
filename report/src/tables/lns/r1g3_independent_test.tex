@@ -2,7 +2,7 @@
 \centering
 \caption{LNS 独立测试的解质量与首次达到最终距离的用时}\label{tab:lns:independent-test}
 \small
-\begin{tabular}{@{}rrrrrrr@{}}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}rrrrrrr@{}}
 \toprule
 客户数 & 可行次数 & 平均初解 & 平均终解 & 平均降幅（\%） & 平均车数 & 首达用时（s） \\
 \midrule
@@ -11,6 +11,6 @@
 50 & 60/60 & 1\,107.35 & 794.07 & 28.09 & 8.73 & 9.8045 \\
 100 & 60/60 & 1\,851.25 & 1\,315.00 & 28.89 & 15.82 & 90.6221 \\
 \bottomrule
-\end{tabular}
+\end{tabular*}
 \reportnote{距离、降幅和车数先在算例内对三个种子平均，再对算例等权平均。首达用时取各组 60 次运行的中位数，从求解开始计时。}
 \end{table}

@@ -2,7 +2,7 @@
 \centering
 \caption{R1G3 交替移除与纯随机移除的配对消融}\label{tab:lns:destroy-ablation}
 \small
-\begin{tabular}{@{}rrrrrr@{}}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}rrrrrr@{}}
 \toprule
 客户数 & 交替胜/平/负 & 交替均距 & 纯随机均距 & 平均距离差 & 平均相对差（\%） \\
 \midrule
@@ -11,6 +11,6 @@
 50 & 56/3/41 & 826.82 & 829.33 & $-2.51$ & $-0.28$ \\
 100 & 84/0/16 & 1\,393.99 & 1\,419.21 & $-25.22$ & $-1.75$ \\
 \bottomrule
-\end{tabular}
+\end{tabular*}
 \reportnote{差值为交替组减纯随机组。每对的相对差以纯随机组距离为分母。距离和差值先在算例内对五个种子平均，再对算例等权平均。}
 \end{table}

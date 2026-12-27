@@ -32,7 +32,7 @@
 \centering
 \caption{整数路线搜索的最优性证明与求解用时}\label{tab:ir:time}
 \small
-\begin{tabular*}{.97\linewidth}{@{\extracolsep{\fill}}rrrrr@{}}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}rrrrr@{}}
 \toprule
 客户数 & 单次时限（s） & 证明最优的例数 & 平均最优距离 & 终止用时中位数（s）\\
 \midrule
@@ -62,10 +62,10 @@ IR 在全部 80 例上均证明了最优性。为交叉核验，本文对同一�
 \begin{table}[!htbp]
 \centering
 \caption{四类算法在同一批测试算例上的平均距离与平均距离超额}\label{tab:common:cross}
-\small
+\small\setlength{\tabcolsep}{3pt}
 \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}rrrrrrrr@{}}
 \toprule
-客户数 & IR & \multicolumn{2}{c}{\textcolor{LSkey}{\textbf{插入与局部搜索}}} & \multicolumn{2}{c}{\textcolor{ACOkey}{\textbf{蚁群（MMAS）}}} & \multicolumn{2}{c}{\textcolor{LNSkey}{\textbf{大邻域搜索}}}\\
+客户数 & \textbf{整数路线搜索} & \multicolumn{2}{c}{\textcolor{LSkey}{\textbf{插入与局部搜索}}} & \multicolumn{2}{c}{\textcolor{ACOkey}{\textbf{蚁群（MMAS）}}} & \multicolumn{2}{c}{\textcolor{LNSkey}{\textbf{大邻域搜索}}}\\
 \cmidrule(lr){2-2}\cmidrule(lr){3-4}\cmidrule(lr){5-6}\cmidrule(l){7-8}
  & 最优距离 & 距离 & 超额（\%） & 距离 & 超额（\%） & 距离 & 超额（\%）\\
 \midrule
@@ -102,9 +102,9 @@ IR 在全部 80 例上均证明了最优性。为交叉核验，本文对同一�
 \centering
 \caption{各方法达到已证最优值的次数与运行总数}\label{tab:common:hits}
 \small
-\begin{tabular*}{.91\linewidth}{@{\extracolsep{\fill}}rrrrr@{}}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}rrrrr@{}}
 \toprule
-客户数 & 整数路线搜索 & \textcolor{LSkey}{\textbf{插入与局部搜索}} & \textcolor{ACOkey}{\textbf{蚁群（MMAS）}} & \textcolor{LNSkey}{\textbf{大邻域搜索}}\\
+客户数 & \textbf{整数路线搜索} & \textcolor{LSkey}{\textbf{插入与局部搜索}} & \textcolor{ACOkey}{\textbf{蚁群（MMAS）}} & \textcolor{LNSkey}{\textbf{大邻域搜索}}\\
 \midrule
 10  & 20/20 & 5/20 & 50/60 & 14/60\\
 25  & 20/20 & 0/20 & 3/60  & 16/60\\
@@ -123,7 +123,7 @@ IR 在全部 80 例上均证明了最优性。为交叉核验，本文对同一�
   \centering
   \small
   \caption{R1G3 独立测试的纯插入与局部搜索对照}\label{tab:heuristic:holdout}
-  \begin{tabular}{rrrrrr}
+  \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}rrrrrr@{}}
     \toprule
     客户数 & \multicolumn{2}{c}{平均整数总距离} & 平均降幅（\%）
       & \multicolumn{2}{c}{累计耗时中位数（ms）} \\
@@ -135,7 +135,7 @@ IR 在全部 80 例上均证明了最优性。为交叉核验，本文对同一�
     50  & 1\,107.35 &  896.00 & 18.86 & 10.53 & 106.77 \\
     100 & 1\,851.25 & 1\,521.85 & 17.76 & 71.74 & 851.09 \\
     \bottomrule
-  \end{tabular}
+  \end{tabular*}
   \reportnote{每组 20 对初解与终解。距离降幅（\%）按 $100(D_0-D)/D_0$ 逐例计算，再对 20 个算例等权平均。}
 \end{table}
 \FloatBarrier
@@ -189,7 +189,7 @@ LNS 在该规模每轮只移出一名客户。逐一枚举所有客户的重插�
 \begin{table}[!htbp]
 \centering\small
 \caption{限时测试中 MMAS 与 IB 的平均距离与配对结果}\label{tab:aco:validation}
-\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}rrrrcrr@{}}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}rrrrrrr@{}}
 \toprule 客户数 & IB 距离 & MMAS 距离 & 改善率（\%） & 胜/平/负 & 得分 & 得分 95\% 区间\\\midrule
 10 &280.78&278.57&$+0.76$&24/34/2 &0.6833&$[0.5917,0.7750]$\\
 25 &519.88&502.67&$+3.23$&50/5/5 &0.8750&$[0.7833,0.9500]$\\
@@ -212,13 +212,13 @@ LNS 在该规模每轮只移出一名客户。逐一枚举所有客户的重插�
 \clearpage
 \subsubsection*{相同构造次数下的搜索过程}\label{sec:aco:ablation}
 为检验上述差距是否依赖停止规则，另让每种配置各运行 200 轮，每轮 10 次构造尝试，失败也计入。
-加入信息素恒为 1 的对照组，保留距离启发与随机选择。80 个算例各用 5 个种子。
+加入信息素恒为 1 的对照组，保留距离启发与随机选择。80 个算例各用 5 个种子。图~\ref{fig:aco:ablation}（a）至（d）展示四组算例的搜索过程，子图（e）给出 100 客户组 MMAS 与 IB 的逐轮均距差。
 相对固定信息素组，IB 和 MMAS 的平均配对距离降幅分别为 14.25\% 和 8.41\%。
 
 \begin{figure}[H]
 \centering\includegraphics[width=.98\linewidth]{aco/ablation.pdf}
 \caption{固定构造次数下三种信息素策略的平均历史最短距离}\label{fig:aco:ablation}
-\reportnote{图（a）至（d）每组 20 例，每例使用 5 个种子，纵轴范围不同。图（e）给出 100 客户组的逐轮均距差（MMAS 减 IB），正值表示 IB 的平均距离更短。}
+\reportnote{子图（a）至（d）均按每组 20 例、每例 5 个种子取平均，各图纵轴范围不同。子图（e）的差值按 MMAS 减 IB 计算，正值表示 IB 的平均距离更短。}
 \end{figure}
 
 图~\ref{fig:aco:ablation}（d）、（e）显示，100 客户组第 10 轮 MMAS 的平均历史最短距离比 IB 短 28.51。第 44 轮，IB 比 MMAS 短 1.61，此后持续领先，至第 200 轮差距扩大到 326.08。第 100 至 200 轮，IB 的平均距离缩短 57.75，MMAS 缩短 26.67。

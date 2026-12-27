@@ -32,11 +32,7 @@ assert ir["optimal"] == "True" and ir["objective_int"] == ir["best_bound_int"] =
 def read(path, variant):
     with path.open() as f:
         rows = [json.loads(line) for line in f if name in line]
-    return [
-        r["routes"]
-        for r in rows
-        if r["instance_id"] == name and r["variant"] == variant
-    ]
+    return [r["routes"] for r in rows if r["instance_id"] == name and r["variant"] == variant]
 
 
 (ls,) = read(base / "heuristic/r1g3_independent_test/runs.jsonl", "insertion_plus_ls")
@@ -84,10 +80,7 @@ legs_a, legs_b = route_legs(ls), route_legs(opt)
 shared = {edge(*e) for e in legs_a} & {edge(*e) for e in legs_b}
 assert len(shared) == 6 and set(legs_a) & set(legs_b) == {(3, 0)}
 common = sum(d[u][v] for u, v in shared)
-unique = [
-    sum(d[u][v] for u, v in legs if edge(u, v) not in shared)
-    for legs in [legs_a, legs_b]
-]
+unique = [sum(d[u][v] for u, v in legs if edge(u, v) not in shared) for legs in [legs_a, legs_b]]
 assert common == 155 and unique == [234, 138]
 print("Common segments (undirected):", sorted(shared), common, "Unique:", unique)
 
@@ -103,11 +96,22 @@ settings = {
 # Use physical points for symbol sizes and an identical isotropic scale in both panels.
 width, height = 6.4 * 36, 3.09 * 72
 cx = width / 2
-xy = [(cx + (x - 35.5) * 2.32, 111.5 + (y - 40) * 2.32) for x, y in points]
+scale = 2.36  # PDF points per coordinate unit
+xy = [(cx + (x - 35.5) * scale, 111.5 + (y - 40) * scale) for x, y in points]
+radius = {k: (7.2 if k == 10 else 6.0) for k in range(1, len(points))}
+depot_half_side, node_stroke = 6.6, 0.95
+arrow_gap = 1.0  # clear length of the shaft at each end of a triangular head
 ink = "#26323B"
 grey = "#898E93"
-orange, blue = "#BA5500", "#145989"
+purple, rose = "#5A397C", "#B63D5C"
 dashes = (0, (3.8, 2.1))
+
+
+def outer_extent(k, ux, uy):
+    """Distance from node center to the outside of its stroke along a given ray."""
+    if k:
+        return radius[k] + node_stroke / 2
+    return (depot_half_side + node_stroke / 2) / max(abs(ux), abs(uy))
 
 
 def arc(ax, u, v, accent):
@@ -129,9 +133,17 @@ def arc(ax, u, v, accent):
         (10, 0): 0.36,
         (0, 9): 0.58,
     }.get((u, v), 0.5)
-    size = min(6.6 if focus else 5.4, length - 13.1)
-    tip = t * length + size / 2
-    wings = [(tip, 0), (tip - size, size * 0.49), (tip - size, -size * 0.49)]
+    start = outer_extent(u, ux, uy)
+    stop = length - outer_extent(v, ux, uy)
+    size = min(6.6 if focus else 5.4, stop - start - 2 * arrow_gap)
+    assert size > 3.0
+    center = start + t * (stop - start)
+    tip = min(stop - arrow_gap, max(center + size / 2, start + size + arrow_gap))
+    gaps = (tip - size - start, stop - tip)
+    assert min(gaps) >= arrow_gap - 1e-9
+    # A short leg needs a broad triangular head visible on either side of the shaft.
+    wing = max(2.28, size * 0.49)
+    wings = [(tip, 0), (tip - size, wing), (tip - size, -wing)]
     vertices = [(x + a * ux - b * uy, y + a * uy + b * ux) for a, b in wings]
     ax.add_patch(Polygon(vertices, facecolor=color, edgecolor="none", zorder=2))
     if focus:
@@ -154,6 +166,8 @@ def arc(ax, u, v, accent):
             fontfamily="DejaVu Sans",
         )
 
+    return min(gaps)
+
 
 def node(ax, k):
     x, y = xy[k]
@@ -161,15 +175,16 @@ def node(ax, k):
         ax.add_patch(
             Circle(
                 (x, y),
-                7.2 if k == 10 else 6.15,
+                radius[k],
                 ec=ink,
                 fc="white",
-                lw=0.95,
+                lw=node_stroke,
                 zorder=3,
             )
         )
     else:
-        ax.add_patch(Rectangle((x - 6.6, y - 6.6), 13.2, 13.2, color=ink, zorder=3))
+        h = depot_half_side
+        ax.add_patch(Rectangle((x - h, y - h), 2 * h, 2 * h, color=ink, lw=node_stroke, zorder=3))
     ax.text(
         x,
         y,
@@ -180,6 +195,14 @@ def node(ax, k):
         color=ink if k else "white",
         zorder=4,
     )
+
+
+def scale_bar(ax):
+    x, y = 43, 36
+    end = x + 10 * scale
+    ax.plot([x, end], [y, y], color=ink, lw=0.95, solid_capstyle="butt")
+    ax.vlines([x, end], y - 2.3, y + 2.3, lw=0.95, color=ink)
+    ax.text(end + 4, y, "10 坐标单位", ha="left", va="center", color=ink, fontsize=8.0)
 
 
 def distance_key(ax, difference, color):
@@ -218,26 +241,24 @@ with mpl.rc_context(settings):
         [legs_a, legs_b],
         [ls, opt],
         unique,
-        [orange, blue],
+        [purple, rose],
         ["(a) 局部搜索与大邻域搜索", "(b) 整数路线搜索与蚁群算法"],
         strict=True,
     ):
         ax.set(xlim=(0, width), ylim=(0, height), aspect="equal")
         ax.axis("off")
-        ax.text(
-            cx, height - 9, title, fontsize=10.0, color=ink, ha="center", va="center"
-        )
+        ax.text(cx, height - 9, title, fontsize=10.0, color=ink, ha="center", va="center")
         costs = check(routes)
         assert common + distance == sum(costs)
         print(title, routes, costs, sum(costs))
-        for u, v in legs:
-            arc(ax, u, v, color)
+        gaps = {(u, v): arc(ax, u, v, color) for u, v in legs}
+        shortest = min(gaps, key=gaps.get)
+        print("Minimum arrow clearance (pt):", shortest, round(gaps[shortest], 3))
+        scale_bar(ax)
         for k in range(len(xy)):
             node(ax, k)
         distance_key(ax, distance, color)
-    fig.text(
-        0.5, 0.811, "独有路段长度差", fontsize=9.0, color=ink, ha="center", va="center"
-    )
+    fig.text(0.5, 0.811, "独有路段长度差", fontsize=9.0, color=ink, ha="center", va="center")
     fig.text(
         0.5,
         0.75,

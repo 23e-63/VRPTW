@@ -14,15 +14,17 @@
 \subsection{样本划分与下载}
 调参集包含 50 个 25 客户算例。独立测试集按客户数分为 10、25、50 和 100 四组，每组 20 例。两批 25 客户算例互不重复，分别用于选择配置和检验配置在同规模新算例上的表现。
 所有算例均可从项目仓库 \url{https://github.com/23e-63/VRPTW} 下载。
-\href{https://github.com/23e-63/VRPTW/tree/main/data/processed}{\texttt{data/processed}} 下的 \texttt{tune} 与 \texttt{test} 分别存放调参和测试数据，\href{https://github.com/23e-63/VRPTW/blob/main/data/manifest.csv}{\texttt{data/manifest.csv}} 列出算例编号与分组。
+\href{https://github.com/23e-63/VRPTW/tree/main/data/processed}{\texttt{data/processed}} 下的 \texttt{tune} 与 \texttt{test} 分别存放调参和测试数据，\href{https://github.com/23e-63/VRPTW/blob/main/data/manifest.csv}{\texttt{data/manifest.csv}} 列出算例编号与分组。各组算例的特征见表~\ref{tab:model:data}。
 
 \begin{table}[H]
 \centering
 \caption{随机算例的分层统计（组内各算例等权）}\label{tab:model:data}
 \small
-\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrrr@{}}
+% 与精确专项稿共用带百分号的原始表体。总稿的百分号集中在列标题中。
+\setlength{\tabcolsep}{3pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrr>{\let\%\empty}r@{}}
 \toprule
-分区 & 客户数 & 例数 & 平均需求 & 平均仓距 & 最近邻距离 & 总需求/$Q$ & 双客可行率 \\
+分区 & 客户数 & 例数 & 平均需求 & 平均仓距 & 最近邻距离 & 总需求/$Q$ & \multicolumn{1}{r@{}}{双客可行率（\%）} \\
 \midrule
 \input{\subfix{../tables/exact/r1g3_inputs}}\\
 \bottomrule
@@ -30,6 +32,6 @@
 \reportnote{最近邻仅在客户之间计算。双客可行率为一辆车能按指定次序服务两位客户并按时回仓的有序客户对占比。
 25 客户测试组共 12\,000 对，其中 7\,150 对可行。}
 \end{table}
-表~\ref{tab:model:data} 中，四组测试算例的平均需求与平均仓距相近。客户数从 10 增至 100 时，
+四组测试算例的平均需求与平均仓距相近。客户数从 10 增至 100 时，
 最近邻距离由 13.49 降至 4.63，总需求与单车容量之比则由 1.42 升至 14.62。
 因此，大规模算例中相邻客户更密集，同时也需要协调更多条路线。

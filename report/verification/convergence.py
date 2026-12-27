@@ -17,7 +17,7 @@ SCALES = (10, 25, 50, 100)
 ROUNDS = range(1, 201)
 STYLES = {
     "fixed": ("固定信息素", "#26323B", (0, (0.4, 2.55))),
-    "ib": ("IB", "#145989", "-"),
+    "ib": ("IB", "#3F458F", "-"),
     "mmas": ("MMAS", "#BA5500", (0, (4.0, 2.5))),
 }
 LIMITS = {
@@ -133,7 +133,7 @@ def difference_axis(ax, series, first):
     ax.set(
         xlim=(0, 201), ylim=(-180, 370), xticks=[1, 25, 50, 75, 100, 125, 150, 175, 200]
     )
-    ax.set_yticks([-100, 0, 150, 300], ["−100", "0", "+150", "+300"])
+    ax.set_yticks([-150, 0, 150, 300], ["−150", "0", "+150", "+300"])
     ax.set_title(
         "(e)  100 客户组平均距离差（MMAS − IB）", loc="left", fontsize=9.4, pad=5
     )
@@ -145,7 +145,7 @@ def difference_axis(ax, series, first):
         gap,
         0,
         where=[v >= 0 for v in gap],
-        facecolor="#E6EFF6",
+        facecolor="#EBECF8",
         linewidth=0,
         interpolate=True,
     )
