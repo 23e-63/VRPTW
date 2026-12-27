@@ -1,6 +1,6 @@
 % !TEX program = xelatex
 % Compile with XeLaTeX. The solid path covers the feasible test instances.
-\documentclass[border=1.2pt]{standalone}
+\documentclass[border=2pt]{standalone}
 \usepackage[UTF8,scheme=plain,fontset=fandol]{ctex}
 \usepackage{amsmath}
 \usepackage{tikz}
@@ -33,7 +33,7 @@
  yn/.style={font=\sffamily\fontsize{8.7pt}{9.8pt}\selectfont},
  head/.style={font=\sffamily\bfseries\fontsize{10.3pt}{12pt}\selectfont,text=FlowBlue,anchor=west}
  ]
-\path[use as bounding box] (0,0) rectangle (414,241);
+\path[use as bounding box] (0,0) rectangle (418,241);
 % Phase 1. HiGHS is a subroutine, not an additional search stage.
 \node[head] (phase1) at (0,6) {阶段一\enspace 初始化与定价};
 \draw[FlowBlue,line width=.7pt] ([xshift=6pt]phase1.east) -- (150,6);
@@ -53,7 +53,7 @@
 \node[processbox,minimum width=134pt,minimum height=43pt] (search) at (243,90)
  {选取阈值 $T$，枚举候选路线\\分支定界求解集合划分\\发现更短可行解即更新 $U$};
 \node[decide] (complete) at (243,139) {本轮搜索完整？};
-\node[endbox,draw=Brick,text=Brick,fill=Blush,minimum height=44pt] (stop) at (361,139)
+\node[endbox,draw=Brick,text=Brick,fill=Blush,minimum width=90pt,minimum height=44pt] (stop) at (361,139)
  {\textbf{搜索中断}\\沿用已核实下界\\复核 $L=U<+\infty$};
 \node[processbox,minimum width=134pt,minimum height=24pt] (update) at (243,180)
  {用本轮结果更新下界 $L$};
