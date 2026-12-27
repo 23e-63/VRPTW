@@ -32,7 +32,10 @@ d_{ij}=\left\lfloor\sqrt{(X_i-X_j)^2+(Y_i-Y_j)^2}+\tfrac12\right\rfloor,\qquad
 \tau_{ij}=d_{ij},\qquad c_r=\sum_{(i,j)\in\mathcal E(r)}d_{ij}.
 \fi
 \end{equation}
-式~\eqref{eq:model:metric} 对每段距离取整后再求和，取整后的距离可能不满足三角不等式。
+式~\eqref{eq:model:metric} 对每段距离取整后再求和，取整后的距离可能不满足三角不等式。%
+\ifdefined\vrptwexactstudyonly\else
+为统一计算新开或撤销单客户路线时的距离增量，约定空路线的距离为 $d_{00}=0$。
+\fi
 
 \subsection{单车可行性}
 客户 $i$ 的需求 $q_i$ 和服务时长 $s_i$ 为正整数。服务须在闭区间 $[a_i,b_i]$ 内开始。
@@ -147,9 +150,9 @@ K_{\min}=\left\lceil\frac{\sum_{i\in V}q_i}{Q}\right\rceil,\qquad
 130 例均首次通过，90 例每车一客，40 例用插入法。制样路线不提供给参评方法。
 \else
 \subsection{实际案例与路线验算}\label{sec:deliverycase}
-在商超生鲜配送中，已有研究将超市线上订单的配送数据与 Solomon 算例结合，在车辆载重和客户时间窗约束下动态调整路线\cite{li2026fresh}。将多笔订单安排在同一辆车上可以减少往返里程，但访问顺序会影响各客户的服务时刻。
+已有研究以 Solomon 标准算例验证商超生鲜动态配送模型，并利用超市线上生鲜订单的配送数据开展仿真实验\cite{li2026fresh}。将多笔订单安排在同一辆车上可以减少往返里程，但访问顺序会影响各客户的服务时刻。
 
-下面以自建 R1G3 测试集的 10 客户组第 13 例说明这两类约束如何影响派车。表~\ref{tab:case:nodes} 给出仓库与客户数据。每辆车的容量为 100，服务一名客户需 10 个时间单位，车辆最迟须在时刻 230 回仓。
+下面以自建 R1G3 测试集的 10 客户组第 13 例说明容量和时间窗约束如何影响派车。表~\ref{tab:case:nodes} 给出仓库与客户数据。每辆车的容量为 100，服务一名客户需 10 个时间单位，车辆最迟须在时刻 230 回仓。
 
 \begin{table}[!htbp]
 \centering\small
