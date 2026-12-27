@@ -3,7 +3,19 @@
 \documentclass[../main.tex]{subfiles}
 \begin{document}
 \subfilepreviewheader{问题定义与样本}{涂楚航}
+\ifdefined\vrptwexactstudyonly
 \section{问题定义与样本}\label{sec:model}
+\else
+\section{问题描述与数据集}\label{sec:model}
+\subsection{实际案例与配送决策}\label{sec:deliverycase}
+武汉盒马鲜生门店的配送案例中，顾客订单批次多、单笔需求小，且收货时间受限。相关研究根据实际配送单，在满足顾客时间要求的前提下优化配送里程\cite{hema2024}。
+对同一批订单，门店需要决定哪些客户由同一辆车服务，以及车辆按何种顺序访问这些客户。
+
+以本文生成的 R1G3 数据集中 10 客户测试组第 13 例说明访问顺序的影响。
+车辆从仓库 0 出发，沿 $0\to7\to1\to8\to10\to0$ 行驶，总距离为 94。
+按最早可行时刻提供服务，车辆在时刻 141 到达客户 8，恰好满足其时间窗 $[81,141]$。
+若反向行驶，总距离仍为 94，但车辆须等到时刻 126 才能服务客户 10。服务需 10 个时间单位，驶往客户 8 还需 15 个时间单位，故最早到达时刻为 $126+10+15=151$，比时间窗上限晚 10 个时间单位。
+\fi
 
 \subsection{目标与计量规则}
 设仓库为 $0$，客户集为 $V=\{1,\ldots,n\}$，节点集为 $V_0=V\cup\{0\}$。
@@ -111,14 +123,15 @@
 若未找到可行路线，暂停制样。只有两个独立模型均证明原问题不可行，才可申请重抽。
 130 例均首次通过，90 例每车一客，40 例用插入法。制样路线不提供给参评方法。
 \else
-\subsection{测试规模与样本特征}
+\subsection{数据集来源、生成方法与样本特征}
 R1G3 采用 Solomon R1 系列的短时域设置\cite{solomon1987}。仓库位于 $(35,35)$，时域为 $[0,230]$。
 最多使用 25 辆车，每车容量为 100。服务每位客户需 10 个时间单位。
 在 $[2,67]\times[3,77]$ 内划分 $10\times10$ 个网格，无放回抽取 $n$ 格，每格随机选取一个客户位置。
-客户需求从 Solomon 标准算例 R101 的 100 个需求量中有放回抽取\cite{sintef}。
+从 SINTEF 下载 \href{https://www.sintef.no/globalassets/project/top/vrptw/solomon/solomon-100.zip}{Solomon 百客户算例集}\cite{sintef}，以 R101 的 100 个客户需求量为样本，有放回地抽取各客户的需求量。
 开窗时刻 $a_i$ 从 $d_{0i}$ 到 $160-d_{0i}$ 的整数中等概率抽取，关窗时刻为 $a_i+60$。
 
-每格至多布置一名客户，以减少随机布点时的局部聚集。各组保持时间窗宽度和单车容量不变，便于比较客户规模变化时四种算法的解质量。调参与测试使用不同的算例，以检验选定配置在新算例上的表现。
+每格至多布置一名客户，以减少局部聚集。各组保持窗宽和容量不变。可从项目仓库下载\href{https://github.com/23e-63/VRPTW/tree/main/data/processed}{算例文件}与\href{https://github.com/23e-63/VRPTW/blob/main/data/manifest.csv}{分组清单}。
+调参集与测试集分别位于 \href{https://github.com/23e-63/VRPTW}{\nolinkurl{github.com/23e-63/VRPTW}} 的 \texttt{data/processed} 目录下的 \texttt{tune} 和 \texttt{test} 子目录。
 
 \begin{table}[!htbp]
 \centering

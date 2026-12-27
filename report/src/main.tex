@@ -6,6 +6,7 @@
 
 \documentclass[a4paper,11pt,UTF8,fontset=fandol]{ctexart}
 \usepackage{subfiles}
+\usepackage{xcolor}
 \input{\subfix{preamble}}
 
 \title{\textbf{带时间窗车辆路径问题（VRPTW）多算法对比研究}}
@@ -15,12 +16,45 @@
   pdfauthor={涂楚航, 李灵智, 李天旭, 王恩兆}
 }}
 
+% 封面留空项由提交人填写。成员列表不含组长。
+\newcommand{\reportMajor}{}
+\newcommand{\reportClass}{}
+\newcommand{\reportLeader}{}
+\newcommand{\reportMembers}{}
+\newcommand{\reportDate}{}
+\newcommand{\frontRule}{\par\noindent{\color[gray]{0.62}\rule{\linewidth}{1.15pt}}\par}
+\newcommand{\coverValue}[1]{\underline{\makebox[16em][l]{\quad #1}}}
 \begin{document}
 
-\maketitle
+\newgeometry{top=2.54cm,bottom=2.54cm,left=3.175cm,right=3.175cm,footskip=1.15cm}
+\pagenumbering{Roman}
+\pdfbookmark[0]{封面}{coursecover}
+\begingroup
+\centering
+{\songti\bfseries\fontsize{24bp}{35bp}\selectfont
+陕西师范大学《算法设计与分析》\par\vspace{22bp}
+综合设计实验报告\par}
+\vspace{9bp}
+\frontRule
+\vspace{3.35cm}
+{\songti\fontsize{14bp}{29bp}\selectfont
+\begin{tabular}{@{}l@{\hspace{.45em}}l@{}}
+\textbf{题\hspace{2em}目：} & \underline{\makebox[16em]{带时间窗车辆路径问题（VRPTW）}}\\
+& \underline{\makebox[16em]{多算法对比研究}}\\[.6em]
+\textbf{专\hspace{2em}业：} & \coverValue{\reportMajor}\\
+\textbf{班\hspace{2em}级：} & \coverValue{\reportClass}\\
+\textbf{组长姓名：} & \coverValue{\reportLeader}\\
+\textbf{成员列表：} & \coverValue{\reportMembers}\\
+\textbf{提交日期：} & \coverValue{\reportDate}
+\end{tabular}\par}
+\vspace{1.9cm}
+\frontRule
+\endgroup
+\clearpage
 
 % 公共部分：摘要与引言、问题描述与建模
 \subfile{sections/00_abstract_intro}
+\restoregeometry
 \subfile{sections/01_problem_model}
 
 % 四大算法独立模块
@@ -29,7 +63,7 @@
 \subfile{sections/04_aco}
 \subfile{sections/05_lns}
 
-% 公共部分：横向实验对比与结论
+% 公共部分：算法复杂性分析、性能对比实验、结论与分工
 \subfile{sections/06_benchmark}
 \subfile{sections/07_conclusion}
 
@@ -38,6 +72,9 @@
 \def\UrlBreaks{\do\/\do\.}
 \def\UrlBigBreaks{\do\/}
 \raggedright
+\renewcommand{\bibfont}{\small}
+\setlength{\bibsep}{3pt plus 1pt minus 1pt}
+\interlinepenalty=10000
 \phantomsection
 \addcontentsline{toc}{section}{参考文献}
 \bibliographystyle{gbt7714-numerical}
