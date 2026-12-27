@@ -1,6 +1,6 @@
 # VRPTW 中文研究报告编写与编译指南（`report/src/`）
 
-封面个人信息由提交人填写。在 report/src/main.tex 开头的 `reportMajor`、`reportClass`、`reportLeader`、`reportMembers` 和 `reportDate` 命令中填写专业、班级、组长、其他成员和日期，成员列表不重复列出组长。编译后封面、摘要及目录单独成页，正文从第 1 页开始。
+课程封面五项已填妥。可在 report/src/main.tex 开头的 `reportMajor`、`reportClass`、`reportLeader`、`reportMembers` 和 `reportDate` 命令中更新专业、班级、组长、其他成员和日期，成员列表不重复列出组长。编译后封面、摘要及目录单独成页，正文从第 1 页开始。
 
 本报告采用 **`ctexart` + `subfiles`** 模块化架构：
 - **主文档（公共部分）**：`main.tex` 负责整篇整合，`preamble.tex` 统一宏包与数学符号，`sections/01_problem_model.tex` 统一承载问题描述与数学建模，由 `@23e-63` 统筹维护。
