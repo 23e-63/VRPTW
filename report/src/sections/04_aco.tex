@@ -21,7 +21,7 @@
 这一步检查当前路线，尚不能保证剩余车辆足以服务其余客户。
 当 $\mathcal F$ 非空时，记有向弧信息素为 $\phi_{ij}$，按如下概率抽取下一站
 \begin{equation}
- w_{ij}=\frac{\phi_{ij}^{\alpha}}{\max(1,d_{ij})^{\beta}(1+b_j-t_j)^{\gamma}},
+ w_{ij}=\frac{\phi_{ij}^{\alpha}}{\max(1,d_{ij})^{\beta}\,(1+b_j-t_j)^{\gamma}},
  \qquad P_{ij}=\frac{w_{ij}}{\sum_{\ell\in\mathcal F}w_{i\ell}}.
  \label{eq:aco:prob}
 \end{equation}

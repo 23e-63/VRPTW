@@ -44,8 +44,9 @@ d_{ij}=\left\lfloor\sqrt{(X_i-X_j)^2+(Y_i-Y_j)^2}+\tfrac12\right\rfloor,\qquad
 \end{aligned}
 \else
 \begin{aligned}
- &\sum\nolimits_{i\in V(r)} q_i\le Q, \qquad t_f+s_f+\tau_{f0}\le b_0,\\
- &t_j=\max\{a_j,\,t_i+s_i+\tau_{ij}\}\le b_j.
+ &\sum_{i\in V(r)} q_i \le Q,\\[2.5pt]
+ &t_j = \max\{a_j,\,t_i+s_i+\tau_{ij}\} \le b_j,\\[2.5pt]
+ &t_f + s_f + \tau_{f0} \le b_0.
 \end{aligned}
 \fi
 \end{equation}
@@ -68,9 +69,9 @@ K_{\min}=\left\lceil\frac{\sum_{i\in V}q_i}{Q}\right\rceil,\qquad
 式~\eqref{eq:model:limits} 只给出必要的车数范围。还须确保每位客户恰好由一条路线服务。
 \begin{equation}\label{eq:model:obj}
 \begin{alignedat}{3}
- &\!\min_{\xi} &\quad& \!\sum\nolimits_{r\in\mathcal R} c_r \xi_r \\
- &\text{约束} && \!\sum\nolimits_{r:\,i\in V(r)} \xi_r=1, &\qquad& i\in V,\\
- &&& K_{\min}\le \sum\nolimits_{r\in\mathcal R}\xi_r\le K_{\max},\\
+ &\!\min_{\xi} &\quad& \!\sum\nolimits_{r\in\mathcal R} c_r \xi_r \\[3pt]
+ &\text{s.t.} && \!\sum\nolimits_{r:\,i\in V(r)} \xi_r=1, &\qquad& i\in V,\\[3pt]
+ &&& K_{\min}\le \sum\nolimits_{r\in\mathcal R}\xi_r\le K_{\max},\\[3pt]
  &&& \xi_r\in\{0,1\}, && r\in\mathcal R.
 \end{alignedat}
 \end{equation}

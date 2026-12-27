@@ -38,8 +38,8 @@ HiGHS~1.13.1\cite{highs} 求解其线性松弛，给出候选对偶价格。列�
 记 $j(r)$ 为首位客户，$g_r$ 为约化成本，$\delta_j\in\mathbb Z$ 为首客修正量。
 \begin{equation}\label{eq:exact:pricing}
 \begin{aligned}
- &g_r=\kappa c_r-\sum_{i\in V(r)}P_i-\lambda+\sum_{A\in\mathcal A}F_A h_{Ar},\\
- &\delta_j\le\min\bigl(\{0\}\cup\{g_r:r\in\mathcal R,\,j(r)=j\}\bigr).
+ g_r&=\kappa c_r-\sum_{i\in V(r)}P_i-\lambda+\sum_{A\in\mathcal A}F_A h_{Ar},\\[3pt]
+ \delta_j&\le\min\bigl(\{0\}\cup\{g_r:r\in\mathcal R,\,j(r)=j\}\bigr).
 \end{aligned}
 \end{equation}
 式~\eqref{eq:exact:pricing} 覆盖以 $j$ 开始的全部可行路线。IR 用松弛的后缀成本给出保守修正，
