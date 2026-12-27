@@ -29,7 +29,7 @@
 
 \subsubsection*{定价与下界}
 初始下界为各客户最短出弧长度之和加 $K_{\min}$ 倍的仓库最短出弧长度。若 $L<U$，10 客户组直接进入阈值搜索，其余三组采用列生成法\cite{desrochers1992}，以已有路线建立受限主问题。
-HiGHS~1.13.1\cite{highs} 求解其线性松弛，给出候选对偶价格。列生成后仅当 $U=+\infty$ 或 $U-L>20$ 时，才限时调用 HiGHS 求解受限整数规划，尝试更新 $U$。
+HiGHS~1.13.1\cite{huangfu2018} 求解其线性松弛，给出候选对偶价格。列生成后仅当 $U=+\infty$ 或 $U-L>20$ 时，才限时调用 HiGHS 求解受限整数规划，尝试更新 $U$。
 
 \fi
 取价格缩放因子 $\kappa=10^5$，客户价 $P_i$ 与车辆价 $\lambda$ 均为整数。
@@ -37,10 +37,17 @@ HiGHS~1.13.1\cite{highs} 求解其线性松弛，给出候选对偶价格。列�
 因客户不重复，费用 $F_A\in\mathbb Z_{\ge0}$ 至多触发一次\cite{jepsen2008}。
 记 $j(r)$ 为首位客户，$g_r$ 为约化成本，$\delta_j\in\mathbb Z$ 为首客修正量。
 \begin{equation}\label{eq:exact:pricing}
+\ifdefined\vrptwexactstudyonly
+\begin{aligned}
+ &g_r=\kappa c_r-\sum_{i\in V(r)}P_i-\lambda+\sum_{A\in\mathcal A}F_A h_{Ar},\\
+ &\delta_j\le\min\bigl(\{0\}\cup\{g_r:r\in\mathcal R,\,j(r)=j\}\bigr).
+\end{aligned}
+\else
 \begin{aligned}
  g_r&=\kappa c_r-\sum_{i\in V(r)}P_i-\lambda+\sum_{A\in\mathcal A}F_A h_{Ar},\\[3pt]
  \delta_j&\le\min\bigl(\{0\}\cup\{g_r:r\in\mathcal R,\,j(r)=j\}\bigr).
 \end{aligned}
+\fi
 \end{equation}
 式~\eqref{eq:exact:pricing} 覆盖以 $j$ 开始的全部可行路线。IR 用松弛的后缀成本给出保守修正，
 只有排除该首客下所有更低成本的可能后才收紧。令 $\mathcal K=\{K_{\min},\ldots,K_{\max}\}$，定义

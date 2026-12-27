@@ -14,7 +14,11 @@
 仓库有 $K$ 辆容量为 $Q$ 的同质车，$n,K,Q$ 均为正整数。每车至多出车一次，
 从仓库出发并返回仓库。每位客户的需求由一辆车一次送达。唯一目标是最小化总行驶距离，同距时不比较车数。
 
+\ifdefined\vrptwexactstudyonly
 设节点 $i$ 的坐标为 $(X_i,Y_i)$。对每条弧 $(i,j)$，将欧氏距离四舍五入为整数 $d_{ij}$，
+\else
+设节点 $i$ 的坐标为 $(X_i,Y_i)$。对 $i,j\in V_0$ 且 $i\ne j$ 的弧 $(i,j)$，将欧氏距离按半数向上取整，得到弧长 $d_{ij}$，
+\fi
 行驶时间 $\tau_{ij}$ 取相同数值。记 $\mathcal E(r)$ 为路线 $r$ 的有向弧序列，含出仓和回仓两段。
 \begin{equation}\label{eq:model:metric}
 \ifdefined\vrptwexactstudyonly
@@ -32,7 +36,7 @@ d_{ij}=\left\lfloor\sqrt{(X_i-X_j)^2+(Y_i-Y_j)^2}+\tfrac12\right\rfloor,\qquad
 
 \subsection{单车可行性}
 客户 $i$ 的需求 $q_i$ 和服务时长 $s_i$ 为正整数。服务须在闭区间 $[a_i,b_i]$ 内开始。
-各节点窗端点均为非负整数。仓库的需求和服务时长均为零，取出发时刻 $t_0=a_0$。
+各节点窗端点均为非负整数\ifdefined\vrptwexactstudyonly\else，且满足 $a_i\le b_i$\fi。仓库的需求和服务时长均为零，取出发时刻 $t_0=a_0$。
 记 $V(r)$ 为路线上的客户集，$f$ 为末位客户。对每条到达客户的弧 $(i,j)$，依次计算最早服务时刻 $t_j$。
 \begin{equation}\label{eq:model:feasible}
 \ifdefined\vrptwexactstudyonly
@@ -68,12 +72,21 @@ K_{\min}=\left\lceil\frac{\sum_{i\in V}q_i}{Q}\right\rceil,\qquad
 \end{equation}
 式~\eqref{eq:model:limits} 只给出必要的车数范围。还须确保每位客户恰好由一条路线服务。
 \begin{equation}\label{eq:model:obj}
+\ifdefined\vrptwexactstudyonly
+\begin{alignedat}{3}
+ &\!\min_{\xi} &\quad& \!\sum\nolimits_{r\in\mathcal R} c_r \xi_r \\
+ &\text{约束} && \!\sum\nolimits_{r:\,i\in V(r)} \xi_r=1, &\qquad& i\in V,\\
+ &&& K_{\min}\le \sum\nolimits_{r\in\mathcal R}\xi_r\le K_{\max},\\
+ &&& \xi_r\in\{0,1\}, && r\in\mathcal R.
+\end{alignedat}
+\else
 \begin{alignedat}{3}
  &\!\min_{\xi} &\quad& \!\sum\nolimits_{r\in\mathcal R} c_r \xi_r \\[3pt]
  &\text{s.t.} && \!\sum\nolimits_{r:\,i\in V(r)} \xi_r=1, &\qquad& i\in V,\\[3pt]
  &&& K_{\min}\le \sum\nolimits_{r\in\mathcal R}\xi_r\le K_{\max},\\[3pt]
  &&& \xi_r\in\{0,1\}, && r\in\mathcal R.
 \end{alignedat}
+\fi
 \end{equation}
 
 \ifdefined\vrptwexactstudyonly\else
@@ -134,15 +147,14 @@ K_{\min}=\left\lceil\frac{\sum_{i\in V}q_i}{Q}\right\rceil,\qquad
 130 例均首次通过，90 例每车一客，40 例用插入法。制样路线不提供给参评方法。
 \else
 \subsection{实际案例与路线验算}\label{sec:deliverycase}
-武汉盒马鲜生门店的配送研究以实际配送单为依据，针对订单批次多、单笔需求小、收货时段受限的特点，采用节约里程法安排配送路线\cite{hema2024}。
-合并订单能减少车辆往返门店的里程，但也会改变后续客户的服务时刻。因此，每次合并都需要同时检查车辆载重和客户时间窗。
+在商超生鲜配送中，已有研究将超市线上订单的配送数据与 Solomon 算例结合，在车辆载重和客户时间窗约束下动态调整路线\cite{li2026fresh}。将多笔订单安排在同一辆车上可以减少往返里程，但访问顺序会影响各客户的服务时刻。
 
-为展示上述约束如何影响派车，选取自建 R1G3 测试集的 10 客户组第 13 例进行演算。表~\ref{tab:case:nodes} 给出仓库与客户数据。每辆车的容量为 100，服务一名客户需 10 个时间单位，车辆最迟须在时刻 230 回仓。
+下面以自建 R1G3 测试集的 10 客户组第 13 例说明这两类约束如何影响派车。表~\ref{tab:case:nodes} 给出仓库与客户数据。每辆车的容量为 100，服务一名客户需 10 个时间单位，车辆最迟须在时刻 230 回仓。
 
 \begin{table}[!htbp]
 \centering\small
 \caption{10 客户组第 13 例的节点坐标、需求量与时间窗}\label{tab:case:nodes}
-\begin{tabular*}{.99\linewidth}{@{\extracolsep{\fill}}rrrr@{\qquad\qquad}rrrr@{}}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}rrrr@{\qquad\qquad}rrrr@{}}
 \toprule
 节点 & 坐标 & 需求 & 时间窗 & 节点 & 坐标 & 需求 & 时间窗\\
 \cmidrule(lr){1-4}\cmidrule(lr){5-8}
@@ -162,7 +174,7 @@ K_{\min}=\left\lceil\frac{\sum_{i\in V}q_i}{Q}\right\rceil,\qquad
 \begin{table}[!htbp]
 \centering\small
 \caption{第 13 例的最优配送方案}\label{tab:case:routes}
-\begin{tabular*}{.96\linewidth}{@{\extracolsep{\fill}}cllrrr@{}}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}cllrrr@{}}
 \toprule
 车辆 & 访问顺序 & 各段距离 & 载重 & 距离 & 回仓时刻\\
 \midrule

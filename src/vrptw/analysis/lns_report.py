@@ -246,7 +246,7 @@ def export_test_tables(test: Path, ablation: Path, tables: Path) -> None:
     )
     (tables / "r1g3_destroy_ablation.tex").write_text(
         _table(
-            "R1G3 交替移除与纯随机移除的配对消融",
+            "交替移除与纯随机移除的配对消融",
             "tab:lns:destroy-ablation",
             "rrrrrr",
             r"客户数 & 交替胜/平/负 & 交替均距 & 纯随机均距 & 平均距离差 & 平均相对差（\%）",

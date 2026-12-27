@@ -71,7 +71,7 @@ $h\gets h+1$，置 $S_h\gets\varnothing$，$S_h^*\gets S_{h-1}^*$\;
 若已服务全部客户，计入末车回仓距离，分别与 $S_h$ 和 $S_h^*$ 比较并保留较优者\;
 }
 若 $S_h^*=\varnothing$ 则进入下一轮，否则选择强化方案 $S^+$\;
-\eIf{采用 IB}{
+\eIf{采用 \textup{IB}}{
 取 $S^+\gets S_h$，按式~\eqref{eq:aco:deposit} 更新。本轮无可行解时仅蒸发\;
 }{
 GB 和 MMAS 均取 $S^+\gets S_h^*$。MMAS 首次更新前将各弧信息素置为 $H_h$\;
