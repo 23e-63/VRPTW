@@ -45,7 +45,9 @@
 \reportnote{每例单线程运行一次，证明最优即停止。用时包括建模、构造初解和搜索。}
 \end{table}
 
-IR 对全部 80 例证明了最优性。另建弧模型，用 OR-Tools Routing\cite{routing} 生成初解并由 CP-SAT\cite{cpSat} 求解，在 10 和 25 客户组的 40 例上独立证明了相同的最优值。
+IR 在全部 80 例上均证明了最优性。为交叉核验，本文对同一批算例另建与集合划分模型等价的弧模型，以二元变量表示车辆是否从节点 $i$ 直接驶向节点 $j$。
+先用 OR-Tools Routing\cite{routing} 构造初解，再由 CP-SAT\cite{cpSat} 求解弧模型，全程不使用 IR 的可行解或上下界。
+在 10 和 25 客户组的全部 40 例上，CP-SAT 独立证得与 IR 相同的最优值。
 
 令 $O_i$、$\bar D_i$ 分别表示算例 $i$ 的最优距离和平均距离。组内等权计算平均距离超额（\%）
 \begin{equation}\label{eq:benchmark:gap}

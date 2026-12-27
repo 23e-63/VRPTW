@@ -10,11 +10,24 @@
 \subsection{整数路线搜索}%
 \fi\label{sec:exact}
 
-\ifdefined\vrptwexactstudyonly\subsection{整数路线搜索的定价与下界}\else\subsubsection*{定价与下界}\fi
+\ifdefined\vrptwexactstudyonly
+\subsection{整数路线搜索的定价与下界}
 整数路线搜索（Integer Route Search，IR）用可行解的整数总距离作上界。
 初始下界为各客户最短出弧长度之和加 $K_{\min}$ 倍的仓库最短出弧长度。10 客户组据此进行阈值搜索。
 较大算例采用列生成\cite{desrochers1992}。本文用 HiGHS 1.13.1\cite{highs} 求解受限主问题，取得候选价格和路线组合，全局下界还须覆盖未生成的路线。
 
+\else
+整数路线搜索（IR）从可行路线中选出恰好覆盖每位客户一次、总距离最短的组合。
+本文自行实现了路线枚举、下界校验、阈值搜索和集合划分的分支定界算法。
+以已知可行解的最短总距离为上界 $U$，当全局下界 $L$ 与 $U$ 相等时，即可证明最优性。
+
+\subsubsection*{定价与下界}
+初始下界为各客户最短出弧长度之和加 $K_{\min}$ 倍的仓库最短出弧长度。10 客户组直接进行阈值搜索。
+当 $n>10$ 且 $L<U$ 时，IR 采用列生成法\cite{desrochers1992}，用已生成的路线建立受限主问题。
+优化求解器 HiGHS~1.13.1\cite{highs} 求解其线性松弛，提供候选对偶价格。
+列生成结束后，若尚无可行解或上下界之差超过 20 个距离单位，则限时调用 HiGHS 求解受限整数规划，尝试获得或改进可行解。核验下界还须考虑未生成的路线。
+
+\fi
 取价格缩放因子 $\kappa=10^5$，客户价 $P_i$ 与车辆价 $\lambda$ 均为整数。
 对启用的客户三元组 $A\in\mathcal A$，若路线 $r$ 访问其中至少两人，令 $h_{Ar}=1$，否则为零。
 因客户不重复，费用 $F_A\in\mathbb Z_{\ge0}$ 至多触发一次\cite{jepsen2008}。
@@ -28,10 +41,14 @@
 式~\eqref{eq:exact:pricing} 覆盖以 $j$ 开始的全部可行路线。IR 用松弛的后缀成本给出保守修正，
 只有排除该首客下所有更低成本的可能后才收紧。令 $\mathcal K=\{K_{\min},\ldots,K_{\max}\}$，定义
 \begin{equation}\label{eq:exact:bound}
+\ifdefined\vrptwexactstudyonly
 \begin{aligned}
  &\Lambda=\min_{k\in\mathcal K} k\lambda,\\
  &B=\sum_{i\in V}P_i-\sum_{A\in\mathcal A} F_A+\Lambda+\sum_{j\in V}\delta_j.
 \end{aligned}
+\else
+ \Lambda=\min_{k\in\mathcal K} k\lambda,\qquad B=\sum_{i\in V}P_i-\sum_{A\in\mathcal A} F_A+\Lambda+\sum_{j\in V}\delta_j.
+\fi
 \end{equation}
 任取总距离为 $C$ 的可行划分 $\mathcal P$，记 $J$ 为首客集合，$\mathcal U$ 为未触发的三元组集合。
 每位客户恰好出现一次，各条路线的首客互异。将约化成本求和并代入式~\eqref{eq:exact:bound} 得
@@ -62,17 +79,18 @@
 \ifdefined\searchdetailref\searchdetailref\fi
 
 \ifdefined\vrptwexactstudyonly\else
-在算法~\ref{alg:ir} 的初始下界中，取 $P_i=\kappa\min_{j\ne i}d_{ij}$、$\lambda=\kappa\min_{j\ne 0}d_{0j}$、$\mathcal A=\varnothing$、$\delta_j=0$。
-搜索中断时，已找到的完整可行解仍提供上界。
+算法~\ref{alg:ir} 初始化时取 $P_i=\kappa\min_{j\ne i}d_{ij}$、$\lambda=\kappa\min_{j\ne 0}d_{0j}$、$\mathcal A=\varnothing$、$\delta_j=0$。
+
 \begin{algorithm}[!htbp]
 \small
 \caption{整数路线搜索（IR）}\label{alg:ir}
 \KwIn{整数弧长、需求、时间窗、车队限制及计算预算}
-容量必要条件不成立则返回不可行证明。计算初始下界 $L$，构造可行路线并尝试取得上界 $U$\;
-尚未找到可行解时令 $U=+\infty$。令 $M=(n+K_{\max})\max_{i,j}d_{ij}$ 为所有可行方案的距离上限\;
+若不满足容量必要条件则返回不可行证明。计算初始下界 $L$，尝试构造初解\;
+取初解总距离为 $U$，无初解时取 $+\infty$。距离上限 $M=(n+K_{\max})\max_{i,j}d_{ij}$\;
 \If{$n>10$ 且界未闭合}{
 若 $b_0>300$，取步长 $\eta=1$。否则 $n\ge50$ 时取 $\eta=2$，其余取 $\eta=5$\;
-改进可行解，生成候选列。用下界 $\lceil B/\kappa\rceil$ 更新 $L$，用可行划分更新 $U$\;}
+改进已有解，执行列生成。用 $\lceil B/\kappa\rceil$ 更新 $L$，用可行划分更新 $U$\;
+若 $U=+\infty$ 或 $U-L>20$，用 HiGHS 限时求解受限整数规划，尝试更新 $U$\;}
 \While{$L<U$ 且未触及时限或资源上限}{
 令 $T=\min(M,U-1)$。若 $n>10$，再令 $T\gets\min(T,L+\eta)$\;
 枚举满足式~\eqref{eq:exact:threshold} 的可行路线，求解池内划分，并保留更短的可行解\;
